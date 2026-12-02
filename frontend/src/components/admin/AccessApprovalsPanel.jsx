@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RefreshCw, UserPlus } from 'lucide-react';
-import { api } from '@/services/api';
+import { api, invalidateApiGetCache } from '@/services/api';
 import {
   isFleetUserAdmin,
   isOrgPeopleAdmin,
@@ -454,7 +454,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
               type="button"
               className="btn btn-secondary btn--sm"
               disabled={loading}
-              onClick={load}
+              onClick={() => { invalidateApiGetCache(''); load(); }}
               aria-label="Refresh"
             >
               <RefreshCw size={14} aria-hidden className={loading ? 'admin-access-spin' : undefined} />

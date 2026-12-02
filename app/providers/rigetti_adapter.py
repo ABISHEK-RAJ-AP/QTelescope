@@ -300,6 +300,7 @@ class RigettiProviderAdapter(BaseProviderAdapter):
         return []
 
     def get_jobs(self, backend_id: str, limit: int = 15) -> List[Dict[str, Any]]:
-        if settings.ENABLE_MOCK_DATA and not self._last_isa_ok:
+        # QCS public ISA OpenAPI does not expose queue/job metadata (no circuit or algorithm fields).
+        if settings.ENABLE_MOCK_DATA and not is_demo_live_provider("rigetti_quantum") and not self._last_isa_ok:
             return get_mock_jobs(backend_id, limit=limit)
         return []

@@ -83,12 +83,6 @@ class HardwareDiscoveryEngine:
         for prov_id, adapter, prov_name in active_providers:
             if hybrid_demo_enabled() and not provider_uses_live_collection(prov_id):
                 adapter = ProviderScopedMockAdapter(prov_id)
-                if prov_id == "ibm_quantum":
-                    prov_name = "IBM Quantum (simulated demo catalog)"
-                elif prov_id == "ionq_quantum":
-                    prov_name = "IonQ (simulated demo catalog)"
-                elif prov_id == "cdac_quantum":
-                    prov_name = "C-DAC (simulated demo catalog)"
 
             if circuit_is_open(prov_id):
                 provider_summaries.append({

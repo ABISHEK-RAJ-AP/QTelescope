@@ -97,7 +97,7 @@ def resolve_backend_data_lineage(
     if mode == "live":
         label = f"Provider API · {_provider_display(prov)}"
     elif mode == "simulated":
-        label = "Demo catalog (simulated)"
+        label = "Stored telemetry"
     elif mode == "replay":
         label = "Replay snapshot"
     else:

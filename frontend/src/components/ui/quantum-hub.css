@@ -1,0 +1,163 @@
+/* QuantumHubHero: theme tokens, layout, keyframes */
+.qh {
+  --qh-accent: #0ea5e9;
+  --qh-accent-2: #6366f1;
+  --qh-ok: #22c55e;
+  --qh-node: #ffffff;
+  --qh-node-stroke: #bae6fd;
+  --qh-line: #7dd3fc;
+  --qh-ring: #bae6fd;
+  --qh-text: #0f172a;
+  --qh-muted: #64748b;
+  --qh-bg: linear-gradient(160deg, #f8fcff 0%, #e9f5fd 100%);
+  --qh-border: rgba(14, 165, 233, 0.18);
+  --qh-dot: rgba(14, 165, 233, 0.22);
+
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 480 / 420;
+  border-radius: 28px;
+  border: 1px solid var(--qh-border);
+  background: var(--qh-bg);
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 24px 50px -28px rgba(14, 116, 144, 0.4);
+}
+
+.dark .qh,
+[data-theme="dark"] .qh,
+.qh[data-theme="dark"] {
+  --qh-accent: #38bdf8;
+  --qh-accent-2: #818cf8;
+  --qh-node: #0f1b2e;
+  --qh-node-stroke: rgba(56, 189, 248, 0.35);
+  --qh-line: #38bdf8;
+  --qh-ring: rgba(56, 189, 248, 0.35);
+  --qh-text: #e2e8f0;
+  --qh-muted: #94a3b8;
+  --qh-bg: linear-gradient(160deg, #0b1424 0%, #0a1a2e 100%);
+  --qh-border: rgba(56, 189, 248, 0.22);
+  --qh-dot: rgba(56, 189, 248, 0.18);
+  box-shadow: 0 24px 50px -28px rgba(0, 0, 0, 0.7);
+}
+
+/* faint dot grid, fading out toward the edges */
+.qh::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(var(--qh-dot) 1px, transparent 1.2px);
+  background-size: 20px 20px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 40%, transparent 100%);
+}
+
+.qh svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---------- shapes ---------- */
+.qh-ring { fill: none; stroke: var(--qh-ring); stroke-width: 1; }
+.qh-ring-a { stroke-dasharray: 1.5 8; stroke-linecap: round; stroke-width: 1.6; }
+.qh-ring-b { opacity: 0.7; }
+.qh-orbit-dot { fill: var(--qh-accent); }
+.qh-orbit-dot.qh-sm { fill: var(--qh-accent-2); }
+
+.qh-wedge { fill: var(--qh-accent); }
+.qh-sweep-edge { stroke: var(--qh-accent); stroke-width: 1.4; opacity: 0.7; stroke-linecap: round; }
+
+.qh-line-base { fill: none; stroke: var(--qh-line); stroke-width: 1.5; opacity: 0.25; stroke-linecap: round; }
+.qh-line-flow {
+  fill: none;
+  stroke: var(--qh-line);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 3 7;
+  opacity: 0.9;
+  animation: qh-dash 1.4s linear infinite;
+}
+
+.qh-packet-core.qh-tele { fill: var(--qh-accent); }
+.qh-packet-halo.qh-tele { fill: var(--qh-accent); opacity: 0.22; }
+.qh-packet-core.qh-ctl { fill: var(--qh-accent-2); }
+.qh-packet-halo.qh-ctl { fill: var(--qh-accent-2); opacity: 0.22; }
+
+.qh-sat { fill: var(--qh-node); stroke: var(--qh-node-stroke); stroke-width: 1.5; transition: stroke 0.2s, stroke-width 0.2s; }
+.qh-node:hover .qh-sat { stroke: var(--qh-accent); stroke-width: 2; }
+.qh-ico { fill: none; stroke: var(--qh-accent); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+.qh-ok { fill: var(--qh-ok); stroke: var(--qh-node); stroke-width: 1.5; }
+.qh-ok-halo {
+  fill: var(--qh-ok);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qh-blink 2.6s ease-out infinite;
+}
+
+.qh-hub { fill: #ffffff; stroke-width: 2.5; }
+.qh-pulse {
+  fill: none;
+  stroke: var(--qh-accent);
+  stroke-width: 1.5;
+  opacity: 0;
+  vector-effect: non-scaling-stroke;
+  transform-origin: 240px 210px;
+  animation: qh-pulse 3.9s ease-out infinite;
+}
+.qh-pill { fill: var(--qh-node); stroke: var(--qh-node-stroke); stroke-width: 1.2; }
+
+.qh-label {
+  fill: var(--qh-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.qh-hub-title { font-weight: 700; font-size: 13px; }
+.qh-sub {
+  fill: var(--qh-muted);
+  font-size: 10px;
+  font-family: inherit;
+  text-anchor: middle;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- motion ---------- */
+.qh-rot { transform-origin: 240px 210px; animation: qh-spin 40s linear infinite; }
+.qh-rev { animation-name: qh-spin-rev; }
+
+.qh-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qh-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0s);
+}
+.qh-fade { animation: qh-fade 0.9s ease both; animation-delay: var(--d, 0s); }
+.qh-float { animation: qh-float 6s ease-in-out infinite; animation-delay: var(--f, 0s); }
+
+@keyframes qh-spin { to { transform: rotate(360deg); } }
+@keyframes qh-spin-rev { to { transform: rotate(-360deg); } }
+@keyframes qh-pulse {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.95); opacity: 0; }
+}
+@keyframes qh-dash { to { stroke-dashoffset: -20; } }
+@keyframes qh-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes qh-in { from { opacity: 0; transform: scale(0.88); } to { opacity: 1; transform: none; } }
+@keyframes qh-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes qh-blink {
+  0%, 100% { opacity: 0.9; transform: scale(1); }
+  60% { opacity: 0; transform: scale(2.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qh *, .qh *::before { animation: none !important; transition: none !important; }
+  .qh-packet, .qh-sweep, .qh-ok-halo { display: none; }
+  .qh-line-flow { stroke-dasharray: 3 7; }
+}

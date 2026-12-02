@@ -5,7 +5,7 @@ import { QtECharts } from '../components/observability/QtECharts.jsx';
 import { useTheme } from '../components/ui/ThemeProvider';
 import { getChartTheme } from '../components/observability/chartTheme.js';
 import { STATES, STATE_GLYPH, STATE_TIER } from './backendUtils.js';
-import { formatEnumLabel, formatOperationalStatus } from '../lib/displayLabels.js';
+import { formatEnumLabel, formatOperationalStatus, isOperatorHiddenLineage } from '../lib/displayLabels.js';
 import { COPY } from '../copy/operator.js';
 import './BackendInventory.css';
 
@@ -20,16 +20,14 @@ export function backendRegistryHoverTitle(displayLabel, backendId) {
 
 const LINEAGE_COPY = {
   live: { short: 'Live ingest', title: 'Last collector run used a live vendor path' },
-  simulated: { short: 'Demo catalog', title: 'Synthetic telemetry for lab demo — not live hardware' },
-  mock_catalog: { short: 'Demo catalog', title: 'Seeded demo backend' },
   stub: { short: 'Catalog stub', title: 'Credential slot only — no live collector' },
   replay: { short: 'Replay', title: 'Stored replay snapshot' },
   unknown: { short: 'Source pending', title: 'Collector lineage not recorded yet — refresh or run collectors' },
 };
 
-export function LineageTag({ lineage, compact = false, showDemo = true }) {
+export function LineageTag({ lineage, compact = false, showDemo = false }) {
   const l = (lineage || 'unknown').toLowerCase();
-  if (!showDemo && (l === 'simulated' || l === 'mock_catalog')) return null;
+  if (isOperatorHiddenLineage(l)) return null;
   const copy = LINEAGE_COPY[l] || LINEAGE_COPY.unknown;
   const text = compact ? copy.short : copy.short;
   return (
@@ -124,16 +122,20 @@ export function BackendStatusStrip({ operationalStatus, routingState, routingAct
   const routeTitle = routingAction
     ? `Advisory routing — ${formatEnumLabel(routingAction)} (rule engine; not vendor health)`
     : 'Advisory routing from health vector rules';
+  const src = lineageLoaded ? lineage : 'unknown';
+  const showDataSource = !isOperatorHiddenLineage(src);
   return (
     <dl className="bk-status-strip">
       <div>
         <dt>Reachability</dt>
         <dd><StatusText status={operationalStatus} /></dd>
       </div>
-      <div>
-        <dt>Data source</dt>
-        <dd><LineageTag lineage={lineageLoaded ? lineage : 'unknown'} compact showDemo /></dd>
-      </div>
+      {showDataSource ? (
+        <div>
+          <dt>Data source</dt>
+          <dd><LineageTag lineage={src} compact /></dd>
+        </div>
+      ) : null}
       {routingState ? (
         <div>
           <dt>Routing advisory</dt>

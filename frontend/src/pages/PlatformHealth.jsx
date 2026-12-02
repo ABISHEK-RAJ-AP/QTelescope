@@ -18,6 +18,7 @@ import { DependencyGraph } from '../components/visualizations/topology/Dependenc
 import { summarizeOperatorError } from '../utils/operatorFault.js';
 import '../components/visualizations/shared/visualizations.css';
 import { COPY } from '../copy/operator.js';
+import { formatPlatformDataMode } from '../lib/displayLabels.js';
 import './PlatformHealth.css';
 
 const STALE_MIN = 30;
@@ -155,7 +156,7 @@ export const PlatformHealth = () => {
   const telAge = ageMin(data?.latest_backend_telemetry_at);
   const sse = data?.sse_stream || {};
   const cache = data?.cache || {};
-  const dataMode = data?.data_platform?.platform_data_mode;
+  const dataModeDetail = formatPlatformDataMode(data?.data_platform?.platform_data_mode);
   const backendCount = useMemo(() => {
     const links = data?.dependency_links || [];
     return links.reduce((n, row) => n + (row.backends?.length || 0), 0);
@@ -270,7 +271,7 @@ export const PlatformHealth = () => {
             title="Registered backends"
             tone={backendCount > 0 ? 'ok' : 'warn'}
             value={String(backendCount)}
-            detail={[dataMode, data?.data_platform?.hybrid_demo ? 'demo slice' : null].filter(Boolean).join(' · ') || 'From discovery registry'}
+            detail={dataModeDetail || 'From discovery registry'}
             to="/app/backends/inventory"
             onOpen={nav}
           />

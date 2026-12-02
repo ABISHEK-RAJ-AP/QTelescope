@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Moon, SkipForward, Sun } from 'lucide-react';
-import { QuantumBackground } from '@/components/ui/quantum-background';
+import ParticleField from '@/components/ui/particle-field';
+import { DotFieldDrops } from '@/components/ui/dot-field-drops';
 import { PublicMarketingFooter } from '@/components/marketing/PublicMarketingFooter';
 import { useTheme } from '@/components/ui/ThemeProvider';
 import { QtTeleScopeMark } from '@/components/brand/QtTeleScopeMark.jsx';
@@ -84,10 +85,30 @@ export function OnboardingMarketingHeader({ currentUser, onExit, stepIndex, onSt
   );
 }
 
-export function OnboardingShell({ children, footer, currentUser, onExit, stepIndex, onStepChange, maxReachableIndex }) {
+export function OnboardingShell({
+  children,
+  footer,
+  currentUser,
+  onExit,
+  stepIndex,
+  onStepChange,
+  maxReachableIndex,
+  discoverScanBg = false,
+}) {
   return (
-    <div className="onboarding-shell onboarding-shell--marketing relative flex min-h-dvh flex-col text-neutral-900 dark:text-neutral-100">
-      <QuantumBackground className="quantum-bg--onboarding" />
+    <div className="onboarding-shell onboarding-shell--marketing relative flex min-h-dvh flex-col overflow-hidden text-neutral-900 dark:text-neutral-100">
+      <div className="onboarding-page-bg pointer-events-none fixed inset-0 z-0" aria-hidden>
+        {discoverScanBg ? (
+          <DotFieldDrops
+            className="onboarding-page-dots h-full w-full"
+            variant="scan"
+            seed="qtelescope-onboarding-discover"
+            spacing={26}
+          />
+        ) : (
+          <ParticleField className="onboarding-page-particles h-full w-full text-cyan-500 dark:text-cyan-400" />
+        )}
+      </div>
       <OnboardingMarketingHeader
         currentUser={currentUser}
         onExit={onExit}

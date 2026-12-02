@@ -9,7 +9,7 @@ function isLiveAdapter(p) {
 
 function providerStatus(p, verBy) {
   const live = isLiveAdapter(p);
-  if (!live) return { key: 'catalog', label: 'Catalog entry', action: 'View details' };
+  if (!live) return { key: 'catalog', label: '', action: 'Details' };
   const v = verBy[p.id];
   if (p.is_configured && v?.verified) {
     return { key: 'verified', label: 'Verified', action: 'Manage' };
@@ -51,7 +51,7 @@ function CatalogInfoModal({ provider, onClose }) {
         aria-modal="true"
         aria-labelledby="ob-provider-modal-title"
       >
-        <header className="ob-provider-modal__head">
+        <header className="ob-provider-modal__head ob-provider-modal__head--solo">
           <div>
             <h3 id="ob-provider-modal-title">{provider.name}</h3>
             <p className="ob-provider-modal__meta">
@@ -62,18 +62,7 @@ function CatalogInfoModal({ provider, onClose }) {
             <X size={18} />
           </button>
         </header>
-        <div className="ob-provider-modal__availability">
-          <span className="badge badge-info">Catalog only</span>
-        </div>
-        <p className="ob-provider-modal__intro">
-          {provider.name} is listed in the Q-TeleScope provider catalog. Direct credential configuration
-          is not available for this integration in the current build.
-        </p>
-        <p className="ob-provider-modal__intro ob-provider-modal__intro--muted">
-          Continue setup with a supported live adapter, or review catalog entries later under
-          Administration → Integrations.
-        </p>
-        <footer className="ob-provider-modal__foot">
+        <footer className="ob-provider-modal__foot ob-provider-modal__foot--tight">
           <button type="button" className="btn btn-primary" onClick={onClose}>
             Close
           </button>
@@ -278,8 +267,10 @@ function ProviderTile({ p, verBy, onOpen }) {
       <span className="ob-provider-tile__hint">
         {p.vendor} · {(p.modality || '').replace(/_/g, ' ')}
       </span>
-      <span className="ob-provider-tile__foot">
-        <span className={`ob-provider-tile__status ob-provider-tile__status--${st.key}`}>{st.label}</span>
+      <span className={`ob-provider-tile__foot${st.key === 'catalog' ? ' ob-provider-tile__foot--catalog' : ''}`}>
+        {st.label ? (
+          <span className={`ob-provider-tile__status ob-provider-tile__status--${st.key}`}>{st.label}</span>
+        ) : null}
         <span className="ob-provider-tile__action">{st.action}</span>
       </span>
     </button>
@@ -347,10 +338,10 @@ export function OnboardingProviderConnect({ isAdmin, onNotice }) {
 
   return (
     <>
-      <p className="onboarding-slide-body onboarding-slide-body--wide">
-        Choose a supported provider to configure access. Catalog entries show what is tracked but may not
-        accept credentials here. You can add more integrations later under Administration → Integrations.
-        {!isAdmin ? ' Only administrators can save live credentials; you may browse and continue with the demo catalog.' : null}
+      <p className="onboarding-slide-body onboarding-connect-intro">
+        Choose a provider with a live adapter to save credentials. You can add or change integrations anytime under
+        Administration → Integrations.
+        {!isAdmin ? ' Only administrators can save credentials; you may browse and skip this step to continue.' : null}
       </p>
 
       {!loading && providers.length > 3 && (
@@ -371,7 +362,7 @@ export function OnboardingProviderConnect({ isAdmin, onNotice }) {
         <p className="onboarding-empty-note" role="status">Loading provider catalog…</p>
       ) : filtered.length === 0 ? (
         <p className="onboarding-empty-note" role="status">
-          No providers match your search. Clear the filter or skip this step to use the demo catalog.
+          No providers match your search. Clear the filter or skip this step to continue.
         </p>
       ) : (
         <>
@@ -387,11 +378,8 @@ export function OnboardingProviderConnect({ isAdmin, onNotice }) {
           )}
           {catalog.length > 0 && (
             <>
-              <h3 className="onboarding-section-title onboarding-section-title--spaced">Additional catalog</h3>
-              <p className="onboarding-slide-body" style={{ maxWidth: '62ch', fontSize: '0.875rem', marginBottom: 12 }}>
-                Listed for reference. Open a card to see integration availability — no credential form unless a live adapter exists.
-              </p>
-              <div className="ob-provider-grid ob-provider-grid--tiles ob-provider-grid--catalog" role="list" aria-label="Catalog providers">
+              <h3 className="onboarding-section-title onboarding-section-title--spaced">More providers</h3>
+              <div className="ob-provider-grid ob-provider-grid--tiles ob-provider-grid--catalog" role="list" aria-label="More providers">
                 {catalog.map((p) => (
                   <ProviderTile key={p.id} p={p} verBy={verBy} onOpen={setModalId} />
                 ))}

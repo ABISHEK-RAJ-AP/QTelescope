@@ -299,7 +299,9 @@ export const MetricsCoverage = () => {
                 <DetailModalRow label="Calibration">{fresh[open.b.backend_id] || 'unknown'}</DetailModalRow>
                 <DetailModalRow label="Adapter mode">{cap ? `${cap.adapter === 'live' ? 'Live connection' : 'Stub'} · ${cap.provider_id}` : 'No capability record.'}</DetailModalRow>
                 <DetailModalRow label="Metric support">{cap ? (cap.supported_metrics.includes(open.m.metric_id) ? 'Declared by capability matrix' : 'Not declared for this provider') : '—'}</DetailModalRow>
-                <DetailModalRow label="Data origin">{lineage?.[open.b.provider_id] === 'live' ? 'Live ingest path' : 'Demonstration or synthetic catalog'}</DetailModalRow>
+                {lineage?.[open.b.provider_id] === 'live' ? (
+                  <DetailModalRow label="Data origin">Live ingest path</DetailModalRow>
+                ) : null}
                 <DetailModalRow label="Backend coverage">{open.b.present_count}/{open.b.supported_count} supported metrics present</DetailModalRow>
               </DetailModalDl>
               {openState === 'unsupported' && <p className="page-hint">Check modality: some metrics (e.g. frequency, gate duration) are not exposed by every adapter.</p>}

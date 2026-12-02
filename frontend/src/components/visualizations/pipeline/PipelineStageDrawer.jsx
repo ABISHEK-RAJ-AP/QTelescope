@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { DetailDrawer } from '../../observability/DetailDrawer.jsx';
 import { formatISTTime } from '../../../utils/time';
+import { formatPlatformDataMode } from '../../../lib/displayLabels.js';
 
 const fmt = (v) => (v == null || v === '' ? '—' : String(v));
 
@@ -69,7 +70,7 @@ export function PipelineStageDrawer({ open, stageName, stageData, onClose }) {
   ) : stageName === 'Health Evaluation' ? (
     <dl className="viz-metric-rows">
       <div className="viz-metric-row"><dt>Latest backend telemetry</dt><dd>{stageData.latestTelAt ? formatISTTime(stageData.latestTelAt) : '—'}</dd></div>
-      <div className="viz-metric-row"><dt>Data platform mode</dt><dd>{fmt(stageData.dataPlatform?.platform_data_mode)}</dd></div>
+      <div className="viz-metric-row"><dt>Data platform mode</dt><dd>{formatPlatformDataMode(stageData.dataPlatform?.platform_data_mode) || '—'}</dd></div>
       <p style={{ marginTop: 12 }}>
         <Link className="fs-link" to="/app/telemetry/health-vector">Health vector</Link>
       </p>

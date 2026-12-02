@@ -1,15 +1,11 @@
 /* Backend workspace */
 .bd-workspace-shell {
-  position: sticky;
-  top: var(--shell-chrome-stack, 96px);
-  z-index: 15;
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 0;
   margin-bottom: 4px;
-  background: color-mix(in srgb, var(--bg-page) 92%, transparent);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
 }
 .bd-workspace-shell .bd-head {
   border-bottom-left-radius: 0;
@@ -18,9 +14,13 @@
   margin-bottom: 0;
 }
 .bd-tabs--sticky {
+  position: sticky;
+  top: var(--shell-chrome-stack, 96px);
+  z-index: 15;
   margin: 0;
   padding: 0 12px;
-  background: var(--bg-card);
+  background: color-mix(in srgb, var(--bg-card) 94%, transparent);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--border-color);
   border-top: none;
   border-radius: 0 0 10px 10px;

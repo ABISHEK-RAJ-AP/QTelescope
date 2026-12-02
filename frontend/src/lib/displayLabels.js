@@ -38,8 +38,17 @@ export function formatBackendTitle(row = {}) {
 
 /** Rule / alert_type → sentence label */
 /** Registry provider_id → operator label */
+const DEMO_LINEAGES = new Set(['simulated', 'mock_catalog']);
+
+/** Lineages we do not surface in operator chrome (VIP / lab runs). */
+export function isOperatorHiddenLineage(lineage) {
+  return DEMO_LINEAGES.has(String(lineage || '').toLowerCase());
+}
+
+const DEMO_NAME_SUFFIX = /\s*\((simulated\s+)?demo catalog\)\s*/i;
+
 export function formatProviderLabel(providerId, fallbackName) {
-  const fromApi = String(fallbackName || '').trim();
+  let fromApi = String(fallbackName || '').trim().replace(DEMO_NAME_SUFFIX, '');
   if (fromApi && !fromApi.includes('_')) return fromApi;
   const id = String(providerId || '').trim();
   if (!id) return fromApi || 'Provider not set';
@@ -121,8 +130,6 @@ export function formatOperationalStatus(status) {
 
 const LINEAGE_FILTER_LABEL = {
   live: 'Live ingest',
-  simulated: 'Demo catalog',
-  mock_catalog: 'Demo catalog',
   stub: 'Catalog stub',
   unknown: 'Source pending',
   replay: 'Replay',
@@ -130,5 +137,24 @@ const LINEAGE_FILTER_LABEL = {
 
 export function formatLineageFilterLabel(lineage) {
   const k = String(lineage || 'unknown').toLowerCase();
+  if (isOperatorHiddenLineage(k)) return '';
   return LINEAGE_FILTER_LABEL[k] || formatEnumLabel(k);
+}
+
+/** Table/chip label for per-backend ingest provenance (hides synthetic catalog wording). */
+export function formatOperatorDataSourceLabel(label, lineage) {
+  if (isOperatorHiddenLineage(lineage)) return '';
+  const text = String(label || '').trim();
+  if (!text) return '';
+  if (/demo catalog|simulated/i.test(text)) return '';
+  if (text === 'Stored telemetry') return '';
+  return text;
+}
+
+/** Platform health tile — hide internal mock/mixed modes from operators. */
+export function formatPlatformDataMode(mode) {
+  const m = String(mode || '').toLowerCase();
+  if (!m || m === 'simulated' || m === 'mixed' || m === 'unknown') return '';
+  if (m === 'live') return 'Live adapters';
+  return formatEnumLabel(m);
 }

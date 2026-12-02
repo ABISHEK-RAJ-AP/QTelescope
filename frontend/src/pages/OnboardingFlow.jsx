@@ -10,12 +10,11 @@ import {
   markConsoleTourPending,
 } from '@/lib/onboardingState';
 import { isPlatformAdmin } from '@/lib/permissions.js';
-import { formatBackendTitle, formatLineageFilterLabel, formatProviderLabel } from '@/lib/displayLabels.js';
+import { formatBackendTitle, formatProviderLabel } from '@/lib/displayLabels.js';
 import { notifySuccess } from '@/lib/toast.js';
 import { OnboardingShell, STEP_IDS } from '@/components/onboarding/OnboardingChrome';
 import { OnboardingConnectivityIllustration } from '@/components/onboarding/OnboardingConnectivityIllustration';
 import { OnboardingProviderConnect } from '@/components/onboarding/OnboardingProviderConnect';
-import { lineageOf, useProviderLineage } from '@/pages/backendUtils.js';
 import '@/components/onboarding/onboarding.css';
 
 const STEPS = STEP_IDS;
@@ -77,7 +76,7 @@ function discoveryStatusMessage(poll, discoverRes, backendCount) {
   if (poll) {
     return `Discovery complete — ${n} backend${n === 1 ? '' : 's'} synchronized in the fleet catalog.`;
   }
-  return `Fleet catalog ready — ${n} backend${n === 1 ? '' : 's'} on this server (includes demo or seeded entries when no live poll ran).`;
+  return `Fleet catalog ready — ${n} backend${n === 1 ? '' : 's'} on this server.`;
 }
 
 function backendStatusBadge(status) {
@@ -128,7 +127,6 @@ export function OnboardingFlow({ currentUser }) {
   const [pollVendors, setPollVendors] = useState(false);
   const [analysisBusy, setAnalysisBusy] = useState(false);
   const [discoveryProgress, setDiscoveryProgress] = useState({});
-  const lineage = useProviderLineage();
   const [discovery, setDiscovery] = useState({
     backends: [],
     capabilities: [],
@@ -275,7 +273,7 @@ export function OnboardingFlow({ currentUser }) {
     if (step === 'connect') {
       return (
         <WizardFooter
-          hint={!isAdmin ? 'Only administrators save credentials. Skip to continue with the demo catalog.' : undefined}
+          hint={!isAdmin ? 'Only administrators save credentials. Skip to continue without saving keys.' : undefined}
           left={(
             <button type="button" className="btn btn-secondary" onClick={() => goStep('welcome')}>
               <ChevronLeft size={16} aria-hidden /> Back
@@ -349,6 +347,7 @@ export function OnboardingFlow({ currentUser }) {
       stepIndex={stepIndex}
       onStepChange={goStep}
       maxReachableIndex={maxReachable}
+      discoverScanBg={step === 'analyze'}
       footer={footer}
     >
       <main id="onboarding-main-content" className="onboarding-main" data-qt-scroll tabIndex={-1}>
@@ -451,18 +450,6 @@ export function OnboardingFlow({ currentUser }) {
                       last catalog on this server.
                     </p>
                   ) : null}
-                  {!pollVendors && (discovery.backends?.length ?? 0) > 0 && (
-                    <p className="onboarding-provenance-note" role="note">
-                      Catalog loaded without a live provider poll. Rows may include demo or seeded backends —
-                      check the Source column and Platform health before treating counts as live hardware.
-                    </p>
-                  )}
-                  {!pollVendors && onlineCount > Math.max(verifiedProviders, discovery.configuredCount || 0, 1) && (
-                    <p className="onboarding-provenance-note" role="note">
-                      More online backends than verified live adapters usually means demo catalog or shared seeded
-                      inventory — not necessarily one live credential per backend.
-                    </p>
-                  )}
                   <div className="onboarding-table-shell">
                     <table className="onboarding-inv-table">
                       <thead>
@@ -470,37 +457,28 @@ export function OnboardingFlow({ currentUser }) {
                           <th scope="col">Backend</th>
                           <th scope="col">Provider</th>
                           <th scope="col">Qubits</th>
-                          <th scope="col">Source</th>
                           <th scope="col">Status</th>
                         </tr>
                       </thead>
                       <tbody>
                         {(discovery.backends || []).length === 0 ? (
                           <tr>
-                            <td colSpan={5}>
-                              No backends in catalog. Save credentials on Connect, or keep the demo catalog enabled.
+                            <td colSpan={4}>
+                              No backends in catalog. Save credentials on Connect, or check Platform health after discovery.
                             </td>
                           </tr>
-                        ) : discovery.backends.map((b) => {
-                          const src = lineageOf(lineage.map, b.provider_id || b.provider);
-                          return (
+                        ) : discovery.backends.map((b) => (
                             <tr key={b.backend_id || b.backend_name}>
                               <td>{formatBackendTitle(b)}</td>
                               <td>{formatProviderLabel(b.provider_id || b.provider, b.provider_name)}</td>
                               <td>{b.qubit_count ?? b.n_qubits ?? '—'}</td>
-                              <td>
-                                <span className="onboarding-inv-source">
-                                  {formatLineageFilterLabel(src)}
-                                </span>
-                              </td>
                               <td>
                                 <span className={`badge ${backendStatusBadge(b.operational_status || b.status)}`}>
                                   {b.operational_status || b.status || '—'}
                                 </span>
                               </td>
                             </tr>
-                          );
-                        })}
+                          ))}
                       </tbody>
                     </table>
                   </div>

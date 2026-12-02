@@ -16,6 +16,7 @@ import { usePageActions } from '../context/PageActionsContext.jsx';
 import { isSimulatorBackend } from './fleetData.js';
 import { InfoTooltip } from '../components/observability/InfoTooltip.jsx';
 import { notifyOperatorNotice } from '../lib/toast.js';
+import { formatOperatorDataSourceLabel } from '../lib/displayLabels.js';
 import './BackendComparison.css';
 
 const MAX_COMPARE = 4;
@@ -610,7 +611,9 @@ export const BackendComparison = () => {
                     >
                       <td><span className="bc-dot" style={{ borderColor: r.color }} aria-hidden /> {r.name}</td>
                       <td>{(r.qpu_modality || 'unknown').replace('_', ' ')}</td>
-                      <td className="bc-lineage">{r.data_source_label || <span className="bc-missing">unknown</span>}</td>
+                      <td className="bc-lineage">
+                        {formatOperatorDataSourceLabel(r.data_source_label) || <span className="bc-missing">—</span>}
+                      </td>
                       <td>
                         <span className={`badge badge-${r.router === 'GREEN' ? 'healthy' : r.router === 'YELLOW' ? 'warning' : r.router === 'RED' ? 'critical' : 'info'}`}>{r.router}</span>
                         {r.router_reason ? <div className="bc-router-reason" title={r.router_reason}>{r.router_reason}</div> : null}
@@ -683,8 +686,8 @@ export const BackendComparison = () => {
                   <li key={r.backend_id} className="bc-feed-gaps__backend">
                     <div className="bc-feed-gaps__head">
                       <span className="bc-feed-gaps__name">{r.short}</span>
-                      {r.data_source_label ? (
-                        <span className="bc-feed-gaps__source">{r.data_source_label}</span>
+                      {formatOperatorDataSourceLabel(r.data_source_label) ? (
+                        <span className="bc-feed-gaps__source">{formatOperatorDataSourceLabel(r.data_source_label)}</span>
                       ) : null}
                     </div>
                     <ul className="bc-feed-gaps__gaps">

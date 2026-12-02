@@ -12,7 +12,7 @@ export const INTRO_SLIDES = [
     id: 'observe',
     tag: 'Observe',
     title: 'Fleet overview',
-    body: 'Backends ranked by alerts, queue depth, and calibration age. Demo catalog rows are labeled as demo.',
+    body: 'Backends ranked by alerts, queue depth, and calibration age.',
     accent: '#0284c7',
     bullets: [
       'Open a backend for qubits, calibration, connectivity, and jobs',
@@ -51,13 +51,13 @@ export const CONNECT_GUIDE = [
   { n: '02', title: 'Store credentials', body: 'API keys and controller URLs are stored on the platform server over HTTPS. Secrets are never echoed back.' },
   { n: '03', title: 'Verify adapter', body: 'After saving, run live verification under Configure → Integrations when you need production telemetry.' },
   { n: '04', title: 'Run discovery', body: 'The next step refreshes backend inventory, metric coverage, and collector status.' },
-  { n: '05', title: 'Skip if needed', body: 'The demo catalog works without keys. Add credentials later under Configure → Integrations.' },
+  { n: '05', title: 'Skip if needed', body: 'You can continue without keys and add credentials later under Configure → Integrations.' },
 ];
 
 export const ONBOARDING_FAQ = [
   {
     q: 'Do I need all provider keys before using the console?',
-    a: 'No. Skip Connect to use seeded demo backends. Admins save live keys; other roles use the shared catalog.',
+    a: 'No. Skip Connect to explore the fleet catalog on this server. Admins save live keys when ready.',
   },
   {
     q: 'Where are provider tokens stored?',

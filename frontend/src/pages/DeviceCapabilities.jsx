@@ -44,12 +44,15 @@ export const DeviceCapabilities = () => {
   const [selected, setSelected] = useState(null);
   const { setActions, clearActions } = usePageActions();
 
+  const [lastRefresh, setLastRefresh] = useState(null);
+
   const load = useCallback(async () => {
     setLoading(true);
     setErr(null);
     try {
       const data = await api.getDeviceCapabilities({ include_jobs: true });
       setPayload(data);
+      setLastRefresh(new Date());
       const devices = data?.devices || [];
       setSelected((prev) => {
         if (prev && devices.some((d) => d.backend_id === prev)) return prev;
@@ -68,9 +71,9 @@ export const DeviceCapabilities = () => {
   }, [load]);
 
   useEffect(() => {
-    setActions(<RefreshButton onClick={load} label="Refresh capabilities" />);
+    setActions(<RefreshButton onClick={load} lastRefreshAt={lastRefresh} label="Refresh capabilities" />);
     return () => clearActions();
-  }, [setActions, clearActions, load]);
+  }, [setActions, clearActions, load, lastRefresh]);
 
   const devices = payload?.devices || [];
   const active = devices.find((d) => d.backend_id === selected) || null;

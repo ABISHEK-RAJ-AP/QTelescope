@@ -32,9 +32,17 @@ upsert_env_key DATABASE_URL "$DB_URL"
 upsert_env_key USE_ALEMBIC true
 upsert_env_key QTELESCOPE_KEEP_DATABASE_URL true
 
-echo "==> Demo/local .env (mock catalog, Redis cache, lab logins)"
+echo "==> Local .env (lab logins, Redis; live Rigetti ingest when ENABLE_MOCK_DATA=false)"
 apply_vm_demo_env "$ROOT"
 ensure_redis_cache "$ROOT"
+
+# Localhost: live Rigetti QCS ISA only — no mock catalog in DB (Admin → Run collection uses same ingest).
+# Full mock fleet: ENABLE_MOCK_DATA=true + scripts/vm-demo-restart.sh
+upsert_env_key ENABLE_MOCK_DATA false
+upsert_env_key HYBRID_DEMO_ENABLED false
+upsert_env_key DEMO_LIVE_PROVIDERS ""
+upsert_env_key BOOTSTRAP_DISCOVERY_ON_EMPTY true
+upsert_env_key RIGETTI_ISA_CACHE_SECONDS 120
 
 upsert_env_key COLLECTION_SCHEDULER_ENABLED false
 upsert_env_key E2E_CAPTCHA_BYPASS true
@@ -81,16 +89,21 @@ if [[ "${SKIP_TRIM:-0}" != "1" ]]; then
   "$ROOT/scripts/vm-demo-trim.sh" || echo "WARN: trim failed — continuing" >&2
 fi
 
-echo "==> Demo fleet refresh (bounded mock telemetry if empty/stale)"
-if [[ "${REFRESH_DEMO_FORCE:-0}" == "1" ]]; then
-  "$PY" "${ROOT}/scripts/refresh_demo_fleet.py" --force || echo "WARN: demo refresh incomplete" >&2
+if [[ "${ENABLE_MOCK_DATA:-false}" == "true" ]]; then
+  echo "==> Demo fleet refresh (bounded mock telemetry if empty/stale)"
+  if [[ "${REFRESH_DEMO_FORCE:-0}" == "1" ]]; then
+    "$PY" "${ROOT}/scripts/refresh_demo_fleet.py" --force || echo "WARN: demo refresh incomplete" >&2
+  else
+    "$PY" "${ROOT}/scripts/refresh_demo_fleet.py" --if-stale 1 || echo "WARN: demo refresh incomplete" >&2
+  fi
+  if [[ "${SKIP_TELEMETRY_ENRICH:-0}" != "1" && "${LOCAL_TRIM_AGGRESSIVE:-0}" != "1" ]]; then
+    echo "==> Backfill chart history (bounded mock telemetry)"
+    "$PY" "${ROOT}/scripts/enrich_local_demo_telemetry.py"
+  fi
 else
-  "$PY" "${ROOT}/scripts/refresh_demo_fleet.py" --if-stale 1 || echo "WARN: demo refresh incomplete" >&2
-fi
-
-if [[ "${SKIP_TELEMETRY_ENRICH:-0}" != "1" && "${LOCAL_TRIM_AGGRESSIVE:-0}" != "1" ]]; then
-  echo "==> Backfill chart history (bounded mock telemetry)"
-  "$PY" "${ROOT}/scripts/enrich_local_demo_telemetry.py"
+  echo "==> Live fleet ingest (provider APIs → database, no mock catalog)"
+  "$PY" "${ROOT}/scripts/ingest_live_fleet.py" --purge-mock-catalog \
+    || echo "WARN: live ingest incomplete — check network and .backend.log" >&2
 fi
 
 stop_uvicorn_if_foreign() {

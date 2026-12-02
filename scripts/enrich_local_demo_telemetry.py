@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.core.config import settings  # noqa: E402
 from app.core.database import SessionLocal  # noqa: E402
 from app.core.mock_data import (  # noqa: E402
     MOCK_HARDWARE_BACKENDS,
@@ -93,6 +94,18 @@ def enrich(
     max_rows_per_backend: int,
     dry_run: bool,
 ) -> dict:
+    if not settings.ENABLE_MOCK_DATA:
+        return {
+            "backends": 0,
+            "backends_skipped": 0,
+            "snapshots": 0,
+            "backend_rows": 0,
+            "qubit_rows": 0,
+            "gate_rows": 0,
+            "calibration_rows": 0,
+            "skipped_reason": "mock_disabled",
+        }
+
     stats = {
         "backends": 0,
         "backends_skipped": 0,
@@ -108,6 +121,9 @@ def enrich(
         stats["backends"] = len(backends)
         min_series = int(os.getenv("LOCAL_DEMO_ENRICH_MIN_Q0_SAMPLES", "12"))
         for backend in backends:
+            if backend.backend_id not in MOCK_HARDWARE_BACKENDS:
+                stats["backends_skipped"] += 1
+                continue
             q0_series = int(
                 db.query(func.count(QubitTelemetryModel.id))
                 .filter(

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Launch Q-TeleScope: Postgres + Redis + API (:8000) + Vite (:5173) in separate terminals.
-# Desktop / Start-QuantumMonitoring.ps1 call this. Windows: see Start-QuantumMonitoring.ps1.
+# Dev mode: API (:8000) + Vite (:5173) in separate terminals (no demo seed trim).
+# VIP / localhost demo: scripts/start-qtelescope-demo.sh or scripts/Start-QTeleScope.ps1
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

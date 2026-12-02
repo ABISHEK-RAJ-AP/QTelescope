@@ -338,7 +338,10 @@ export const JobMonitoring = () => {
           titleTo="/app/execution/jobs"
           question="Job volume and failure rate by backend (same latest-200 loaded records as KPIs)."
           sourceKind="derived" asOf={lastRefresh ? formatIST(lastRefresh) : undefined}
-          state={stats.per.length ? 'ready' : 'empty'} emptyTitle="No jobs" minHeight={Math.max(200, stats.per.length * 44 + 60)}
+          state={stats.per.length ? 'ready' : 'empty'}
+          emptyTitle="No jobs in database"
+          emptyMessage="Jobs are stored only when a provider adapter returns them. Rigetti QCS public ISA has no job or circuit API — expect an empty table for Rigetti-only labs. Use Admin → Run collection after configuring IBM/IonQ job-capable credentials."
+          minHeight={Math.max(200, stats.per.length * 44 + 60)}
           tableAlternative={(
             <table className="jm-alt">
               <thead><tr><th scope="col">Backend</th>{STATUS_ORDER.map((s) => <th key={s} scope="col">{meta(s).label}</th>)}<th scope="col">Success rate</th><th scope="col">Median runtime</th></tr></thead>

@@ -56,7 +56,7 @@ def test_resolve_lineage_simulated_when_ingest_says_so():
         latest_telemetry_source="simulated:ibm_quantum",
     )
     assert row["lineage"] == "simulated"
-    assert "Demo catalog" in row["label"]
+    assert row["label"] == "Stored telemetry"
 
 
 def test_resolve_lineage_discovered_hardware_without_mock_id():

@@ -16,7 +16,7 @@ import { BackendPreviewDrawer } from '../components/backends/BackendPreviewDrawe
 import { MetricCard } from '../components/ds/MetricCard.jsx';
 import { FilterBar } from '../components/ds/FilterBar.jsx';
 import { unableToLoad } from '../constants/messages.js';
-import { formatBackendTitle, formatLineageFilterLabel, formatOperationalStatus } from '../lib/displayLabels.js';
+import { formatBackendTitle, formatLineageFilterLabel, formatOperationalStatus, isOperatorHiddenLineage } from '../lib/displayLabels.js';
 import { shouldShowFacilityTag } from '../lib/fleetCardLabels.js';
 import './BackendInventory.css';
 import './fleetShared.css';
@@ -352,7 +352,9 @@ export const BackendInventory = ({ onSelectBackend, isAdmin = false }) => {
                   <div className="bk-card__tags">
                     <span className="bk-tag">{r.modality}</span>
                     <span className="bk-tag">{r.provider}</span>
-                    {r.source ? <span className="bk-tag bk-tag--source">{formatLineageFilterLabel(r.source)}</span> : null}
+                    {r.source && !isOperatorHiddenLineage(r.source) && formatLineageFilterLabel(r.source) ? (
+                      <span className="bk-tag bk-tag--source">{formatLineageFilterLabel(r.source)}</span>
+                    ) : null}
                     {shouldShowFacilityTag(r) ? <span className="bk-tag">{r.facility}</span> : null}
                     {isStale(r.age) ? <span className="bk-tag bk-tag--warn">Stale telemetry</span> : null}
                     {r.unlisted ? <span className="bk-tag bk-tag--warn">Unlisted provider</span> : null}
@@ -397,7 +399,7 @@ export const BackendInventory = ({ onSelectBackend, isAdmin = false }) => {
           <div className="bk-tablewrap">
             <table className="bk-table">
               <caption className="bk-sr">
-                Backend registry. Source (live vs demo) is in the Source filter — not repeated per row. Click a row to open its workspace.
+                Backend registry. Click a row to open its workspace.
               </caption>
               <thead>
                 <tr>

@@ -207,7 +207,6 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
   const wait = queue?.estimated_wait_time ?? status?.estimated_wait_time;
   const waitResolved = resolveWaitSeconds(pending, wait, null);
   const waitFmt = formatWaitFromResolved(waitResolved, pending);
-  const demoBenchmark = src === 'simulated' || src === 'mock_catalog' || backend?.benchmark_provenance === 'demonstration_fixture';
   const logicalAllToAll = (backend.topology_type || '') === 'all_to_all' && backend.backend_type === 'simulator';
   const alertByType = activeAlerts.reduce((acc, a) => {
     const k = a.alert_type || 'OTHER';
@@ -284,13 +283,13 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
             >
               {providerName(backend.provider_id)} · {modalityName(backend.qpu_modality)} · {backend.qubit_count} qubits
               {backend.quantum_volume ? (
-                <span title={demoBenchmark ? 'Demonstration fixture — not a measured QV benchmark' : 'Reported quantum volume'}>
-                  {' · QV '}{backend.quantum_volume}{demoBenchmark ? ' (demo)' : ''}
+                <span title="Reported quantum volume">
+                  {' · QV '}{backend.quantum_volume}
                 </span>
               ) : null}
               {backend.clops ? (
-                <span title={demoBenchmark ? 'Demonstration fixture — not a measured CLOPS run' : 'Reported CLOPS'}>
-                  {' · CLOPS '}{backend.clops}{demoBenchmark ? ' (demo)' : ''}
+                <span title="Reported CLOPS">
+                  {' · CLOPS '}{backend.clops}
                 </span>
               ) : null}
               {hv?.counts?.UNKNOWN > 0 ? (
