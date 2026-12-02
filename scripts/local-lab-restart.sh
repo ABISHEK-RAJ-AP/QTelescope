@@ -36,11 +36,23 @@ echo "==> Local .env (lab logins, Redis; live Rigetti ingest when ENABLE_MOCK_DA
 apply_vm_demo_env "$ROOT"
 ensure_redis_cache "$ROOT"
 
-# Localhost: live Rigetti QCS ISA only — no mock catalog in DB (Admin → Run collection uses same ingest).
-# Full mock fleet: ENABLE_MOCK_DATA=true + scripts/vm-demo-restart.sh
-upsert_env_key ENABLE_MOCK_DATA false
-upsert_env_key HYBRID_DEMO_ENABLED false
-upsert_env_key DEMO_LIVE_PROVIDERS ""
+# LOCAL_DATA_MODE=demo|live (demo launcher sets demo). When unset, keep existing .env or default live.
+LOCAL_DATA_MODE="${LOCAL_DATA_MODE:-}"
+if [[ -z "$LOCAL_DATA_MODE" ]] && grep -qE '^ENABLE_MOCK_DATA=(true|1|yes)' "${ROOT}/.env" 2>/dev/null; then
+  LOCAL_DATA_MODE=demo
+elif [[ -z "$LOCAL_DATA_MODE" ]]; then
+  LOCAL_DATA_MODE=live
+fi
+echo "==> Platform data mode: ${LOCAL_DATA_MODE}"
+if [[ "$LOCAL_DATA_MODE" == "demo" ]]; then
+  upsert_env_key ENABLE_MOCK_DATA true
+  upsert_env_key HYBRID_DEMO_ENABLED true
+  upsert_env_key DEMO_LIVE_PROVIDERS rigetti_quantum
+else
+  upsert_env_key ENABLE_MOCK_DATA false
+  upsert_env_key HYBRID_DEMO_ENABLED false
+  upsert_env_key DEMO_LIVE_PROVIDERS ""
+fi
 upsert_env_key BOOTSTRAP_DISCOVERY_ON_EMPTY true
 upsert_env_key RIGETTI_ISA_CACHE_SECONDS 120
 

@@ -1,6 +1,11 @@
 import logging
 import os
+import subprocess
+import sys
 import uuid
+from pathlib import Path
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from typing import List, Dict, Any, Optional
@@ -28,7 +33,13 @@ from app.core.provenance import (
     utcnow_iso,
 )
 from app.services.collector_health import list_provider_health, load_all as load_collector_health
-from app.core.rbac import get_current_username, require_admin, require_operator
+from app.core.rbac import get_current_username, require_admin, require_operator, require_permission
+from app.core.env_file import (
+    data_mode_from_env_map,
+    env_updates_for_data_mode,
+    read_env_file,
+    upsert_env_file,
+)
 from app.providers.credential_live import (
     build_live_adapter,
     catalog_spec,
@@ -771,3 +782,83 @@ def purge_collector_dlq(_: str = Depends(require_admin)):
 
     n = purge_failures()
     return {"status": "SUCCESS", "entries_removed": n}
+
+
+class PlatformDataModeUpdate(BaseModel):
+    mode: Literal["demo", "live"]
+    apply_fleet: bool = True
+
+
+def _repo_root() -> Path:
+    return Path(__file__).resolve().parents[2]
+
+
+def _run_fleet_script_for_mode(mode: str) -> dict:
+    root = _repo_root()
+    py = sys.executable
+    if mode == "demo":
+        cmd = [py, str(root / "scripts" / "refresh_demo_fleet.py"), "--force"]
+    else:
+        cmd = [py, str(root / "scripts" / "ingest_live_fleet.py"), "--purge-mock-catalog"]
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            timeout=600,
+            check=False,
+        )
+        return {
+            "ok": proc.returncode == 0,
+            "returncode": proc.returncode,
+            "stderr_tail": (proc.stderr or "")[-800:],
+            "stdout_tail": (proc.stdout or "")[-800:],
+        }
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "error": "fleet_script_timeout"}
+    except OSError as exc:
+        return {"ok": False, "error": str(exc)[:200]}
+
+
+@router.get("/platform-data-mode")
+def get_platform_data_mode(_: str = Depends(require_permission("platform:manage"))):
+    """Current demo vs live data mode (from .env; affects fleet queries and mock catalog)."""
+    env = read_env_file()
+    mode = data_mode_from_env_map(env)
+    return {
+        "mode": mode,
+        "enable_mock_data": settings.ENABLE_MOCK_DATA,
+        "hybrid_demo_enabled": (env.get("HYBRID_DEMO_ENABLED") or "").lower() in ("1", "true", "yes", "on"),
+        "demo_live_providers": env.get("DEMO_LIVE_PROVIDERS") or "",
+        "env_path": str(_repo_root() / ".env"),
+    }
+
+
+@router.patch("/platform-data-mode")
+def patch_platform_data_mode(
+    body: PlatformDataModeUpdate,
+    db: Session = Depends(get_db),
+    _: str = Depends(require_permission("platform:manage")),
+):
+    """Switch demo (mock catalog) vs live-only fleet; optionally refresh fleet in the database."""
+    from app.core.cache import invalidate_operational_cache
+
+    mode = body.mode.strip().lower()
+    if mode not in ("demo", "live"):
+        raise HTTPException(status_code=400, detail="mode must be demo or live")
+    upsert_env_file(env_updates_for_data_mode(mode))
+    fleet_result = None
+    if body.apply_fleet:
+        fleet_result = _run_fleet_script_for_mode(mode)
+    invalidate_operational_cache()
+    return {
+        "mode": mode,
+        "enable_mock_data": data_mode_from_env_map() == "demo",
+        "fleet_apply": fleet_result,
+        "message": (
+            "Demo mode enables the mock catalog and hybrid demo providers in .env."
+            if mode == "demo"
+            else "Live mode disables mock data; fleet listing excludes simulated catalog backends."
+        ),
+    }

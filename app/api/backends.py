@@ -36,6 +36,8 @@ def _fleet_query(db: Session):
         }
         allowed = set(MOCK_BACKEND_IDS) | hardware_ids
         q = q.filter(BackendModel.backend_id.in_(allowed))
+    else:
+        q = q.filter(~BackendModel.backend_id.in_(MOCK_BACKEND_IDS))
     return q
 
 

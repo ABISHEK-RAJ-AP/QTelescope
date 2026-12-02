@@ -17,7 +17,7 @@ from app.discovery.status_store import get_discovery_status
 from sqlalchemy import text
 
 from app.models.entities import AlertModel, BackendModel, BackendTelemetryModel, IncidentModel
-from app.services.collector_health import list_provider_health
+from app.services.collector_health import list_provider_health, scope_providers_for_fleet
 from app.services.collector_dlq import list_failures as list_collector_dlq
 from app.services.circuit_breaker import snapshot as circuit_snapshot
 from app.services.incident_service import sync_incidents_from_alerts_if_stale
@@ -94,7 +94,13 @@ def _build_operations_centre(db: Session) -> Dict[str, Any]:
     online = sum(1 for b in backends if b.operational_status == "ONLINE")
     offline = sum(1 for b in backends if b.operational_status == "OFFLINE")
     maintenance = sum(1 for b in backends if b.operational_status not in ("ONLINE", "OFFLINE"))
-    collectors = list_provider_health()
+    raw_collectors = list_provider_health()
+    fleet_pids = list({b.provider_id for b in backends if b.provider_id})
+    collectors = scope_providers_for_fleet(
+        raw_collectors,
+        mock_enabled=settings.ENABLE_MOCK_DATA,
+        fleet_provider_ids=fleet_pids,
+    )
     collector_fail = sum(1 for c in collectors if c.get("status") not in ("OK", None))
 
     live_backends = [b for b in backends if b.backend_id not in MOCK_BACKEND_IDS]
@@ -158,7 +164,13 @@ def _build_platform_health(db: Session) -> Dict[str, Any]:
         db_ok = False
         db_error = str(exc)[:200]
 
-    collectors = list_provider_health()
+    backends_all = db.query(BackendModel).all()
+    fleet_pids = list({b.provider_id for b in backends_all if b.provider_id})
+    collectors = scope_providers_for_fleet(
+        list_provider_health(),
+        mock_enabled=settings.ENABLE_MOCK_DATA,
+        fleet_provider_ids=fleet_pids,
+    )
     failed = [c for c in collectors if c.get("status") not in ("OK", None, "")]
     latest_bt = None
     live_backends_exist = False

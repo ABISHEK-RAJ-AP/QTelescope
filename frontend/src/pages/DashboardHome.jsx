@@ -598,9 +598,26 @@ function DashboardHomeInner() {
               <Link className="fs-link" to="/app/platform/health">Platform health <ChevronRight size={12} aria-hidden /></Link>
             </div>
             <div className="fo-platform-kpis">
-              <button type="button" className={`fo-platform-kpi${collectorBad ? ' fo-platform-kpi--bad' : ' fo-platform-kpi--ok'}`} onClick={() => navigate('/app/platform/health')}>
-                <span className="fo-platform-kpi__lbl">Collectors bad</span>
-                <span className="fo-platform-kpi__val"><AnimatedNumber value={collectorBad} />/{providers.length ? <AnimatedNumber value={providers.length} /> : '—'}</span>
+              <button
+                type="button"
+                className={`fo-platform-kpi${collectorBad ? ' fo-platform-kpi--bad' : ' fo-platform-kpi--ok'}`}
+                onClick={() => navigate('/app/platform/health')}
+                title={providers.length
+                  ? `${collectorBad} collector(s) stale or failing of ${providers.length} tracked for this data mode (not a fixed demo count).`
+                  : 'No collectors tracked for the current fleet.'}
+              >
+                <span className="fo-platform-kpi__lbl">Collectors OK</span>
+                <span className="fo-platform-kpi__val">
+                  {providers.length
+                    ? (
+                      <>
+                        <AnimatedNumber value={providers.length - collectorBad} />
+                        /
+                        <AnimatedNumber value={providers.length} />
+                      </>
+                    )
+                    : '—'}
+                </span>
               </button>
               <button type="button" className="fo-platform-kpi" onClick={() => navigate('/app/telemetry/live')}>
                 <span className="fo-platform-kpi__lbl">Latest telemetry</span>

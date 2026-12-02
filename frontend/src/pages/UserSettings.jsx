@@ -9,7 +9,7 @@ import { formatIST } from '../utils/time';
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import { useTheme } from '../components/ui/ThemeProvider';
 import { writeDensity } from '../utils/uiPreferences.js';
-import { roleLabel } from '../lib/permissions.js';
+import { can, roleLabel } from '../lib/permissions.js';
 import { Toggle } from '../components/ui/Toggle.jsx';
 import { ConfirmDialog } from '../components/observability/ConfirmDialog.jsx';
 import { MfaTotpEnrollModal } from '../components/settings/MfaTotpEnrollModal.jsx';
@@ -109,15 +109,23 @@ export function UserSettings({ currentUser, onUserUpdate }) {
   const [pwConfirm, setPwConfirm] = useState('');
   const [pwBusy, setPwBusy] = useState(false);
   const [a11y, setA11y] = useState(() => loadA11yPrefs());
+  const [dataMode, setDataMode] = useState(null);
+  const [dataModeBusy, setDataModeBusy] = useState(false);
+
+  const canManagePlatformData = can(currentUser, 'platform:manage');
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [me, p, m, sess] = await Promise.all([
+      const platformModePromise = canManagePlatformData
+        ? api.getPlatformDataMode().catch(() => null)
+        : Promise.resolve(null);
+      const [me, p, m, sess, dm] = await Promise.all([
         api.getUserProfile(),
         api.getUserPreferences().catch(() => ({})),
         api.getMfaStatus().catch(() => ({ enabled: false })),
         api.getMySessions().catch(() => ({ sessions: [] })),
+        platformModePromise,
       ]);
       setProfile(me);
       setProfileBaseline(profileSnapshot(me));
@@ -129,12 +137,34 @@ export function UserSettings({ currentUser, onUserUpdate }) {
       if (pref.display_density) writeDensity(pref.display_density);
       setMfa(m || { enabled: false });
       setSessions(sess?.sessions || []);
+      setDataMode(dm);
     } catch (e) {
       notifyError(e?.message || unableToLoad('account settings'));
     } finally {
       setLoading(false);
     }
-  }, [setTheme]);
+  }, [setTheme, canManagePlatformData]);
+
+  const applyPlatformDataMode = async (mode) => {
+    if (!canManagePlatformData || dataModeBusy) return;
+    setDataModeBusy(true);
+    try {
+      const res = await api.setPlatformDataMode(mode, true);
+      setDataMode((prev) => ({ ...prev, mode: res.mode, enable_mock_data: res.enable_mock_data }));
+      notifySuccess(
+        mode === 'demo'
+          ? 'Demo data mode on — mock fleet may appear after fleet refresh completes.'
+          : 'Live mode on — UI lists provider-backed backends only.',
+      );
+      if (res.fleet_apply && res.fleet_apply.ok === false) {
+        notifyError('Fleet refresh reported errors — check API logs and platform health.');
+      }
+    } catch (e) {
+      notifyError(e?.message || 'Could not update platform data mode.');
+    } finally {
+      setDataModeBusy(false);
+    }
+  };
 
   useEffect(() => { load(); }, [load]);
 
@@ -700,6 +730,44 @@ export function UserSettings({ currentUser, onUserUpdate }) {
                 <button type="button" className="btn btn-primary" disabled={saving || !prefsDirty} onClick={savePrefs}>
                   {saving ? 'Saving…' : 'Save workspace'}
                 </button>
+              </div>
+            </section>
+          )}
+
+          {tab === 'workspace' && canManagePlatformData && (
+            <section className="us-card">
+              <header className="us-card__head">
+                <h2 className="us-card__title">Platform data mode</h2>
+                <p className="us-card__desc">
+                  Demo shows the full mock catalog for walkthroughs. Live shows only data from configured provider APIs.
+                  Writes <code className="us-inline-code">.env</code> and refreshes fleet when you switch.
+                </p>
+              </header>
+              <div className="us-card__body">
+                <p className="us-field__help" role="status">
+                  Current:
+                  {' '}
+                  <strong>{dataMode?.mode === 'demo' ? 'Demo data' : 'Live only'}</strong>
+                  {dataModeBusy ? ' — applying…' : ''}
+                </p>
+                <div className="us-segmented" role="group" aria-label="Platform data mode">
+                  <button
+                    type="button"
+                    className={`btn${dataMode?.mode === 'live' ? ' btn-primary' : ' btn-ghost'}`}
+                    disabled={dataModeBusy || dataMode?.mode === 'live'}
+                    onClick={() => applyPlatformDataMode('live')}
+                  >
+                    Live mode
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn${dataMode?.mode === 'demo' ? ' btn-primary' : ' btn-ghost'}`}
+                    disabled={dataModeBusy || dataMode?.mode === 'demo'}
+                    onClick={() => applyPlatformDataMode('demo')}
+                  >
+                    Demo data
+                  </button>
+                </div>
               </div>
             </section>
           )}

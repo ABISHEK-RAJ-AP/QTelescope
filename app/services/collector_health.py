@@ -110,3 +110,27 @@ def record_provider_run(
 def list_provider_health() -> List[Dict[str, Any]]:
     data = load_all()
     return list(data.get("providers", {}).values())
+
+
+def scope_providers_for_fleet(
+    providers: List[Dict[str, Any]],
+    *,
+    mock_enabled: bool,
+    fleet_provider_ids: Optional[List[str]] = None,
+) -> List[Dict[str, Any]]:
+    """Live mode: only providers with fleet rows or a recent successful detection (not the full demo ledger)."""
+    if mock_enabled:
+        return providers
+    fleet = {p for p in (fleet_provider_ids or []) if p}
+    if not fleet and not providers:
+        return []
+    scoped = [
+        p
+        for p in providers
+        if (p.get("backends_detected") or 0) > 0 or p.get("provider_id") in fleet
+    ]
+    if scoped:
+        return scoped
+    if fleet:
+        return [p for p in providers if p.get("provider_id") in fleet]
+    return []

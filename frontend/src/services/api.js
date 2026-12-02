@@ -250,6 +250,11 @@ export const api = {
   revokeOtherSessions: () => fetchApi('/users/me/sessions/revoke-others', { method: 'POST' }),
   revokeSession: (sessionId) => fetchApi(`/users/me/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' }),
   getProvenance: () => fetchApi('/admin/provenance'),
+  getPlatformDataMode: () => fetchApi('/admin/platform-data-mode'),
+  setPlatformDataMode: (mode, applyFleet = true) => fetchApi('/admin/platform-data-mode', {
+    method: 'PATCH',
+    body: JSON.stringify({ mode, apply_fleet: applyFleet }),
+  }),
   getCollectorHealth: () => fetchApi('/admin/collector-health'),
   getCollectorExecutions: ({
     limit = 50,

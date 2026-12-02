@@ -29,6 +29,7 @@ if [[ ! -x "$ROOT/scripts/local-lab-restart.sh" ]]; then
 fi
 
 say "Starting Q-TeleScope local demo (this may take 1–3 minutes)…"
+export LOCAL_DATA_MODE="${LOCAL_DATA_MODE:-demo}"
 if ! bash "$ROOT/scripts/local-lab-restart.sh"; then
   die "local-lab-restart failed — see messages above (.backend.log, .frontend-dev.log)."
 fi
