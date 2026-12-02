@@ -20,6 +20,7 @@ def test_parse_isa_backend_and_edges():
     b = parse_isa_backend(isa, "Cepheus-1-108Q", "https://api.qcs.rigetti.com/v1/quantumProcessors/Cepheus-1-108Q/instructionSetArchitecture")
     assert b["backend_id"] == "rigetti_cepheus_1_108q"
     assert b["qubit_count"] == 2
-    assert "queue not in OpenAPI" in b["status_message"]
+    assert b["operational_status"] == "UNKNOWN"
+    assert "Incomplete" in b["status_message"] or "missing" in b["status_message"].lower()
     edges = parse_isa_connectivity(isa, b["backend_id"])
     assert edges[0]["qubits"] == [0, 1]

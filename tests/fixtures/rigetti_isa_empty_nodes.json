@@ -1,0 +1,7 @@
+{
+  "name": "Cepheus-1-108Q",
+  "family": "Cepheus",
+  "architecture": { "nodes": [], "edges": [] },
+  "benchmarks": [],
+  "instructions": [{ "name": "RX", "sites": [] }]
+}

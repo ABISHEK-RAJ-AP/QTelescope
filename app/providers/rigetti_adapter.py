@@ -26,6 +26,13 @@ from app.core.mock_data import (
     get_mock_jobs,
 )
 from app.providers.base import ADAPTER_USER_AGENT, BaseProviderAdapter
+from app.providers.rigetti_isa_validation import (
+    analyze_architecture,
+    operational_status_for_isa,
+    processor_family_label,
+    usable_benchmark_value,
+    validate_native_gates,
+)
 
 logger = logging.getLogger("RigettiProviderAdapter")
 
@@ -55,13 +62,20 @@ def _utcnow_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
-def parse_isa_backend(isa: Dict[str, Any], proc_id: str, source_url: str) -> Dict[str, Any]:
-    nodes = (isa.get("architecture") or {}).get("nodes") or []
-    node_ids = [n["node_id"] for n in nodes if "node_id" in n]
-    active_count = len(node_ids)
-    edges = (isa.get("architecture") or {}).get("edges") or []
+def parse_isa_backend(
+    isa: Dict[str, Any],
+    proc_id: str,
+    source_url: str,
+    *,
+    isa_stale: bool = False,
+) -> Dict[str, Any]:
+    arch = analyze_architecture(isa)
+    gates_meta = validate_native_gates(isa)
     instructions = isa.get("instructions") or []
     basis_gates = sorted({str(i.get("name", "")).lower() for i in instructions if i.get("name")})
+    allowed_only = [g for g in basis_gates if g in gates_meta["allowed_native_gates"]]
+    op_status, status_msg = operational_status_for_isa(arch, isa_stale=isa_stale)
+    family = processor_family_label(isa, proc_id)
     return {
         "backend_id": _backend_id_for(proc_id),
         "provider_id": "rigetti_quantum",
@@ -69,20 +83,29 @@ def parse_isa_backend(isa: Dict[str, Any], proc_id: str, source_url: str) -> Dic
         "backend_type": "hardware",
         "qpu_modality": "superconducting",
         "topology_type": "octagonal_ring",
-        "qubit_count": active_count,
-        "operational_status": "ONLINE",
-        "status_message": f"QCS public ISA — {active_count} nodes (queue not in OpenAPI)",
+        "qubit_count": arch["node_count"],
+        "operational_status": op_status,
+        "status_message": status_msg,
         "configuration_version": str(isa.get("name") or proc_id),
-        "basis_gates": basis_gates or ["rx", "rz", "cz"],
+        "basis_gates": allowed_only or ["rx", "rz", "cz"],
         "modality_extensions": {
             "processor_type": "superconducting_transmon",
+            "processor_family": family,
             "qpu_id": proc_id,
-            "active_qubits": active_count,
-            "coupling_edges_count": len(edges),
+            "active_qubits": arch["node_count"],
+            "coupling_edges_count": arch["edge_count"],
+            "intra_module_edges": arch["intra_module_edges"],
+            "inter_module_edges": arch["inter_module_edges"],
+            "chiplet_count": arch["chiplet_count"],
+            "topology_complete": arch["topology_complete"],
+            "missing_node_ids": arch["missing_node_ids"],
+            "isa_stale": isa_stale,
+            "native_gates_ok": gates_meta["native_gates_ok"],
+            "unexpected_native_gates": gates_meta["unexpected_native_gates"],
             "isa_source": source_url,
             "telemetry_scope": "instruction_set_architecture",
             "isa_fetched_at": _utcnow_iso(),
-            "ingest_mode": "live_isa_poll",
+            "ingest_mode": "stale_isa_cache" if isa_stale else "live_isa_poll",
         },
     }
 
@@ -106,14 +129,14 @@ def parse_isa_properties(isa: Dict[str, Any], backend_id: str) -> Dict[str, Any]
                 c_name = c.get("name")
                 val = c.get("value")
                 err = c.get("error") or 0.0
-                if val is None:
+                if not usable_benchmark_value(val, err):
                     continue
                 if b_name == "FreeInversionRecovery" or c_name == "T1":
-                    t1_map[nid] = (val * 1e6, err * 1e6)
+                    t1_map[nid] = (float(val) * 1e6, float(err or 0) * 1e6)
                 elif b_name == "FreeInductionDecay" or c_name == "T2":
-                    t2_map[nid] = (val * 1e6, err * 1e6)
+                    t2_map[nid] = (float(val) * 1e6, float(err or 0) * 1e6)
                 elif c_name == "fRB":
-                    frb_map[nid] = val
+                    frb_map[nid] = float(val)
 
     for inst in isa.get("instructions") or []:
         for s in inst.get("sites") or []:
@@ -122,8 +145,9 @@ def parse_isa_properties(isa: Dict[str, Any], backend_id: str) -> Dict[str, Any]
                 continue
             nid = nids[0]
             for c in s.get("characteristics") or []:
-                if c.get("name") == "fRO" and c.get("value") is not None:
-                    fro_map[nid] = c.get("value")
+                ro_val = c.get("value")
+                if c.get("name") == "fRO" and usable_benchmark_value(ro_val, c.get("error")):
+                    fro_map[nid] = float(ro_val)
 
     qubits = []
     for q_idx in sorted(node_set):
@@ -150,14 +174,23 @@ def parse_isa_properties(isa: Dict[str, Any], backend_id: str) -> Dict[str, Any]
         gate_name = str(inst.get("name") or "").lower()
         for s in inst.get("sites") or []:
             node_ids = s.get("node_ids") or []
-            if node_ids:
-                gates.append({"gate_name": gate_name, "qubits": node_ids})
+            if not node_ids:
+                continue
+            gate_fidelity = None
+            for c in s.get("characteristics") or []:
+                c_name = (c.get("name") or "").lower()
+                if c_name in ("fcz", "f2q", "fidelity") and usable_benchmark_value(c.get("value"), c.get("error")):
+                    gate_fidelity = float(c.get("value"))
+            entry = {"gate_name": gate_name, "qubits": node_ids}
+            if gate_fidelity is not None:
+                entry["gate_fidelity"] = round(gate_fidelity, 4)
+            gates.append(entry)
 
     return {
         "calibration_identifier": f"qcs_isa_{backend_id}",
         "calibration_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "qubits": qubits,
-        "gates": gates[:200],
+        "gates": gates,
         "source": "qcs_public_isa",
     }
 
@@ -192,6 +225,7 @@ class RigettiProviderAdapter(BaseProviderAdapter):
         except ValueError:
             self._cache_ttl_seconds = 120
         self._last_isa_ok = False
+        self._serving_stale_cache = False
 
     def lineage_mode(self) -> str:
         return "live"
@@ -232,6 +266,7 @@ class RigettiProviderAdapter(BaseProviderAdapter):
         cache_key = self.custom_isa_url or processor_id
         if cache_key in self._cached_isa and (now - self._cache_timestamps.get(cache_key, 0)) < self._cache_ttl_seconds:
             self._last_isa_ok = True
+            self._serving_stale_cache = False
             return self._cached_isa[cache_key]
 
         url = self.custom_isa_url or f"{self.QCS_API_BASE}/quantumProcessors/{processor_id}/instructionSetArchitecture"
@@ -240,9 +275,11 @@ class RigettiProviderAdapter(BaseProviderAdapter):
             self._cached_isa[cache_key] = data
             self._cache_timestamps[cache_key] = now
             self._last_isa_ok = True
+            self._serving_stale_cache = False
             return data
         cached = self._cached_isa.get(cache_key)
         self._last_isa_ok = bool(cached)
+        self._serving_stale_cache = bool(cached)
         return cached
 
     def _list_quantum_processors(self) -> List[str]:
@@ -261,13 +298,13 @@ class RigettiProviderAdapter(BaseProviderAdapter):
             if not isa:
                 continue
             source = self.custom_isa_url or f"{self.QCS_API_BASE}/quantumProcessors/{proc_id}/instructionSetArchitecture"
-            backends.append(parse_isa_backend(isa, proc_id, source))
+            backends.append(
+                parse_isa_backend(isa, proc_id, source, isa_stale=self._serving_stale_cache)
+            )
 
         if backends:
             return backends
-        if settings.ENABLE_MOCK_DATA and not is_demo_live_provider("rigetti_quantum"):
-            b = get_mock_backend("rigetti_aspen_m3")
-            return [b] if b else []
+        # ponytail: no Aspen/IBM adapter fallback — mock catalog is DB-seeded when ENABLE_MOCK_DATA
         return []
 
     def get_backend_status(self, backend_id: str) -> Dict[str, Any]:
