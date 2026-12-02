@@ -21,7 +21,7 @@ import { formatOperatorDataSourceLabel } from '../lib/displayLabels.js';
 import './BackendComparison.css';
 
 const MAX_COMPARE = 4;
-const MIN_COMPARE = 2;
+const MIN_PAIR = 2;
 const ROUTER_RANK = { GREEN: 4, YELLOW: 3, UNKNOWN: 2, RED: 1 };
 
 function shortBackendName(name, id) {
@@ -266,8 +266,11 @@ export const BackendComparison = () => {
     if (!backends?.length) return;
     const valid = new Set(backends.map((b) => b.backend_id));
     setSelected((prev) => {
-      const next = prev.filter((id) => valid.has(id));
-      return next.length === prev.length ? prev : next;
+      let next = prev.filter((id) => valid.has(id));
+      if (backends.length === 1 && next.length === 0) {
+        next = [backends[0].backend_id];
+      }
+      return next.length === prev.length && !(backends.length === 1 && prev.length === 0) ? prev : next;
     });
     setParams((p) => {
       const staleScope = p.get('backend');
@@ -291,7 +294,7 @@ export const BackendComparison = () => {
   }, [key, setParams]);
 
   useEffect(() => {
-    if (sel.length < MIN_COMPARE) { setResult(null); return undefined; }
+    if (sel.length < 1) { setResult(null); return undefined; }
     let live = true;
     setBusy(true);
     setError(null);
@@ -386,7 +389,7 @@ export const BackendComparison = () => {
   );
 
   useEffect(() => {
-    if (!routingPick || mixed) return;
+    if (!routingPick || mixed || sel.length < MIN_PAIR) return;
     const queuePath = buildBackendDetailsPath(routingPick.id, 'queues');
     notifyOperatorNotice({
       id: `compare-routing-${routingPick.id}`,
@@ -403,7 +406,7 @@ export const BackendComparison = () => {
         { id: 'dismiss', label: 'Dismiss', dismiss: true },
       ],
     });
-  }, [routingPick, mixed, navigate]);
+  }, [routingPick, mixed, navigate, sel.length]);
 
   const rowsWithGaps = useMemo(
     () => rows.filter((r) => r.metric_gaps?.length),
@@ -411,7 +414,7 @@ export const BackendComparison = () => {
   );
 
   useEffect(() => {
-    if (!rowsWithGaps.length || sel.length < MIN_COMPARE) return;
+    if (!rowsWithGaps.length || sel.length < 1) return;
     notifyOperatorNotice({
       id: `compare-feed-gaps-${key}`,
       title: 'Telemetry gaps',
@@ -442,10 +445,10 @@ export const BackendComparison = () => {
     <div className="page-stack">
       <section className="card page-panel">
         <div className="bc-head">
-          <strong>Select {MIN_COMPARE}–{MAX_COMPARE} backends</strong>
+          <strong>Select 1–{MAX_COMPARE} backends</strong>
           <span className="page-hint">
             {sel.length}/{MAX_COMPARE} selected
-            {sel.length >= MIN_COMPARE ? ` · ${sel.length} in view` : ''}
+            {sel.length === 1 ? ' · routing profile for this backend' : sel.length >= MIN_PAIR ? ` · ${sel.length} in view` : ''}
             {mixed ? ' · mixed modality' : selMod ? ' · ranked within modality' : ''}
           </span>
         </div>
@@ -478,21 +481,35 @@ export const BackendComparison = () => {
           <span>Side-by-side only — pick one modality to rank backends and show pair deltas.</span>
         </div>
       )}
-      {sel.length < MIN_COMPARE && (
+      {sel.length < 1 && (
         <EmptyState
           variant="panel"
           compact
-          title={`Pick at least ${MIN_COMPARE} backends`}
-          message={`Charts, table, and pair deltas include every selected backend (up to ${MAX_COMPARE}).`}
+          title="Pick at least one backend"
+          message={`Charts and the routing table load for a single backend; add a second to see pair deltas and a ranked routing pick (up to ${MAX_COMPARE}).`}
         />
       )}
-      {error && sel.length >= MIN_COMPARE && <ErrorState variant="panel" message={error} onRetry={reload} />}
-      {busy && !result && sel.length >= MIN_COMPARE && <BoneyardSkeleton layout="grid" />}
+      {error && sel.length >= 1 && <ErrorState variant="panel" message={error} onRetry={reload} />}
+      {busy && !result && sel.length >= 1 && <BoneyardSkeleton layout="grid" />}
 
       {result && rows.length > 0 && (
         <>
           {mixed ? (
             <p className="page-hint">Pick one modality to see a routing recommendation (toast).</p>
+          ) : null}
+          {sel.length === 1 && rows[0] && !rows[0].missing_compare_data ? (
+            <section className="card page-panel bc-single-routing" aria-label="Routing profile">
+              <h3 className="page-section-title">Routing profile · {rows[0].short}</h3>
+              <p className="bc-single-routing__body">{routingNoticeBody({
+                router: rows[0].router,
+                pending: num(queues[rows[0].backend_id]?.pending_jobs),
+                fLim: num(rows[0].vector?.F_limit),
+              })}</p>
+              {rows[0].router_reason ? (
+                <p className="page-hint bc-single-routing__reason">{rows[0].router_reason}</p>
+              ) : null}
+              <p className="page-hint">Add another backend to rank choices and show pair deltas.</p>
+            </section>
           ) : null}
           <div className="bc-legend" aria-label="Backend colours">
             {rows.map((r) => (
@@ -654,7 +671,13 @@ export const BackendComparison = () => {
             {(() => {
               const comparable = (result.pairs || []).filter((p) => p.ranking_allowed);
               if (!result.pairs?.length) {
-                return <p className="bc-pairs-empty">Select at least two backends.</p>;
+                return (
+                  <p className="bc-pairs-empty">
+                    {sel.length < MIN_PAIR
+                      ? 'Pair deltas need at least two backends — charts above still reflect this backend.'
+                      : 'Select at least two backends.'}
+                  </p>
+                );
               }
               if (!comparable.length) {
                 return <p className="bc-pairs-empty">No comparable pairs — same modality required for ranked deltas.</p>;

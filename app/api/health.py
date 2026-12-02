@@ -59,15 +59,15 @@ def get_health_vector(db: Session = Depends(get_db)):
 
 @router.post("/compare")
 def compare_backends(body: CompareBackendsBody, db: Session = Depends(get_db)):
-    """Side-by-side health vector + coherence for 2–4 backends (modality-aware)."""
+    """Health vector + routing context for 1–4 backends; pair deltas when ≥2 (modality-aware)."""
     from app.analytics.backend_comparison import build_comparison
     from app.analytics.coherence_aggregate import coherence_rows_for_backends
     from app.core.cache import cache_key, default_ttl, get_or_set_json
     from app.services.health_vector_builder import cached_health_vector
 
     ids = list(dict.fromkeys(body.backend_ids))
-    if len(ids) < 2 or len(ids) > 4:
-        raise HTTPException(status_code=400, detail="Select 2 to 4 distinct backend_ids")
+    if len(ids) < 1 or len(ids) > 4:
+        raise HTTPException(status_code=400, detail="Select 1 to 4 distinct backend_ids")
     id_key = ",".join(sorted(ids))
     ttl = default_ttl("health_compare", 25)
     cache_k = cache_key("health", "compare", id_key)
