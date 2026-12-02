@@ -255,6 +255,10 @@ export const api = {
     method: 'PATCH',
     body: JSON.stringify({ mode, apply_fleet: applyFleet }),
   }),
+  applyRigettiDemoProfile: (applyFleet = true) => fetchApi('/admin/demo-profiles/rigetti-108q/apply', {
+    method: 'POST',
+    body: JSON.stringify({ apply_fleet: applyFleet }),
+  }),
   getCollectorHealth: () => fetchApi('/admin/collector-health'),
   getCollectorExecutions: ({
     limit = 50,

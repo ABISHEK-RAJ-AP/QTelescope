@@ -7,7 +7,7 @@
 | ID | Symptom | Severity | Root area | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
 | DI-01 | Backend count differs (Overview vs registry) | P0 | Registry filter / mock purge / dashboard sources | **Partial** | `refresh_demo_fleet.py` + mock catalog; verify after seed |
-| DI-02 | Ghost backend (`rigetti_cepheus_*`) alerts, not in library | P0 | Orphan alerts + discovery | **Partial** | Orphan banner on Alerts; purge on demo refresh; resolve orphans |
+| DI-02 | Ghost backend (`rigetti_cepheus_*`) alerts, not in library | P0 | Orphan alerts + discovery | **Partial** | `resolve_orphan_backend_alerts`; `scripts/rigetti_demo_prep.sh`; Admin Rigetti profile |
 | DI-03 | Pending jobs 0 / 9 / 2729 across pages | P0 | Metric definition | **Fixed** | Overview uses `fleetSummary.pending_jobs_telemetry`; label "queue telemetry" |
 | DI-04 | Alert counts disagree (87 crit / 189 active / 193 loaded) | P0 | Summary vs list vs filters | **Fixed** (slice) | `GET /alerts/summary` `list_scope`; Alerts `ScopeBanner` + Load older offset; vitest `alertsListScope.test.js` |
 | DI-05 | Rigetti ONLINE vs BACKEND_OFFLINE incident | P0 | operational_status vs alert engine | **Partial** | Collector updates `operational_status`; offline alert auto-resolve when online |

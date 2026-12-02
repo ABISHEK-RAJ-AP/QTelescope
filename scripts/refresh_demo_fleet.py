@@ -15,29 +15,16 @@ from app.core.env_file import read_env_file  # noqa: E402
 from app.core.database import SessionLocal  # noqa: E402
 from app.core.provenance import MOCK_BACKEND_IDS  # noqa: E402
 from app.discovery.hardware_discovery import HardwareDiscoveryEngine  # noqa: E402
-from app.models.entities import AlertModel, BackendModel, BackendTelemetryModel, ProviderModel  # noqa: E402
+from app.models.entities import BackendModel, BackendTelemetryModel, ProviderModel  # noqa: E402
 from app.services.backend_purge import purge_backend  # noqa: E402
 from app.services.alert_dedupe import dedupe_open_alerts  # noqa: E402
-from app.services.incident_service import backend_id_from_alert  # noqa: E402
+from app.services.fleet_hygiene import resolve_orphan_backend_alerts  # noqa: E402
 
 JUNK_BACKEND_IDS = frozenset({"b1", "b2", "test_backend"})
 
 
 def _utcnow() -> datetime.datetime:
     return datetime.datetime.now(datetime.timezone.utc)
-
-
-def _resolve_orphan_alerts(db) -> int:
-    valid = {r[0] for r in db.query(BackendModel.backend_id).all()}
-    n = 0
-    now = _utcnow()
-    for a in db.query(AlertModel).filter(AlertModel.status.in_(["ACTIVE", "ACKNOWLEDGED"])).all():
-        bid = backend_id_from_alert(a)
-        if bid and bid not in valid:
-            a.status = "RESOLVED"
-            a.resolved_at = now
-            n += 1
-    return n
 
 
 def _latest_telemetry_age_hours(db) -> float | None:
@@ -83,7 +70,7 @@ def refresh(*, force: bool, if_stale_hours: float) -> dict:
                     purge_backend(db, bid)
                     removed.append(bid)
 
-        orphans = _resolve_orphan_alerts(db)
+        orphans = resolve_orphan_backend_alerts(db)
         deduped = dedupe_open_alerts(db)
         for prov in db.query(ProviderModel).all():
             if not db.query(BackendModel).filter(BackendModel.provider_id == prov.provider_id).first():

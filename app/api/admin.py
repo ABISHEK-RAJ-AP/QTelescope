@@ -37,9 +37,12 @@ from app.core.rbac import get_current_username, require_admin, require_operator,
 from app.core.env_file import (
     data_mode_from_env_map,
     env_updates_for_data_mode,
+    env_updates_for_rigetti_credible_demo,
     read_env_file,
+    sync_process_env,
     upsert_env_file,
 )
+from app.services.rigetti_demo import apply_rigetti_credible_fleet
 from app.providers.credential_live import (
     build_live_adapter,
     catalog_spec,
@@ -813,8 +816,9 @@ def _repo_root() -> Path:
 
 
 def _sync_process_env_for_mode(mode: str) -> None:
-    for key, val in env_updates_for_data_mode(mode).items():
-        os.environ[key] = val
+    from app.core.env_file import sync_process_env
+
+    sync_process_env(env_updates_for_data_mode(mode))
 
 
 def _run_fleet_script_for_mode(mode: str) -> dict:
@@ -921,5 +925,38 @@ def patch_platform_data_mode(
             "Demo mode enables the mock catalog and hybrid demo providers in .env."
             if mode == "demo"
             else "Live mode disables mock data; fleet listing excludes simulated catalog backends."
+        ),
+    }
+
+
+class RigettiDemoApplyBody(BaseModel):
+    apply_fleet: bool = True
+
+
+@router.post("/demo-profiles/rigetti-108q/apply")
+def apply_rigetti_demo_profile(
+    body: RigettiDemoApplyBody,
+    db: Session = Depends(get_db),
+    _: str = Depends(require_permission("platform:manage")),
+):
+    """Rigetti credible external demo: hybrid live QCS ISA only, mock off; optional fleet purge."""
+    from app.core.cache import invalidate_operational_cache
+
+    updates = env_updates_for_rigetti_credible_demo()
+    upsert_env_file(updates)
+    sync_process_env(updates)
+    fleet_result = None
+    if body.apply_fleet:
+        fleet_result = apply_rigetti_credible_fleet(db)
+    invalidate_operational_cache()
+    backends = [r[0] for r in db.query(BackendModel.backend_id).all()]
+    return {
+        "profile": "rigetti_108q_credible",
+        "env": updates,
+        "fleet_apply": fleet_result,
+        "backends": backends,
+        "message": (
+            "Rigetti-only credible demo: ENABLE_MOCK_DATA=false, live QCS ISA poll. "
+            "Queue/jobs on Cepheus stay empty — QCS public OpenAPI limit."
         ),
     }

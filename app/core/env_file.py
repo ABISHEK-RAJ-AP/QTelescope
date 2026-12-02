@@ -69,6 +69,24 @@ def data_mode_from_env_map(env: Dict[str, str] | None = None) -> str:
     return "demo" if mock else "live"
 
 
+def env_updates_for_rigetti_credible_demo() -> Dict[str, str]:
+    """Rigetti-forward credible demo: live QCS ISA only, no mock catalog peers."""
+    return {
+        "ENABLE_MOCK_DATA": "false",
+        "HYBRID_DEMO_ENABLED": "true",
+        "DEMO_LIVE_PROVIDERS": "rigetti_quantum",
+        "COLLECTION_SCHEDULER_ENABLED": "true",
+        "BOOTSTRAP_DISCOVERY_ON_EMPTY": "true",
+        "RIGETTI_ISA_CACHE_SECONDS": "45",
+        "DEPLOYMENT_PROFILE": "LOCAL_LAB",
+    }
+
+
+def sync_process_env(updates: Dict[str, str]) -> None:
+    for key, val in updates.items():
+        os.environ[key] = val
+
+
 def env_updates_for_data_mode(mode: str) -> Dict[str, str]:
     mode = (mode or "live").strip().lower()
     if mode == "demo":

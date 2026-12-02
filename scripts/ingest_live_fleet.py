@@ -16,6 +16,7 @@ from app.core.provenance import MOCK_BACKEND_IDS  # noqa: E402
 from app.discovery.hardware_discovery import HardwareDiscoveryEngine  # noqa: E402
 from app.models.entities import BackendModel  # noqa: E402
 from app.services.backend_purge import purge_backend  # noqa: E402
+from app.services.fleet_hygiene import resolve_orphan_backend_alerts  # noqa: E402
 
 
 def ingest(*, purge_mock_catalog: bool) -> dict:
@@ -38,6 +39,9 @@ def ingest(*, purge_mock_catalog: bool) -> dict:
             if removed:
                 print(f"Purged mock catalog backends: {', '.join(removed)}")
 
+        orphans = resolve_orphan_backend_alerts(db)
+        if orphans:
+            print(f"Resolved orphan alerts: {orphans}")
         result = HardwareDiscoveryEngine.run_auto_discovery(db)
         db.commit()
         backends = [r[0] for r in db.query(BackendModel.backend_id).all()]

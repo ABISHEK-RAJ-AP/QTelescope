@@ -145,6 +145,24 @@ export function UserSettings({ currentUser, onUserUpdate }) {
     }
   }, [setTheme, canManagePlatformData]);
 
+  const applyRigettiCredibleDemo = async () => {
+    if (!canManagePlatformData || dataModeBusy) return;
+    setDataModeBusy(true);
+    try {
+      const res = await api.applyRigettiDemoProfile(true);
+      setDataMode((prev) => ({ ...prev, mode: 'live', enable_mock_data: false }));
+      const names = (res.backends || []).join(', ') || 'none';
+      notifySuccess(`Rigetti credible demo applied. Fleet: ${names}`);
+      if (!res.backends?.length) {
+        notifyError('No Rigetti backends after prep — check QCS network and run bash scripts/rigetti_demo_prep.sh on the VM.');
+      }
+    } catch (e) {
+      notifyError(e?.message || 'Could not apply Rigetti demo profile.');
+    } finally {
+      setDataModeBusy(false);
+    }
+  };
+
   const applyPlatformDataMode = async (mode) => {
     if (!canManagePlatformData || dataModeBusy) return;
     setDataModeBusy(true);
@@ -777,6 +795,17 @@ export function UserSettings({ currentUser, onUserUpdate }) {
                     Demo data
                   </button>
                 </div>
+                <p className="us-field__help" style={{ marginTop: 12 }}>
+                  External Rigetti (Cepheus-108Q) pitch: live QCS ISA only — no mock IBM/IonQ peers, orphan alerts cleaned, discovery re-run.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={dataModeBusy}
+                  onClick={applyRigettiCredibleDemo}
+                >
+                  Apply Rigetti 108Q credible demo
+                </button>
               </div>
             </section>
           )}
