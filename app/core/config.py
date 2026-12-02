@@ -3,7 +3,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from dotenv import load_dotenv
 
 def read_env_val(key: str, default: str = "") -> str:
-    """Dynamically reads the freshest value from .env file."""
+    """Read from .env on disk first (runtime toggles); fall back to process env."""
+    try:
+        from app.core.env_file import read_env_file
+
+        file_val = read_env_file().get(key)
+        if file_val is not None and file_val != "":
+            return file_val
+    except OSError:
+        pass
     if os.path.exists(".env"):
         load_dotenv(".env", override=False)
     return os.getenv(key, default)

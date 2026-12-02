@@ -157,7 +157,13 @@ export function UserSettings({ currentUser, onUserUpdate }) {
           : 'Live mode on — UI lists provider-backed backends only.',
       );
       if (res.fleet_apply && res.fleet_apply.ok === false) {
-        notifyError('Fleet refresh reported errors — check API logs and platform health.');
+        const step = res.fleet_apply.failed_step || 'fleet script';
+        notifyError(`Fleet refresh failed (${step}) — see .backend.log or run: bash scripts/ensure_demo_fleet.sh`);
+      } else if (mode === 'demo' && res.fleet && !res.fleet.mock_catalog_complete) {
+        const missing = (res.fleet.mock_backend_ids_missing || []).join(', ');
+        notifyError(missing
+          ? `Demo seed incomplete — missing: ${missing}. Run: bash scripts/ensure_demo_fleet.sh`
+          : 'Demo seed incomplete — run bash scripts/ensure_demo_fleet.sh on the server.');
       }
     } catch (e) {
       notifyError(e?.message || 'Could not update platform data mode.');
@@ -749,6 +755,9 @@ export function UserSettings({ currentUser, onUserUpdate }) {
                   {' '}
                   <strong>{dataMode?.mode === 'demo' ? 'Demo data' : 'Live only'}</strong>
                   {dataModeBusy ? ' — applying…' : ''}
+                  {dataMode?.mode === 'demo' && dataMode?.fleet
+                    ? ` — mock backends ${dataMode.fleet.mock_catalog_present}/${dataMode.fleet.mock_catalog_expected}`
+                    : ''}
                 </p>
                 <div className="us-segmented" role="group" aria-label="Platform data mode">
                   <button

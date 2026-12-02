@@ -793,36 +793,73 @@ def _repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+def _sync_process_env_for_mode(mode: str) -> None:
+    for key, val in env_updates_for_data_mode(mode).items():
+        os.environ[key] = val
+
+
 def _run_fleet_script_for_mode(mode: str) -> dict:
     root = _repo_root()
     py = sys.executable
+    run_env = {**os.environ, **env_updates_for_data_mode(mode)}
     if mode == "demo":
-        cmd = [py, str(root / "scripts" / "refresh_demo_fleet.py"), "--force"]
+        steps: List[tuple[str, List[str]]] = [
+            ("refresh_demo_fleet", [py, str(root / "scripts" / "refresh_demo_fleet.py"), "--force"]),
+            ("enrich_demo_telemetry", [py, str(root / "scripts" / "enrich_local_demo_telemetry.py")]),
+        ]
     else:
-        cmd = [py, str(root / "scripts" / "ingest_live_fleet.py"), "--purge-mock-catalog"]
+        steps = [
+            ("ingest_live_fleet", [py, str(root / "scripts" / "ingest_live_fleet.py"), "--purge-mock-catalog"]),
+        ]
+    results: Dict[str, Any] = {}
     try:
-        proc = subprocess.run(
-            cmd,
-            cwd=str(root),
-            capture_output=True,
-            text=True,
-            timeout=600,
-            check=False,
-        )
-        return {
-            "ok": proc.returncode == 0,
-            "returncode": proc.returncode,
-            "stderr_tail": (proc.stderr or "")[-800:],
-            "stdout_tail": (proc.stdout or "")[-800:],
-        }
+        for step_name, cmd in steps:
+            proc = subprocess.run(
+                cmd,
+                cwd=str(root),
+                env=run_env,
+                capture_output=True,
+                text=True,
+                timeout=600,
+                check=False,
+            )
+            step_ok = proc.returncode == 0
+            results[step_name] = {
+                "ok": step_ok,
+                "returncode": proc.returncode,
+                "stderr_tail": (proc.stderr or "")[-800:],
+                "stdout_tail": (proc.stdout or "")[-800:],
+            }
+            if not step_ok:
+                results["ok"] = False
+                results["failed_step"] = step_name
+                return results
+        results["ok"] = True
+        return results
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": "fleet_script_timeout"}
     except OSError as exc:
         return {"ok": False, "error": str(exc)[:200]}
 
 
+def _mock_fleet_snapshot(db: Session) -> Dict[str, Any]:
+    rows = db.query(BackendModel.backend_id).filter(BackendModel.backend_id.in_(MOCK_BACKEND_IDS)).all()
+    present = {r[0] for r in rows}
+    missing = sorted(MOCK_BACKEND_IDS - present)
+    return {
+        "mock_catalog_expected": len(MOCK_BACKEND_IDS),
+        "mock_catalog_present": len(present),
+        "mock_backend_ids": sorted(present),
+        "mock_backend_ids_missing": missing,
+        "mock_catalog_complete": not missing,
+    }
+
+
 @router.get("/platform-data-mode")
-def get_platform_data_mode(_: str = Depends(require_permission("platform:manage"))):
+def get_platform_data_mode(
+    db: Session = Depends(get_db),
+    _: str = Depends(require_permission("platform:manage")),
+):
     """Current demo vs live data mode (from .env; affects fleet queries and mock catalog)."""
     env = read_env_file()
     mode = data_mode_from_env_map(env)
@@ -832,6 +869,7 @@ def get_platform_data_mode(_: str = Depends(require_permission("platform:manage"
         "hybrid_demo_enabled": (env.get("HYBRID_DEMO_ENABLED") or "").lower() in ("1", "true", "yes", "on"),
         "demo_live_providers": env.get("DEMO_LIVE_PROVIDERS") or "",
         "env_path": str(_repo_root() / ".env"),
+        "fleet": _mock_fleet_snapshot(db),
     }
 
 
@@ -847,15 +885,19 @@ def patch_platform_data_mode(
     mode = body.mode.strip().lower()
     if mode not in ("demo", "live"):
         raise HTTPException(status_code=400, detail="mode must be demo or live")
-    upsert_env_file(env_updates_for_data_mode(mode))
+    updates = env_updates_for_data_mode(mode)
+    upsert_env_file(updates)
+    _sync_process_env_for_mode(mode)
     fleet_result = None
     if body.apply_fleet:
         fleet_result = _run_fleet_script_for_mode(mode)
     invalidate_operational_cache()
+    fleet_snapshot = _mock_fleet_snapshot(db)
     return {
         "mode": mode,
         "enable_mock_data": data_mode_from_env_map() == "demo",
         "fleet_apply": fleet_result,
+        "fleet": fleet_snapshot,
         "message": (
             "Demo mode enables the mock catalog and hybrid demo providers in .env."
             if mode == "demo"

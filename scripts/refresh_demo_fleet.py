@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.core.config import settings  # noqa: E402
+from app.core.env_file import read_env_file  # noqa: E402
 from app.core.database import SessionLocal  # noqa: E402
 from app.core.provenance import MOCK_BACKEND_IDS  # noqa: E402
 from app.discovery.hardware_discovery import HardwareDiscoveryEngine  # noqa: E402
@@ -50,8 +50,13 @@ def _latest_telemetry_age_hours(db) -> float | None:
     return (_utcnow() - ts).total_seconds() / 3600.0
 
 
+def _mock_enabled_from_disk() -> bool:
+    v = (read_env_file().get("ENABLE_MOCK_DATA") or "false").lower().strip()
+    return v in ("1", "true", "yes", "on", "t")
+
+
 def refresh(*, force: bool, if_stale_hours: float) -> dict:
-    if not settings.ENABLE_MOCK_DATA:
+    if not _mock_enabled_from_disk():
         print("ENABLE_MOCK_DATA is false — skip demo fleet refresh (live mode).", file=sys.stderr)
         return {"skipped": True, "reason": "mock_disabled"}
 
@@ -69,7 +74,7 @@ def refresh(*, force: bool, if_stale_hours: float) -> dict:
                 removed.append(row.backend_id)
         else:
             purge_ids = set(JUNK_BACKEND_IDS)
-            if settings.ENABLE_MOCK_DATA:
+            if _mock_enabled_from_disk():
                 for row in db.query(BackendModel).all():
                     if row.backend_id not in MOCK_BACKEND_IDS:
                         purge_ids.add(row.backend_id)
