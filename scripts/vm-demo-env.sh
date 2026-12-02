@@ -264,6 +264,11 @@ wait_for_api() {
   return 1
 }
 
+qtelescope_db_ok() {
+  local base="${1:-http://127.0.0.1:8000}"
+  curl -sf -m 12 "${base}/api/v1/alerts/summary" 2>/dev/null | grep -q '"active"'
+}
+
 restart_uvicorn() {
   local ROOT="${1:?}"
   local log="${ROOT}/.backend.log"
@@ -282,4 +287,9 @@ restart_uvicorn() {
     tail -30 "$log" >&2 || true
     return 1
   }
+  if ! qtelescope_db_ok "http://127.0.0.1:8000"; then
+    echo "FAIL: /api/v1/alerts/summary unhealthy (DB/migrations?) — run: alembic upgrade head" >&2
+    tail -40 "$log" >&2 || true
+    return 1
+  fi
 }

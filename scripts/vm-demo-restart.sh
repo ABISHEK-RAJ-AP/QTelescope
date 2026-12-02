@@ -36,6 +36,16 @@ apply_vm_demo_env "$ROOT"
 echo "==> Stop foreign listeners on :8000 (QRP/other uvicorn)"
 stop_foreign_api_port 8000
 
+echo "==> Database migrate (Alembic)"
+export PYTHONPATH="${ROOT}"
+load_env_file "${ROOT}/.env"
+activate_python_venv "$ROOT"
+if command -v alembic >/dev/null 2>&1; then
+  alembic upgrade head
+else
+  python -m alembic upgrade head
+fi
+
 echo "==> Restart API (must be up before nginx proxy check)"
 restart_uvicorn "$ROOT" || exit 1
 verify_api_direct || exit 1

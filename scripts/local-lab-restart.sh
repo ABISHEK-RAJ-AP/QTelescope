@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Local dev only: Postgres + Redis, trimmed mock data, API :8000, Vite :5173, smoke checks.
+# nginx :4173 demo VM: use scripts/vm-demo-restart.sh or scripts/vm-update-from-git.sh instead.
 # Usage: bash scripts/local-lab-restart.sh
 # Options: SKIP_TRIM=1  SKIP_FRONTEND=1  LOCAL_TRIM_AGGRESSIVE=1
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-export PATH="${HOME}/miniforge3/bin:${PATH:-}"
+# shellcheck source=scripts/lib/local-infra.sh
+source "${ROOT}/scripts/lib/local-infra.sh"
+qt_prepend_miniforge_path
 
 # shellcheck source=scripts/vm-demo-env.sh
 source "${ROOT}/scripts/vm-demo-env.sh"
@@ -24,13 +27,21 @@ upsert_env_key() {
 }
 
 echo "==> PostgreSQL + Redis"
-"$ROOT/scripts/start-local-infra.sh"
+qt_ensure_postgres_redis "$ROOT"
 
-PW="${POSTGRES_PASSWORD:-root}"
-DB_URL="postgresql+psycopg2://postgres:${PW}@127.0.0.1:5432/quantum_telemetry"
-upsert_env_key DATABASE_URL "$DB_URL"
+KEEP_DB=0
+if grep -qE '^QTELESCOPE_KEEP_DATABASE_URL=(1|true|yes|on)$' "${ROOT}/.env" 2>/dev/null; then
+  KEEP_DB=1
+fi
+if [[ "$KEEP_DB" == "1" ]] && grep -qE '^DATABASE_URL=postgresql' "${ROOT}/.env" 2>/dev/null; then
+  echo "==> Keeping DATABASE_URL from .env (QTELESCOPE_KEEP_DATABASE_URL)"
+else
+  PW="${POSTGRES_PASSWORD:-root}"
+  DB_URL="postgresql+psycopg2://postgres:${PW}@127.0.0.1:5432/quantum_telemetry"
+  upsert_env_key DATABASE_URL "$DB_URL"
+  upsert_env_key QTELESCOPE_KEEP_DATABASE_URL true
+fi
 upsert_env_key USE_ALEMBIC true
-upsert_env_key QTELESCOPE_KEEP_DATABASE_URL true
 
 echo "==> Local .env (lab logins, Redis; live Rigetti ingest when ENABLE_MOCK_DATA=false)"
 apply_vm_demo_env "$ROOT"

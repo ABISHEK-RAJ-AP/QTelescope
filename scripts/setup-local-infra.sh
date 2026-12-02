@@ -2,11 +2,24 @@
 # One-time: Miniforge Postgres (superuser postgres / password root) + Redis.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-MAMBA="${MAMBA:-/home/boss/miniforge3/bin/mamba}"
-export PATH="/home/boss/miniforge3/bin:${PATH:-}"
+# shellcheck source=scripts/lib/local-infra.sh
+source "${ROOT}/scripts/lib/local-infra.sh"
+qt_prepend_miniforge_path
 
-if [[ ! -x "$MAMBA" ]]; then
-  echo "Install Miniforge to /home/boss/miniforge3 first." >&2
+MAMBA="${MAMBA:-}"
+if [[ -z "$MAMBA" || ! -x "$MAMBA" ]]; then
+  if command -v mamba >/dev/null 2>&1; then
+    MAMBA="$(command -v mamba)"
+  fi
+fi
+if [[ -z "$MAMBA" || ! -x "$MAMBA" ]]; then
+  mf="$(qt_miniforge_bin_dir 2>/dev/null || true)"
+  if [[ -n "$mf" && -x "${mf}/mamba" ]]; then
+    MAMBA="${mf}/mamba"
+  fi
+fi
+if [[ ! -x "${MAMBA:-/nonexistent}" ]]; then
+  echo "Install Miniforge to \$HOME/miniforge3 (or set MAMBA=.../mamba)." >&2
   exit 1
 fi
 
