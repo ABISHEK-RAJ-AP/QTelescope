@@ -15,7 +15,11 @@ const SIGNAL_BY_TYPE = {
   LOW_T2: { unit: 'µs', dir: 'below', label: 'T2 coherence' },
   STALE_CALIBRATION: { unit: 'h', dir: 'above', label: 'Calibration age' },
   HIGH_QUEUE: { unit: 'jobs', dir: 'above', label: 'Pending jobs' },
+  HIGH_QUEUE_WAIT: { unit: 's', dir: 'above', label: 'Estimated queue wait' },
   HIGH_READOUT: { unit: '', dir: 'above', label: 'Readout error', decimals: 3 },
+  HIGH_GATE_1Q: { unit: '', dir: 'above', label: '1Q gate error', decimals: 4 },
+  HIGH_GATE_2Q: { unit: '', dir: 'above', label: '2Q gate error', decimals: 4 },
+  HIGH_FREQUENCY_DRIFT: { unit: 'MHz', dir: 'above', label: 'Frequency drift' },
 };
 
 /** @returns {AlertSignalSpec | null} */

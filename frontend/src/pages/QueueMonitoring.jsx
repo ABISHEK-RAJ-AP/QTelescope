@@ -31,6 +31,7 @@ import './QueueMonitoring.css';
 const POLL_MS = 15000;
 const HISTORY_PAGE_SIZE = 25;
 const COND_MARK = { OPTIMAL: '●', MODERATE: '▲', HEAVY: '■', CONGESTED: '■' };
+const HEATMAP_DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const toDate = (v) => new Date(v.endsWith('Z') ? v : `${v}Z`);
 const fmtSecs = (s) => {
@@ -136,6 +137,7 @@ export const QueueMonitoring = () => {
   const [layout, setLayout] = useState('table');
   const [sort, setSort] = useState({ key: 'pending', dir: 'desc' });
   const [historyPage, setHistoryPage] = useState(0);
+  const [submitHeatmap, setSubmitHeatmap] = useState(null);
   const selectedId = params.get('queue');
   const backendFilter = params.get('backend') || 'ALL';
 
@@ -148,9 +150,15 @@ export const QueueMonitoring = () => {
 
   const load = useCallback(async () => {
     try {
-      const [qs, an] = await Promise.all([api.getQueues(), api.getQueueAnalytics().catch(() => null)]);
+      const heatBackend = backendFilter !== 'ALL' ? backendFilter : null;
+      const [qs, an, heat] = await Promise.all([
+        api.getQueues(),
+        api.getQueueAnalytics().catch(() => null),
+        api.getQueueSubmitHeatmap(heatBackend, 14).catch(() => null),
+      ]);
       setQueues(qs || []);
       setAnalytics(an);
+      setSubmitHeatmap(heat);
       const hs = await Promise.all((qs || []).map((q) => fetchApi(`/queues/${encodeURIComponent(q.backend_id)}/history?limit=100`).catch(() => null)));
       setHistory(Object.fromEntries((qs || []).map((q, i) => [q.backend_id, hs[i]])));
       setError(null);
@@ -158,7 +166,7 @@ export const QueueMonitoring = () => {
     } catch (e) {
       setError(e.message || unableToLoad('queue snapshots'));
     }
-  }, []);
+  }, [backendFilter]);
 
   useEffect(() => {
     load();
@@ -324,6 +332,54 @@ export const QueueMonitoring = () => {
     setHistoryPage(0);
   }, [historyRows.length, metric]);
 
+  const heatmapOption = useMemo(() => {
+    const cells = submitHeatmap?.cells || [];
+  const points = cells.filter((c) => c.pending_mean != null && c.samples > 0);
+    if (!points.length) return null;
+    const maxVal = Math.max(...points.map((c) => c.pending_mean), 1);
+    const sem = getChartSemanticColors();
+    return {
+      grid: { left: 52, right: 16, top: 36, bottom: 48 },
+      tooltip: {
+        ...baseTooltip(dark),
+        formatter: (p) => {
+          const [hour, dow, val] = p.data;
+          const cell = cells.find((c) => c.hour === hour && c.dow === dow);
+          return `${HEATMAP_DOW[dow]} ${hour}:00 UTC<br/>Mean pending jobs: ${val}<br/>Telemetry samples: ${cell?.samples ?? 0}`;
+        },
+      },
+      xAxis: {
+        type: 'category',
+        data: Array.from({ length: 24 }, (_, h) => `${h}h`),
+        axisLabel: { color: t.textColor, fontSize: 10 },
+        splitArea: { show: true },
+      },
+      yAxis: {
+        type: 'category',
+        data: HEATMAP_DOW,
+        axisLabel: { color: t.textColor, fontSize: 10 },
+        splitArea: { show: true },
+      },
+      visualMap: {
+        min: 0,
+        max: maxVal,
+        calculable: false,
+        orient: 'horizontal',
+        left: 'center',
+        bottom: 0,
+        inRange: { color: [sem.accent, sem.warn, sem.critical] },
+        textStyle: { color: t.textColor, fontSize: 10 },
+      },
+      series: [{
+        name: 'Mean pending',
+        type: 'heatmap',
+        data: points.map((c) => [c.hour, c.dow, c.pending_mean]),
+        label: { show: false },
+        emphasis: { itemStyle: { shadowBlur: 6 } },
+      }],
+    };
+  }, [submitHeatmap, dark, t]);
+
   const lineOption = useMemo(() => ({
     grid: { left: 8, right: 16, top: 16, bottom: 52, containLabel: true },
     tooltip: baseTooltip(dark),
@@ -397,6 +453,22 @@ export const QueueMonitoring = () => {
         <div className="qm-kpi"><div className="qm-kpi__label">History samples</div><div className="qm-kpi__value">{(analytics?.backends || []).reduce((a, b) => a + b.samples, 0)}</div><div className="qm-kpi__sub">{analytics ? COPY.queue.historySub : 'History unavailable'}</div></div>
       </section>
       <section className="qm-charts">
+        <ChartPanel
+          title={COPY.queue.heatmapTitle}
+          question={COPY.queue.heatmapQuestion}
+          sourceKind="cached"
+          asOf={asOf}
+          provenanceDetail={COPY.queue.heatmapProvenance}
+          state={heatmapOption ? 'ready' : 'empty'}
+          emptyTitle="No time-of-week pattern yet"
+          emptyMessage={COPY.queue.heatmapEmpty}
+          minHeight={240}
+        >
+          {heatmapOption && (
+            <QtECharts option={heatmapOption} style={{ height: 220, width: '100%' }} />
+          )}
+        </ChartPanel>
+
         <ChartPanel
           title="Queue depth and wait by backend"
           titleTo="/app/execution/jobs"

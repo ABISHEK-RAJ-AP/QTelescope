@@ -161,6 +161,26 @@
 .hv-cell[data-flag='YELLOW']::after { border-radius: 50%; }
 .hv-cell[data-flag='RED']::after { transform: rotate(45deg); }
 .hv-cell--dim { opacity: .18; }
+.hv-cell--physics::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-amber);
+  box-shadow: 0 0 0 1px var(--bg-card);
+}
+.hv-readout-split {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+.hv-readout-split dt { color: var(--text-muted); margin: 0; }
+.hv-readout-split dd { margin: 0; }
 
 .hv-legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 0 16px 14px; font-size: 12px; color: var(--text-muted); align-items: center; }
 .hv-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }

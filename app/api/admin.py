@@ -65,6 +65,7 @@ from app.alerts.rule_backend import (
     reset_backend_rules,
 )
 from app.alerts.rule_eval import effective_thresholds, load_rules
+from app.alerts.metric_catalog import list_alert_metrics, validate_rule_metric
 from app.analytics.modality_thresholds import normalize_modality, modality_profile
 
 _MODALITIES = ("superconducting", "trapped_ion", "neutral_atom", "simulator")
@@ -418,6 +419,16 @@ def update_schedule(
     db.commit()
     return {"message": "Schedule updated successfully", "category": s.category}
 
+@router.get("/alert-rule-metrics")
+def get_alert_rule_metrics(_: str = Depends(require_admin)):
+    """Inspectable catalog of metrics that support threshold alert rules."""
+    return {
+        "metrics": list_alert_metrics(),
+        "operators": ["<", "<=", ">", ">=", "=="],
+        "note": "Rules are evaluated each collector cycle against stored telemetry for the selected backend.",
+    }
+
+
 @router.get("/alert-rules", response_model=List[AlertRuleSchema])
 def get_alert_rules(
     backend_id: str = Query(..., min_length=1),
@@ -444,6 +455,9 @@ def create_alert_rule(
     migrate_legacy_fleet_rules(db)
     ensure_backend_rules(db, backend_id)
     metric = rule_in.metric_name.strip().upper()
+    v_err = validate_rule_metric(metric, rule_in.operator)
+    if v_err:
+        raise HTTPException(status_code=400, detail=v_err)
     rule_id = (rule_in.rule_id or new_rule_id(backend_id, metric)).strip().replace(" ", "_")
 
     existing = db.query(AlertRuleModel).filter(AlertRuleModel.rule_id == rule_id).first()
@@ -480,6 +494,11 @@ def update_alert_rule(
         rule.metric_name = update_in.metric_name.strip().upper()
     if update_in.operator is not None:
         rule.operator = update_in.operator.strip()
+    metric = rule.metric_name.strip().upper()
+    operator = rule.operator.strip()
+    v_err = validate_rule_metric(metric, operator)
+    if v_err:
+        raise HTTPException(status_code=400, detail=v_err)
     if update_in.threshold_value is not None:
         rule.threshold_value = update_in.threshold_value
     if update_in.severity is not None:

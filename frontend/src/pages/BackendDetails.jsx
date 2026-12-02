@@ -171,16 +171,22 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
   const qubitRows = useMemo(() => {
     if (!d) return [];
     const byIdx = Object.fromEntries(hvQubits.map((q) => [q.qubit_index, q]));
-    return d.qubits.map((q) => ({
-      qubit_index: q.qubit_index,
-      state: byIdx[q.qubit_index]?.state || 'UNKNOWN',
-      status: q.status,
-      t1: q.latest_t1,
-      t2: q.latest_t2,
-      readout: q.latest_readout_error,
-      f2q: byIdx[q.qubit_index]?.F_2q,
-      reasons: (byIdx[q.qubit_index]?.reasons || []).join('; '),
-    }));
+    return d.qubits.map((q) => {
+      const mm = q.modality_metrics || {};
+      return {
+        qubit_index: q.qubit_index,
+        state: byIdx[q.qubit_index]?.state || 'UNKNOWN',
+        status: q.status,
+        t1: q.latest_t1,
+        t2: q.latest_t2,
+        readout: q.latest_readout_error,
+        roPrep1: mm.prob_meas0_prep1,
+        roPrep0: mm.prob_meas1_prep0,
+        physics: (byIdx[q.qubit_index]?.physics_flags || []).join(', '),
+        f2q: byIdx[q.qubit_index]?.F_2q,
+        reasons: (byIdx[q.qubit_index]?.reasons || []).join('; '),
+      };
+    });
   }, [d, hvQubits]);
 
   const worstQubits = useMemo(() => {
@@ -520,9 +526,9 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                 <div className="bk-tablewrap">
                   <table className="bk-table">
                     <caption className="bk-sr">Qubits for {backend.backend_name}</caption>
-                    <thead><tr>{sortBtn('qubit_index', 'Qubit')}{sortBtn('state', 'Health')}{sortBtn('status', 'Status')}{sortBtn('t1', 'T1', true)}{sortBtn('t2', 'T2', true)}{sortBtn('readout', 'Readout err', true)}{sortBtn('f2q', '2Q fidelity', true)}<th scope="col">Reason</th></tr></thead>
+                    <thead><tr>{sortBtn('qubit_index', 'Qubit')}{sortBtn('state', 'Health')}{sortBtn('status', 'Status')}{sortBtn('t1', 'T1', true)}{sortBtn('t2', 'T2', true)}{sortBtn('readout', 'Readout err', true)}<th scope="col" title="P(0|1) when ingested">P(0|1)</th><th scope="col" title="P(1|0) when ingested">P(1|0)</th><th scope="col">Data flags</th>{sortBtn('f2q', '2Q fidelity', true)}<th scope="col">Reason</th></tr></thead>
                     <tbody>
-                      {qShown.length === 0 && <tr><td colSpan={8} className="bk-muted">No qubits match.</td></tr>}
+                      {qShown.length === 0 && <tr><td colSpan={11} className="bk-muted">No qubits match.</td></tr>}
                       {qShown.map((q) => (
                         <tr key={q.qubit_index}>
                           <td><Link className="bd-link" to={link('/app/resources/health')}>Q{q.qubit_index}</Link></td>
@@ -531,6 +537,9 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                           <td className="bk-r">{fmtDur(q.t1)}</td>
                           <td className="bk-r">{fmtDur(q.t2)}</td>
                           <td className="bk-r">{q.readout != null ? `${(q.readout * 100).toFixed(2)}%` : '—'}</td>
+                          <td className="bk-r">{q.roPrep1 != null ? `${(q.roPrep1 * 100).toFixed(2)}%` : '—'}</td>
+                          <td className="bk-r">{q.roPrep0 != null ? `${(q.roPrep0 * 100).toFixed(2)}%` : '—'}</td>
+                          <td className="bk-muted">{q.physics || '—'}</td>
                           <td className="bk-r">{q.f2q != null ? q.f2q.toFixed(4) : '—'}</td>
                           <td className="bk-muted">{q.reasons || '—'}</td>
                         </tr>

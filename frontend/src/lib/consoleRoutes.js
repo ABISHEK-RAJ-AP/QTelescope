@@ -5,6 +5,7 @@ import { buildAppPath } from '../appNav.js';
 export const CONSOLE_ROUTES = [
   { id: 'overview', label: 'Overview', nav: 'home', group: 'Console', state: { mainTopic: 'home' } },
   { id: 'compare', label: 'Compare & routing', nav: 'compare', group: 'Console', state: { mainTopic: 'telemetry', telemetrySubTab: 'compare' } },
+  { id: 'placement', label: 'Placement advisor', nav: 'resources', group: 'Console', state: { mainTopic: 'resources', resourceSubTab: 'placement' } },
   { id: 'operate', label: 'Operator console', nav: 'operations', group: 'Console', state: { mainTopic: 'operations', operationsSubTab: 'centre' } },
   { id: 'platform', label: 'Platform health', nav: 'platform', group: 'Console', state: { mainTopic: 'platform' } },
   { id: 'inventory', label: 'Backend inventory', nav: 'backends', group: 'Observe', state: { mainTopic: 'backends', backendSubTab: 'inventory' } },

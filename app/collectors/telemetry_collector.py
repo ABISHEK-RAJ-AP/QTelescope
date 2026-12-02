@@ -185,6 +185,7 @@ class TelemetryCollector:
             self.db.add(calib_snap)
 
             qubits_norm = []
+            gates_norm = []
             for q_raw in props_raw.get("qubits", []):
                 q_norm = TelemetryNormalizer.normalize_qubit_metric(q_raw, backend_id)
                 self.db.add(QubitTelemetryModel(**q_norm))
@@ -202,6 +203,7 @@ class TelemetryCollector:
             for g_raw in props_raw.get("gates", []):
                 g_norm = TelemetryNormalizer.normalize_gate_metric(g_raw, backend_id)
                 self.db.add(GateTelemetryModel(**g_norm))
+                gates_norm.append(g_norm)
 
             valid_job_fields = {"job_id", "backend_id", "status", "submitted_at", "started_at", "completed_at", "runtime", "failure_reason", "calibration_identifier", "tags", "created_at"}
             jobs_raw = self.adapter.get_jobs(backend_id, limit=8)
@@ -237,19 +239,14 @@ class TelemetryCollector:
             )
             modality = backend_row.qpu_modality if backend_row else None
             backend_type = backend_row.backend_type if backend_row else None
-            from app.alerts.rule_backend import ensure_backend_rules
+            from app.alerts.rule_backend import ensure_backend_rules, list_backend_rules
 
             ensure_backend_rules(self.db, backend_id)
-            rules = load_rules(self.db, backend_id)
-            coh = coherence_thresholds(rules, modality, backend_type)
-            eff = effective_thresholds(rules, modality, backend_type)
-            rule_sev = {
-                "T1": rule_severity(rules, "T1", "CRITICAL"),
-                "T2": rule_severity(rules, "T2", "CRITICAL"),
-                "QUEUE_JOBS": rule_severity(rules, "QUEUE_JOBS", "WARNING"),
-                "CALIBRATION_AGE": rule_severity(rules, "CALIBRATION_AGE", "WARNING"),
-                "READOUT_ERROR": rule_severity(rules, "READOUT_ERROR", "WARNING"),
-            }
+            rules_dict = load_rules(self.db, backend_id)
+            rules_list = list_backend_rules(self.db, backend_id)
+            coh = coherence_thresholds(rules_dict, modality, backend_type)
+            eff = effective_thresholds(rules_dict, modality, backend_type)
+            wait_s = status_norm.get("estimated_wait_time")
             triggered = AlertEngine.evaluate_telemetry(
                 backend_id=backend_id,
                 operational=status_norm["operational"],
@@ -257,12 +254,14 @@ class TelemetryCollector:
                 calibration_freshness=freshness,
                 calibration_age_hours=age_hrs,
                 qubits_telemetry=qubits_norm,
+                gates_telemetry=gates_norm,
+                estimated_wait_s=float(wait_s) if wait_s is not None else None,
                 existing_active_alerts=active_alerts,
+                rules=rules_list,
                 coherence=coh,
                 queue_threshold=float(eff["queue_jobs"]),
                 calibration_age_threshold=float(eff["calibration_age_hours"]),
                 readout_error_threshold=float(eff["readout_error"]),
-                rule_severities=rule_sev,
             )
             for new_alt in triggered:
                 self.db.add(new_alt)
@@ -274,7 +273,10 @@ class TelemetryCollector:
                 calibration_freshness=freshness,
                 calibration_age_hours=age_hrs,
                 qubits_telemetry=qubits_norm,
+                gates_telemetry=gates_norm,
+                estimated_wait_s=float(wait_s) if wait_s is not None else None,
                 open_alerts=active_alerts,
+                rules=rules_list,
                 coherence=coh,
                 queue_threshold=float(eff["queue_jobs"]),
                 calibration_age_threshold=float(eff["calibration_age_hours"]),

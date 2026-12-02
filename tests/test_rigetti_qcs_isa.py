@@ -15,6 +15,13 @@ def test_parse_isa_does_not_invent_t1():
     assert "t1" not in by_idx[1]
 
 
+def test_parse_isa_gate_fidelity_maps_error_rate():
+    isa = json.loads(FIXTURE.read_text())
+    props = parse_isa_properties(isa, "rigetti_test")
+    two_q = [g for g in props["gates"] if g.get("qubits") == [0, 1]]
+    assert two_q and two_q[0]["error_rate"] == round(1.0 - 0.95, 6)
+
+
 def test_parse_isa_backend_and_edges():
     isa = json.loads(FIXTURE.read_text())
     b = parse_isa_backend(isa, "Cepheus-1-108Q", "https://api.qcs.rigetti.com/v1/quantumProcessors/Cepheus-1-108Q/instructionSetArchitecture")

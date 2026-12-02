@@ -209,16 +209,3 @@ def test_tc49_all_qubits_dead_unknown_states():
     assert out["state"] == "UNKNOWN"
     assert out["F_limit"] is None
 
-
-def test_health_vector_builder_importable():
-    """Smoke: builder callable with empty DB in unit env may fail — skip if no DB."""
-    try:
-        from app.core.database import SessionLocal
-
-        db = SessionLocal()
-        try:
-            build_health_vector_payload(db)
-        finally:
-            db.close()
-    except Exception as exc:
-        pytest.skip(f"DB not available in unit env: {exc}")

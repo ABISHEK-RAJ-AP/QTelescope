@@ -32,6 +32,7 @@ export const TemporalReplay = lazyNamed(() => import('./pages/TemporalReplay.jsx
 export const JobMonitoring = lazyNamed(() => import('./pages/JobMonitoring.jsx'), 'JobMonitoring');
 export const QueueMonitoring = lazyNamed(() => import('./pages/QueueMonitoring.jsx'), 'QueueMonitoring');
 export const ResourceHealth = lazyNamed(() => import('./pages/ResourceHealth.jsx'), 'ResourceHealth');
+export const PlacementAdvisor = lazyNamed(() => import('./pages/PlacementAdvisor.jsx'), 'PlacementAdvisor');
 export const EnvironmentPage = lazyNamed(() => import('./pages/EnvironmentPage.jsx'), 'EnvironmentPage');
 export const DeviceCapabilities = lazyNamed(() => import('./pages/DeviceCapabilities.jsx'), 'DeviceCapabilities');
 export const AlertsEvents = lazyNamed(() => import('./pages/AlertsEvents.jsx'), 'AlertsEvents');

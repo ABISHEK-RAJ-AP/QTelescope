@@ -143,13 +143,25 @@ def _latest_telemetry_sources(db: Session, backend_ids: list[str]) -> dict[str, 
 
 
 def _t_gate_us(gates) -> float:
-    durs = [g.gate_duration for g in gates if g.gate_duration]
+    """Mean gate length in µs; DB column is nanoseconds."""
+    durs = [float(g.gate_duration) for g in gates if g.gate_duration is not None]
     if not durs:
         return T_GATE_US
     mean_ns = sum(durs) / len(durs)
-    if mean_ns > 1.0:
-        return mean_ns / 1000.0
-    return mean_ns
+    return mean_ns / 1000.0
+
+
+def _reference_t_gate_us(g1, g2) -> float:
+    """Conservative pulse time for F_limit — use 2Q (CZ/CX) when present, else 1Q."""
+    t2 = _t_gate_us(g2) if g2 else None
+    t1 = _t_gate_us(g1) if g1 else None
+    if t2 is not None and t1 is not None:
+        return max(t1, t2)
+    if t2 is not None:
+        return t2
+    if t1 is not None:
+        return t1
+    return T_GATE_US
 
 
 def _history_by_qubit(db: Session, backend_id: str, n_qubits: int, per_qubit: int = 24):
@@ -189,7 +201,7 @@ def build_health_vector_payload(db: Session) -> dict:
         g1, g2 = _latest_gates(db, b.backend_id)
         fallback_1q = mean_or_none([g.gate_error for g in g1])
         fallback_2q = mean_or_none([g.gate_error for g in g2])
-        t_gate = _t_gate_us(g1 or g2)
+        t_gate = _reference_t_gate_us(g1, g2)
         qubits = db.query(QubitModel).filter(QubitModel.backend_id == b.backend_id).all()
         by_idx = _history_by_qubit(db, b.backend_id, len(qubits) or 1)
         q_rows = []
@@ -228,6 +240,8 @@ def build_health_vector_payload(db: Session) -> dict:
                 env_severity=env_sev,
                 t1_history_points=history_n,
             )
+            from app.analytics.physics_sanity import coherence_sanity_flags
+
             q_rows.append(
                 {
                     "qubit_index": q.qubit_index,
@@ -235,6 +249,9 @@ def build_health_vector_payload(db: Session) -> dict:
                     "t1": t1,
                     "t2": t2,
                     "readout_error": ro,
+                    "gate_error_1q": ge1,
+                    "gate_error_2q": ge2,
+                    "physics_flags": coherence_sanity_flags(t1, t2),
                     **vec,
                 }
             )

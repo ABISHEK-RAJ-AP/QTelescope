@@ -22,11 +22,6 @@ export const COPY = {
     queueUnknownProvider:
       'Some providers (e.g. Rigetti QCS) do not publish queue depth — a dash means unknown, not zero jobs waiting.',
   },
-  queue: {
-    historySub: 'measurement history',
-    historyProvenance: 'Stored queue samples; line connects points — not live streaming.',
-    sparseTrend: 'Not enough history to plot a trend.',
-  },
   incidents: {
     noLinkedAlerts: 'No alerts linked to this incident.',
   },
@@ -39,6 +34,36 @@ export const COPY = {
   },
   calibration: {
     expandLookback: 'Widen the lookback window or wait for more qubit measurements.',
+    diffTitle: 'T1 change across the last two calibrations',
+    diffQuestion:
+      'Largest per-qubit T1 (relaxation time, µs) shifts between the two most recent vendor calibration events, using the last qubit measurements saved before each event.',
+    diffProvenance:
+      'Derived from stored qubit telemetry and calibration snapshots — not a live vendor diff report. Improvement threshold: T1 increase greater than 0.5 µs.',
+    diffImproved: 'Higher T1 since prior calibration',
+    diffDegraded: 'Lower T1 since prior calibration',
+    diffNeedsHistory: 'Need at least two calibration events on file before a qubit comparison is available.',
+    diffNoMovers: 'No qubit exceeded the T1 shift threshold between the last two calibrations.',
+    diffCompared: (n) => `${n} qubit${n === 1 ? '' : 's'} compared`,
+  },
+  queue: {
+    historySub: 'measurement history',
+    historyProvenance: 'Stored queue samples; line connects points — not live streaming.',
+    sparseTrend: 'Not enough history to plot a trend.',
+    heatmapTitle: 'Queue depth by time of week',
+    heatmapQuestion:
+      'Average pending jobs for each UTC weekday and hour from stored backend telemetry. Cooler cells often mean lighter queues — advisory only, not a provider SLA.',
+    heatmapProvenance:
+      'Built from collector-saved queue depth samples over the last 14 days. Axes are UTC (other console timestamps may show IST). Fleet-wide view blends all reporting backends unless you filter by backend.',
+    heatmapEmpty: 'No queue depth samples in this window. Wait for collection or pick a backend that reports depth.',
+    heatmapBestSlots: 'Lighter hours (fewest samples with depth data)',
+  },
+  jobs: {
+    forensicsHint:
+      'Shots, depth, two-qubit gate count, and initial layout come from job metadata when the provider or ingest saved them — not from every vendor API.',
+    shots: 'Shots',
+    circuitDepth: 'Circuit depth',
+    twoQ: 'Two-qubit gates',
+    layout: 'Initial layout',
   },
   overview: {
     heroAlerts: 'Alerts and routing',

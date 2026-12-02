@@ -1,7 +1,13 @@
 import datetime
+from types import SimpleNamespace
 
 from app.alerts.alert_engine import AlertEngine
+from app.alerts.rule_defaults import default_rules_for_modality
 from app.models.entities import AlertModel
+
+
+def _rules(modality: str = "superconducting"):
+    return [SimpleNamespace(**spec) for spec in default_rules_for_modality(modality)]
 
 
 def _active(alert_type, resource_type, resource_id, *, status="ACTIVE", current_value=1.0, threshold_value=1.0, **kwargs):
@@ -30,6 +36,7 @@ def test_stale_calibration_resolves_when_fresh():
         calibration_age_hours=2.0,
         qubits_telemetry=[],
         open_alerts=[alt],
+        rules=_rules(),
         calibration_age_threshold=24.0,
     )
     assert n == 1
@@ -47,6 +54,7 @@ def test_stale_calibration_stays_when_still_stale():
         calibration_age_hours=48.0,
         qubits_telemetry=[],
         open_alerts=[alt],
+        rules=_rules(),
         calibration_age_threshold=24.0,
     )
     assert n == 0
@@ -63,6 +71,7 @@ def test_low_t2_resolves_when_coherence_recovers():
         calibration_age_hours=1.0,
         qubits_telemetry=[{"qubit_index": 3, "t2": 45.0}],
         open_alerts=[alt],
+        rules=_rules(),
         coherence={"t2_crit_us": 30.0, "t1_crit_us": 40.0, "t1_warn_us": 50.0},
     )
     assert n == 1
@@ -81,6 +90,7 @@ def test_active_alert_refreshes_instead_of_duplicate():
         calibration_age_hours=36.0,
         qubits_telemetry=[],
         existing_active_alerts=existing,
+        rules=_rules(),
         calibration_age_threshold=24.0,
     )
     assert not created
@@ -102,6 +112,7 @@ def test_acknowledged_alerts_not_auto_resolved():
         calibration_age_hours=2.0,
         qubits_telemetry=[],
         open_alerts=[alt],
+        rules=_rules(),
         calibration_age_threshold=24.0,
     )
     assert n == 0

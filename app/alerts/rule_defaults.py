@@ -34,6 +34,38 @@ _SHARED = [
         "enabled": True,
         "description": "Calibration older than limit (hours)",
     },
+    {
+        "metric_name": "QUEUE_WAIT",
+        "operator": ">",
+        "threshold_value": 600.0,
+        "severity": "WARNING",
+        "enabled": False,
+        "description": "Estimated wait above limit (seconds)",
+    },
+    {
+        "metric_name": "GATE_ERROR_1Q",
+        "operator": ">",
+        "threshold_value": 0.01,
+        "severity": "WARNING",
+        "enabled": False,
+        "description": "Single-qubit gate error above limit",
+    },
+    {
+        "metric_name": "GATE_ERROR_2Q",
+        "operator": ">",
+        "threshold_value": 0.05,
+        "severity": "WARNING",
+        "enabled": False,
+        "description": "Two-qubit gate error above limit",
+    },
+    {
+        "metric_name": "FREQUENCY_DRIFT",
+        "operator": ">",
+        "threshold_value": 50.0,
+        "severity": "WARNING",
+        "enabled": False,
+        "description": "Qubit frequency drift from fleet median (MHz)",
+    },
 ]
 
 

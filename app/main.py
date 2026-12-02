@@ -26,7 +26,7 @@ from app.discovery.hardware_discovery import HardwareDiscoveryEngine
 from app.workers.collection_scheduler import collection_scheduler_loop, scheduler_enabled
 from app.api import (
     backends, qubits, calibration, drift, queues, jobs, health, alerts, fleet, admin,
-    reports, events, auth, environment, incidents, operations, topology, evidence, metrics, infra,
+    reports, events, auth, environment, incidents, operations, topology, evidence, metrics, infra, advisor,
     federated,
     anomalies,
     replay,
@@ -253,6 +253,7 @@ app.include_router(admin.router, prefix=settings.API_V1_STR)
 app.include_router(reports.router, prefix=settings.API_V1_STR)
 app.include_router(evidence.router, prefix=settings.API_V1_STR)
 app.include_router(metrics.router, prefix=settings.API_V1_STR)
+app.include_router(advisor.router, prefix=settings.API_V1_STR)
 app.include_router(infra.router, prefix=settings.API_V1_STR)
 app.include_router(federated.router, prefix=settings.API_V1_STR)
 app.include_router(anomalies.router, prefix=settings.API_V1_STR)

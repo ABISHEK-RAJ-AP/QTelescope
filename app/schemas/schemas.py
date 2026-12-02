@@ -1,5 +1,5 @@
 import datetime
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 # Provider Schemas
@@ -149,7 +149,12 @@ class JobRecordResponse(BaseModel):
     failure_category: Optional[str] = None
     failure_category_label: Optional[str] = None
     calibration_identifier: Optional[str] = None
-    tags: Optional[List[str]] = None
+    tags: Optional[Union[List[str], Dict[str, Any]]] = None
+    shots: Optional[int] = None
+    circuit_depth: Optional[int] = None
+    n_two_qubit_gates: Optional[int] = None
+    initial_layout: Optional[List[int]] = None
+    job_labels: Optional[List[str]] = None
 
     model_config = {"from_attributes": True}
 

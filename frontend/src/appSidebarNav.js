@@ -8,7 +8,7 @@ export const NAV_HELP = {
   investigate: 'Time-ordered alerts, incidents, and collector events.',
   platform: 'Collector health, ingestion freshness, and adapter run times.',
   execution: 'Jobs that ran and how deep each backend queue is.',
-  resources: 'Health vector (fleet heatmap), anomaly monitor (flagged qubits), environment sensors, and metric coverage.',
+  resources: 'Health vector, placement advisor, environment sensors, and device capabilities.',
   reports: 'CSV/HTML/JSON exports for audit evidence.',
   alerts: 'Active detections and grouped incidents. Ack/resolve by role.',
   admin: 'Credentials, collectors, alert rules, and user roles.',
@@ -35,6 +35,7 @@ export const EXECUTION_NAV = [
 
 export const RESOURCES_NAV = [
   { value: 'health', label: 'Health vector' },
+  { value: 'placement', label: 'Placement advisor' },
   { value: 'environment', label: 'Environment' },
   { value: 'capabilities', label: 'Device capabilities' },
 ];

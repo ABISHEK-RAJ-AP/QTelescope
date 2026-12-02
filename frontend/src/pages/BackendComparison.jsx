@@ -16,6 +16,7 @@ import { usePageActions } from '../context/PageActionsContext.jsx';
 import { isSimulatorBackend } from './fleetData.js';
 import { InfoTooltip } from '../components/observability/InfoTooltip.jsx';
 import { notifyOperatorNotice } from '../lib/toast.js';
+import { PageRelatedLink } from '../components/observability/PageRelatedNav.jsx';
 import { formatOperatorDataSourceLabel } from '../lib/displayLabels.js';
 import './BackendComparison.css';
 
@@ -448,6 +449,9 @@ export const BackendComparison = () => {
             {mixed ? ' · mixed modality' : selMod ? ' · ranked within modality' : ''}
           </span>
         </div>
+        <nav className="link-row" aria-label="Related tools" style={{ marginTop: 8 }}>
+          <PageRelatedLink onClick={() => navigate('/app/resources/placement')}>Placement advisor (per-job rank)</PageRelatedLink>
+        </nav>
         <div className="bc-chips" role="group" aria-label="Backends to compare">
           {backends.map((b) => {
             const on = sel.includes(b.backend_id);

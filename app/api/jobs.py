@@ -4,12 +4,14 @@ from typing import List, Optional
 from app.core.database import get_db
 from app.models.entities import BackendModel, JobRecordModel
 from app.schemas.schemas import JobRecordResponse
+from app.api.job_meta import enrich_job_response_fields
 from app.analytics.job_failure_taxonomy import (
     classify_failure,
     summarize_failures,
     taxonomy_meta,
     TAXONOMY,
 )
+from app.analytics.job_timing import summarize_job_timing
 
 router = APIRouter(prefix="/jobs", tags=["Execution Monitoring"])
 
@@ -52,6 +54,29 @@ def get_job_failure_analytics(
         return empty
 
 
+@router.get("/analytics/timing")
+def get_job_timing_analytics(
+    backend_id: Optional[str] = None,
+    limit: int = Query(500, ge=1, le=2000),
+    db: Session = Depends(get_db),
+):
+    try:
+        query = db.query(JobRecordModel)
+        if backend_id:
+            query = query.filter(JobRecordModel.backend_id == backend_id)
+        jobs = query.order_by(JobRecordModel.submitted_at.desc()).limit(limit).all()
+        return summarize_job_timing(jobs)
+    except Exception:
+        return {
+            "sample_jobs": 0,
+            "queue_wait": {"count": 0, "p50_s": None, "p90_s": None},
+            "runtime": {"count": 0, "p50_s": None, "p90_s": None},
+            "by_backend": [],
+            "methodology": "Unavailable — job_records schema or query failed.",
+            "degraded": True,
+        }
+
+
 @router.get("", response_model=List[JobRecordResponse])
 def get_jobs(
     backend_id: Optional[str] = None,
@@ -70,6 +95,7 @@ def get_jobs(
     enriched: List[JobRecordResponse] = []
     for job in rows:
         cat = classify_failure(job.status, job.failure_reason, prov.get(job.backend_id))
+        extra = enrich_job_response_fields(job.tags)
         enriched.append(
             JobRecordResponse(
                 job_id=job.job_id,
@@ -84,6 +110,7 @@ def get_jobs(
                 failure_category_label=TAXONOMY[cat]["label"],
                 calibration_identifier=job.calibration_identifier,
                 tags=job.tags,
+                **extra,
             )
         )
     return enriched
@@ -94,7 +121,24 @@ def get_job_detail(job_id: str, db: Session = Depends(get_db)):
     job = db.query(JobRecordModel).filter(JobRecordModel.job_id == job_id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job record not found")
-    return job
+    prov = _provider_map(db)
+    cat = classify_failure(job.status, job.failure_reason, prov.get(job.backend_id))
+    extra = enrich_job_response_fields(job.tags)
+    return JobRecordResponse(
+        job_id=job.job_id,
+        backend_id=job.backend_id,
+        status=job.status,
+        submitted_at=job.submitted_at,
+        started_at=job.started_at,
+        completed_at=job.completed_at,
+        runtime=job.runtime,
+        failure_reason=job.failure_reason,
+        failure_category=cat,
+        failure_category_label=TAXONOMY[cat]["label"],
+        calibration_identifier=job.calibration_identifier,
+        tags=job.tags,
+        **extra,
+    )
 
 @router.get("/{job_id}/status")
 def get_job_status(job_id: str, db: Session = Depends(get_db)):

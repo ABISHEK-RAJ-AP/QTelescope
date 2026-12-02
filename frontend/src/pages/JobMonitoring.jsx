@@ -28,6 +28,7 @@ import { formatIST } from '../utils/time';
 import { DataPanelToolbar } from '../components/observability/DataViewToolbar.jsx';
 import { EnterpriseDataTable } from '../components/observability/EnterpriseDataTable.jsx';
 import { unableToLoad } from '../constants/messages.js';
+import { COPY } from '../copy/operator.js';
 import './JobMonitoring.css';
 
 const POLL_MS = 15000;
@@ -70,8 +71,16 @@ function StatusBadge({ status }) {
   return <span className="jm-status" data-s={status}><m.Icon size={13} aria-hidden="true" />{m.label}</span>;
 }
 
+function jobQueueWaitS(job) {
+  const sub = ts(job.submitted_at);
+  const sta = ts(job.started_at);
+  if (!sub || !sta) return null;
+  return Math.max(0, (sta.getTime() - sub.getTime()) / 1000);
+}
+
 function JobDrawerBody({ job, nav }) {
   const m = meta(job.status);
+  const queueWait = jobQueueWaitS(job);
   const timeline = [
     { label: 'Submitted', value: fmtTs(job.submitted_at), known: true },
     { label: 'Started', value: job.started_at ? fmtTs(job.started_at) : 'Not recorded by provider', known: Boolean(job.started_at) },
@@ -86,12 +95,25 @@ function JobDrawerBody({ job, nav }) {
       <DetailModalSection title="Lifecycle">
         <DetailModalTimeline items={timeline} />
       </DetailModalSection>
-      <DetailModalSection title="Details">
+      <DetailModalSection title="Execution record">
+        <p className="page-hint" style={{ marginTop: 0 }}>{COPY.jobs.forensicsHint}</p>
         <DetailModalDl>
           <DetailModalRow label="Job ID">{job.job_id}</DetailModalRow>
           <DetailModalRow label="Backend">{job.backend_id}</DetailModalRow>
-          <DetailModalRow label="Calibration">{job.calibration_identifier || '—'}</DetailModalRow>
-          <DetailModalRow label="Tags">{job.tags?.length ? job.tags.join(', ') : '—'}</DetailModalRow>
+          <DetailModalRow label="Queue wait">{queueWait != null ? fmtDur(queueWait) : '—'}</DetailModalRow>
+          <DetailModalRow label="Execution time">{job.runtime != null ? fmtDur(job.runtime) : '—'}</DetailModalRow>
+          <DetailModalRow label="Calibration at submit">{job.calibration_identifier || '—'}</DetailModalRow>
+          <DetailModalRow label={COPY.jobs.shots}>{job.shots ?? '—'}</DetailModalRow>
+          <DetailModalRow label={COPY.jobs.circuitDepth}>{job.circuit_depth ?? '—'}</DetailModalRow>
+          <DetailModalRow label={COPY.jobs.twoQ}>{job.n_two_qubit_gates ?? '—'}</DetailModalRow>
+          <DetailModalRow label={COPY.jobs.layout}>
+            {Array.isArray(job.initial_layout) ? job.initial_layout.join(', ') : '—'}
+          </DetailModalRow>
+          <DetailModalRow label="Labels">
+            {(job.job_labels || (Array.isArray(job.tags) ? job.tags : null))?.length
+              ? (job.job_labels || job.tags).join(', ')
+              : '—'}
+          </DetailModalRow>
         </DetailModalDl>
       </DetailModalSection>
       <DetailModalRelated>
@@ -114,6 +136,7 @@ export const JobMonitoring = () => {
 
   const [jobs, setJobs] = useState(null);
   const [failures, setFailures] = useState(null);
+  const [timing, setTiming] = useState(null);
   const [names, setNames] = useState({});
   const [error, setError] = useState(null);
   const [lastRefresh, setLastRefresh] = useState(null);
@@ -128,13 +151,15 @@ export const JobMonitoring = () => {
 
   const load = useCallback(async () => {
     try {
-      const [j, f, b] = await Promise.all([
+      const [j, f, t, b] = await Promise.all([
         fetchApi('/jobs?limit=200'),
         api.getJobFailureAnalytics().catch(() => null),
+        api.getJobTimingAnalytics().catch(() => null),
         api.getBackends().catch(() => []),
       ]);
       setJobs(j || []);
       setFailures(f);
+      setTiming(t);
       setNames(Object.fromEntries((b || []).map((x) => [x.backend_id, x.backend_name || x.backend_id])));
       setError(null);
       setLastRefresh(new Date());
@@ -255,6 +280,11 @@ export const JobMonitoring = () => {
         defaultSortDir: 'desc',
         render: (row) => <span className="jm-num">{row.runtime_label}</span>,
       },
+      {
+        key: 'shots',
+        label: 'Shots',
+        render: (row) => <span className="jm-num">{row._job.shots ?? '—'}</span>,
+      },
       { key: 'failure_reason', label: 'Failure reason', className: 'jm-reason' },
     ],
     [],
@@ -302,6 +332,44 @@ export const JobMonitoring = () => {
       count,
     }));
   }, [failures, stats.reasons]);
+  const timingRows = useMemo(() => {
+    const fromApi = timing?.by_backend;
+    if (Array.isArray(fromApi) && fromApi.length) {
+      return fromApi.filter((r) => (r.queue_wait?.count || 0) + (r.runtime?.count || 0) > 0);
+    }
+    return [];
+  }, [timing]);
+
+  const timingOption = useMemo(() => {
+    if (!timingRows.length) return null;
+    return {
+      grid, tooltip: { ...baseTooltip(dark), axisPointer: { type: 'shadow' } },
+      legend: { top: 0, textStyle: { color: t.textColor }, data: ['Queue wait (p50)', 'Execution (p50)'] },
+      xAxis: { type: 'value', name: 'seconds', ...axis() },
+      yAxis: {
+        type: 'category',
+        inverse: true,
+        data: timingRows.map((r) => label(r.backend_id)),
+        ...axis({ splitLine: { show: false } }),
+      },
+      series: [
+        {
+          name: 'Queue wait (p50)',
+          type: 'bar',
+          data: timingRows.map((r) => r.queue_wait?.p50_s),
+          itemStyle: { color: getChartSemanticColors().warn },
+        },
+        {
+          name: 'Execution (p50)',
+          type: 'bar',
+          data: timingRows.map((r) => r.runtime?.p50_s),
+          itemStyle: { color: getChartSemanticColors().series },
+        },
+      ],
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timingRows, dark, label]);
+
   const failOption = useMemo(() => {
     const sem = getChartSemanticColors();
     return {
@@ -333,6 +401,48 @@ export const JobMonitoring = () => {
       </section>
 
       <section className="jm-charts">
+        {(timing?.queue_wait?.count > 0 || timing?.runtime?.count > 0) && (
+          <div className="jm-kpis" aria-label="Timing percentiles (fleet)">
+            <div className="jm-kpi">
+              <div className="jm-kpi__label">Queue wait p50</div>
+              <div className="jm-kpi__value">{timing.queue_wait?.p50_s != null ? fmtDur(timing.queue_wait.p50_s) : '—'}</div>
+              <div className="jm-kpi__sub">{timing.queue_wait?.count || 0} jobs with start time</div>
+            </div>
+            <div className="jm-kpi">
+              <div className="jm-kpi__label">Execution p50</div>
+              <div className="jm-kpi__value">{timing.runtime?.p50_s != null ? fmtDur(timing.runtime.p50_s) : '—'}</div>
+              <div className="jm-kpi__sub">{timing.runtime?.count || 0} jobs with runtime</div>
+            </div>
+          </div>
+        )}
+
+        <ChartPanel
+          title="Queue vs execution (p50 by backend)"
+          titleTo="/app/execution/jobs"
+          question="Median queue wait (submitted→started) and execution time per backend from stored timestamps."
+          sourceKind="derived"
+          state={timingOption ? 'ready' : 'empty'}
+          emptyTitle="No timing samples"
+          emptyMessage="Adapters must record started_at and runtime (or completed_at) on job_records."
+          minHeight={Math.max(160, timingRows.length * 44 + 60)}
+          tableAlternative={timingRows.length ? (
+            <table className="jm-alt">
+              <thead><tr><th scope="col">Backend</th><th scope="col">Queue p50</th><th scope="col">Run p50</th></tr></thead>
+              <tbody>
+                {timingRows.map((r) => (
+                  <tr key={r.backend_id}>
+                    <th scope="row">{label(r.backend_id)}</th>
+                    <td>{r.queue_wait?.p50_s != null ? fmtDur(r.queue_wait.p50_s) : '—'}</td>
+                    <td>{r.runtime?.p50_s != null ? fmtDur(r.runtime.p50_s) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+        >
+          {timingOption && <QtECharts option={timingOption} style={{ height: Math.max(160, timingRows.length * 44 + 60) }} />}
+        </ChartPanel>
+
         <ChartPanel
           title="Jobs by backend and status"
           titleTo="/app/execution/jobs"

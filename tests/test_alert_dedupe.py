@@ -1,4 +1,5 @@
 import datetime
+from types import SimpleNamespace
 
 import pytest
 
@@ -40,6 +41,15 @@ def test_engine_skips_duplicate_when_acknowledged():
         calibration_age_hours=1.0,
         qubits_telemetry=[],
         existing_active_alerts=existing,
+        rules=[
+            SimpleNamespace(
+                metric_name="QUEUE_JOBS",
+                operator=">",
+                threshold_value=50.0,
+                severity="WARNING",
+                enabled=True,
+            )
+        ],
     )
     assert not any(a.alert_type == "HIGH_QUEUE" for a in created)
 

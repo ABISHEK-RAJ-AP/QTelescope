@@ -52,6 +52,7 @@ def effective_thresholds(
         "t2_crit_us": coh["t2_crit_us"],
         "t1_warn_us": coh["t1_warn_us"],
         "queue_jobs": rule_threshold(rules, "QUEUE_JOBS", 50.0),
+        "queue_wait_s": rule_threshold(rules, "QUEUE_WAIT", 600.0),
         "calibration_age_hours": rule_threshold(rules, "CALIBRATION_AGE", 24.0),
         "readout_error": rule_threshold(rules, "READOUT_ERROR", 0.08),
         "t1_t2_from_backend_rules": bool(rules.get("T1") or rules.get("T2")),

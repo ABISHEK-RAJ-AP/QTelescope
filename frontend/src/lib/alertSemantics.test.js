@@ -36,4 +36,10 @@ describe('alertSemantics', () => {
     const a = { alert_type: 'HIGH_QUEUE', resource_type: 'QUEUE', current_value: 42, threshold_value: 30 };
     expect(formatObservedVsThreshold(a)).toBe('42.0 jobs / max 30.0 jobs');
   });
+
+  it('formats 2Q gate error', () => {
+    const a = { alert_type: 'HIGH_GATE_2Q', resource_type: 'GATE', current_value: 0.051, threshold_value: 0.02 };
+    expect(isMetricThresholdAlert(a)).toBe(true);
+    expect(formatObservedVsThreshold(a)).toBe('0.0510 / max 0.0200');
+  });
 });

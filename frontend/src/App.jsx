@@ -30,7 +30,7 @@ import {
   DashboardHome, BackendInventory, BackendDetails, LiveTelemetry,
   CalibrationStatus, DriftAnalysis, HistoricalTrends, MetricsExplorer, TopologyExplorer, CalibrationTimeline,
   MetricsCoverage, BackendComparison, AnomalyMonitor, TemporalReplay, JobMonitoring,
-  QueueMonitoring, ResourceHealth, EnvironmentPage, DeviceCapabilities, AlertsEvents, ReportsPage,
+  QueueMonitoring, ResourceHealth, PlacementAdvisor, EnvironmentPage, DeviceCapabilities, AlertsEvents, ReportsPage,
   AdministrationPage, OperationsCentre, PlatformHealth, OpsTimeline, OnboardingFlow, UserSettings,
   IncidentDetailPage,
   AlertDetailPage,
@@ -562,6 +562,7 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
         );
 
       case 'resources':
+        if (resourceSubTab === 'placement') return <PlacementAdvisor />;
         if (resourceSubTab === 'environment') return <EnvironmentPage />;
         if (resourceSubTab === 'capabilities' || resourceSubTab === 'qdmi') return <DeviceCapabilities />;
         return <ResourceHealth />;

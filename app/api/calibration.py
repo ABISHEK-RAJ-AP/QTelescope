@@ -124,3 +124,17 @@ def get_calibration_timeline(
         "t1_mean_series": t1_series,
         "note": "Vertical calibration markers align to vendor calibration_timestamp; T1 series from collected qubit telemetry.",
     }
+
+
+@router.get("/{backend_id}/diff")
+def get_calibration_diff(
+    backend_id: str,
+    top_n: int = Query(12, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    backend = db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
+    if not backend:
+        raise HTTPException(status_code=404, detail="Backend not found")
+    from app.analytics.calibration_diff import build_calibration_diff
+
+    return build_calibration_diff(db, backend_id, top_n=top_n)

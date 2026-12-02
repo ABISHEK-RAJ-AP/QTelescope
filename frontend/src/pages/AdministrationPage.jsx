@@ -32,10 +32,9 @@ const ADMIN_SECTIONS = [
   { id: 'rules', label: 'Alert rules' },
 ];
 
-const METRICS = [
-  ['T1', 'T1 coherence (µs)'], ['T2', 'T2 dephasing (µs)'], ['READOUT_ERROR', 'Readout error rate'],
-  ['GATE_ERROR_1Q', '1Q gate error'], ['GATE_ERROR_2Q', '2Q gate error'], ['QUEUE_JOBS', 'Pending queue backlog'],
-  ['CALIBRATION_AGE', 'Calibration age (h)'], ['FREQUENCY_DRIFT', 'Frequency drift (MHz)'],
+const FALLBACK_RULE_METRICS = [
+  { metric_name: 'T1', label: 'T1 coherence', unit: 'µs', default_operator: '<' },
+  { metric_name: 'T2', label: 'T2 dephasing', unit: 'µs', default_operator: '<' },
 ];
 const OPERATORS = ['<', '<=', '>', '>=', '=='];
 const SEVERITIES = ['CRITICAL', 'WARNING', 'INFO'];
@@ -718,7 +717,28 @@ function Rules({ canEdit }) {
   const [discardAsk, setDiscardAsk] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formErr, setFormErr] = useState(null);
+  const [metricCatalog, setMetricCatalog] = useState({ metrics: FALLBACK_RULE_METRICS, operators: OPERATORS });
   const reason = canEdit ? undefined : 'Admin role required';
+
+  useEffect(() => {
+    api.getAlertRuleMetrics()
+      .then((res) => {
+        if (Array.isArray(res?.metrics) && res.metrics.length) {
+          setMetricCatalog({
+            metrics: res.metrics,
+            operators: Array.isArray(res.operators) && res.operators.length ? res.operators : OPERATORS,
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const metricByName = useMemo(
+    () => Object.fromEntries((metricCatalog.metrics || []).map((m) => [m.metric_name, m])),
+    [metricCatalog.metrics],
+  );
+  const operatorOptions = metricCatalog.operators?.length ? metricCatalog.operators : OPERATORS;
+  const selectedMetricSpec = editing ? metricByName[editing.form.metric_name] : null;
 
   const reloadRules = useCallback(async (backendId) => {
     if (!backendId) {
@@ -1009,17 +1029,41 @@ function Rules({ canEdit }) {
             )}
             <div className="admin-modal-grid-2">
               <label className="admin-field"><span className="admin-input-label">Metric</span>
-                <select className="input-control" value={editing.form.metric_name} onChange={(e) => setF({ metric_name: e.target.value })}>
-                  {METRICS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                <select
+                  className="input-control"
+                  value={editing.form.metric_name}
+                  onChange={(e) => {
+                    const metric_name = e.target.value;
+                    const spec = metricByName[metric_name];
+                    setF({
+                      metric_name,
+                      ...(spec?.default_operator ? { operator: spec.default_operator } : {}),
+                    });
+                  }}
+                >
+                  {(metricCatalog.metrics || FALLBACK_RULE_METRICS).map((m) => (
+                    <option key={m.metric_name} value={m.metric_name}>
+                      {m.label}{m.unit ? ` (${m.unit})` : ''}
+                    </option>
+                  ))}
                 </select></label>
               <label className="admin-field"><span className="admin-input-label">Operator</span>
                 <select className="input-control" value={editing.form.operator} onChange={(e) => setF({ operator: e.target.value })}>
-                  {OPERATORS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  {operatorOptions.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select></label>
             </div>
             <div className="admin-modal-grid-2">
-              <label className="admin-field"><span className="admin-input-label">Threshold</span>
+              <label className="admin-field">
+                <span className="admin-input-label">
+                  Threshold{selectedMetricSpec?.unit ? ` (${selectedMetricSpec.unit})` : ''}
+                </span>
                 <input type="number" step="any" className="input-control" value={editing.form.threshold_value} onChange={(e) => setF({ threshold_value: e.target.value })} aria-invalid={!!errs.threshold_value} />
+                {selectedMetricSpec?.direction === 'low' && (
+                  <span className="admin-sub">Fires when measured value is below this bound.</span>
+                )}
+                {selectedMetricSpec?.direction === 'high' && (
+                  <span className="admin-sub">Fires when measured value is above this bound.</span>
+                )}
                 {errs.threshold_value && <span className="admin-field-error">{errs.threshold_value}</span>}
               </label>
               <label className="admin-field"><span className="admin-input-label">Severity</span>

@@ -35,6 +35,17 @@ def clamp_positive_time_us(value: Optional[float], *, floor_us: float = 0.01) ->
     return max(floor_us, x)
 
 
+def clamp_gate_duration_ns(value: Optional[float]) -> Optional[float]:
+    """Gate length in nanoseconds (IBM gate_length, mock gate_length, Rigetti ISA)."""
+    x = _finite(value)
+    if x is None:
+        return None
+    # ponytail: legacy rows stored duration as µs (< 1.0); upgrade path is re-ingest
+    if 0 < x < 1.0:
+        x *= 1000.0
+    return max(0.001, x)
+
+
 def had_invalid_range(raw: object, clamped: Optional[float]) -> bool:
     r = _finite(raw)
     if r is None or clamped is None:

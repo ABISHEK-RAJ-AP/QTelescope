@@ -184,6 +184,7 @@ def parse_isa_properties(isa: Dict[str, Any], backend_id: str) -> Dict[str, Any]
             entry = {"gate_name": gate_name, "qubits": node_ids}
             if gate_fidelity is not None:
                 entry["gate_fidelity"] = round(gate_fidelity, 4)
+                entry["error_rate"] = round(max(0.0, 1.0 - gate_fidelity), 6)
             gates.append(entry)
 
     return {

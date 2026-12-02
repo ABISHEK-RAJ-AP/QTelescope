@@ -1,6 +1,13 @@
 """Alert engine respects modality-specific coherence floors."""
+from types import SimpleNamespace
+
 from app.alerts.alert_engine import AlertEngine
+from app.alerts.rule_defaults import default_rules_for_modality
 from app.alerts.rule_eval import coherence_thresholds, effective_thresholds
+
+
+def _rules(modality: str):
+    return [SimpleNamespace(**spec) for spec in default_rules_for_modality(modality)]
 
 
 def test_trapped_ion_does_not_alert_at_100ms_t1():
@@ -15,6 +22,7 @@ def test_trapped_ion_does_not_alert_at_100ms_t1():
         calibration_age_hours=1.0,
         qubits_telemetry=[{"qubit_index": 0, "t1": 600_000.0, "t2": 250_000.0}],
         existing_active_alerts=[],
+        rules=_rules("trapped_ion"),
         coherence=coh,
         queue_threshold=float(eff["queue_jobs"]),
         calibration_age_threshold=float(eff["calibration_age_hours"]),
@@ -34,6 +42,7 @@ def test_superconducting_alerts_below_fleet_t1():
         calibration_age_hours=1.0,
         qubits_telemetry=[{"qubit_index": 1, "t1": 35.0}],
         existing_active_alerts=[],
+        rules=_rules("superconducting"),
         coherence=coh,
         queue_threshold=50.0,
         calibration_age_threshold=24.0,

@@ -341,6 +341,12 @@ def get_mock_jobs(backend_id: str, limit: int = 15) -> List[Dict[str, Any]]:
             "runtime": random.uniform(2.5, 40.0) if st == "COMPLETED" else None,
             "failure_reason": failure_samples[i % len(failure_samples)] if failed else None,
             "calibration_identifier": f"cal_{backend_id}_{now.strftime('%Y%m%d')}",
-            "tags": ["runtime_eval", "benchmark"] if i % 2 == 0 else ["qaoa", "production"]
+            "tags": {
+                "labels": ["runtime_eval", "benchmark"] if i % 2 == 0 else ["qaoa", "production"],
+                "shots": 1024 + (i * 256) % 4096,
+                "circuit_depth": 8 + i,
+                "n_two_qubit_gates": 3 + (i % 10),
+                "initial_layout": list(range(min(8, 4 + (i % 4)))),
+            }
         })
     return jobs

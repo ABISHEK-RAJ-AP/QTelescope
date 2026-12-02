@@ -82,7 +82,12 @@ function StateBar({ counts, total }) {
   );
 }
 
-function QubitDrawerBody({ backend, qubit, explain, history }) {
+const PHYSICS_FLAG_HELP = {
+  T2_EXCEEDS_2T1: 'T2 > 2×T1 — unusual for Markovian decoherence; check units, stale feed, or mis-assigned T2 echo.',
+  T1_NON_POSITIVE: 'T1 is non-positive — invalid sample.',
+};
+
+function QubitDrawerBody({ backend, qubit, explain, history, qubitRecord }) {
   const { resolved } = useTheme();
   const t = getChartTheme(resolved === 'dark');
   const hist = useMemo(() => (history || []).toReversed(), [history]);
@@ -99,13 +104,30 @@ function QubitDrawerBody({ backend, qubit, explain, history }) {
   }), [hist, resolved, t]);
 
   const quarantined = qubit.status === 'QUARANTINED';
+  const mm = qubitRecord?.modality_metrics || {};
+  const p01 = mm.prob_meas0_prep1;
+  const p10 = mm.prob_meas1_prep0;
+  const physicsFlags = qubit.physics_flags || [];
   return (
     <div className="hv-drawer">
       <div className="hv-drawer-state">
         <span className={`badge badge-${qubit.state === 'GREEN' ? 'healthy' : qubit.state === 'YELLOW' ? 'warning' : qubit.state === 'RED' ? 'critical' : 'info'}`}>{qubit.state}</span>
         <span>{STATE_MEANING[qubit.state]}</span>
         {quarantined && <span className="badge badge-warning">Advisory quarantine</span>}
+        {physicsFlags.map((f) => (
+          <span key={f} className="badge badge-warning" title={PHYSICS_FLAG_HELP[f] || f}>Data: {f.replace(/_/g, ' ')}</span>
+        ))}
       </div>
+      {(p01 != null || p10 != null) && (
+        <>
+          <h4>Readout direction (stored)</h4>
+          <dl className="hv-readout-split">
+            {p01 != null && <><dt>P(0|1)</dt><dd className="font-mono">{(Number(p01) * 100).toFixed(3)}%</dd></>}
+            {p10 != null && <><dt>P(1|0)</dt><dd className="font-mono">{(Number(p10) * 100).toFixed(3)}%</dd></>}
+          </dl>
+          <p className="page-hint">Aggregate readout error above still drives routing; split is from vendor properties when ingested.</p>
+        </>
+      )}
       <p className="page-hint" style={{ margin: 0 }}>
         {(explain?.summary) || (qubit.reasons || []).join(' · ') || 'No scoring rules triggered.'}
       </p>
@@ -153,7 +175,7 @@ export const ResourceHealth = () => {
     const q = params.get('qubit');
     return q != null && q !== '' && Number.isFinite(Number(q)) ? Number(q) : null;
   });
-  const [detail, setDetail] = useState({ explain: null, history: null });
+  const [detail, setDetail] = useState({ explain: null, history: null, qubitRecord: null });
   const { setActions, clearActions } = usePageActions();
 
   useEffect(() => {
@@ -233,13 +255,14 @@ export const ResourceHealth = () => {
   }, [backends]);
 
   useEffect(() => {
-    if (selected == null || !active) { setDetail({ explain: null, history: null }); return; }
+    if (selected == null || !active) { setDetail({ explain: null, history: null, qubitRecord: null }); return; }
     let live = true;
-    setDetail({ explain: null, history: null });
+    setDetail({ explain: null, history: null, qubitRecord: null });
     Promise.all([
       api.getHealthExplainQubit(active.backend_id, selected).catch(() => null),
       api.getQubitHistory(active.backend_id, selected).catch(() => null),
-    ]).then(([explain, history]) => { if (live) setDetail({ explain, history }); });
+      api.getQubitDetail(active.backend_id, selected).catch(() => null),
+    ]).then(([explain, history, qubitRecord]) => { if (live) setDetail({ explain, history, qubitRecord }); });
     return () => { live = false; };
   }, [active, selected]);
 
@@ -324,6 +347,7 @@ export const ResourceHealth = () => {
 
   const selectedQubit = qubits.find((q) => q.qubit_index === selected);
   const shown = qubits.filter(visible).length;
+  const physicsFlagCount = qubits.filter((q) => (q.physics_flags || []).length > 0).length;
   const hugeEta = qubits.some((q) => q.eta_cal > 100);
 
   return (
@@ -331,7 +355,7 @@ export const ResourceHealth = () => {
       <section className="hv-summary">
         <div className="card page-panel">
           <div className="hv-kpis">
-            <div className="hv-kpi"><div className="hv-kpi__label">Qubits scored</div><div className="hv-kpi__value">{fleet.total}</div><div className="hv-kpi__sub">{backends.length} backends</div></div>
+            <div className="hv-kpi"><div className="hv-kpi__label">Qubits scored</div><div className="hv-kpi__value">{fleet.total}</div><div className="hv-kpi__sub">{backends.length} backends{physicsFlagCount ? ` · ${physicsFlagCount} data flags on this backend` : ''}</div></div>
             {['GREEN', 'YELLOW', 'RED'].map((s) => (
               <div key={s} className={`hv-kpi hv-kpi--${s}`}>
                 <div className="hv-kpi__label">{s}</div>
@@ -454,19 +478,20 @@ export const ResourceHealth = () => {
                 {qubits.map((q) => {
                   const s = scale ? scale(q[mode.key]) : null;
                   const dim = !visible(q);
+                  const hasPhysics = (q.physics_flags || []).length > 0;
                   const style = scale && s != null ? { background: rampColor(s) } : undefined;
                   return (
                     <button
                       key={q.qubit_index}
                       type="button"
                       role="listitem"
-                      className={`hv-cell${dim ? ' hv-cell--dim' : ''}`}
+                      className={`hv-cell${dim ? ' hv-cell--dim' : ''}${hasPhysics ? ' hv-cell--physics' : ''}`}
                       data-state={scale && s != null ? undefined : q.state}
                       data-mode={scale ? 'metric' : undefined}
                       data-flag={scale ? q.state : undefined}
                       aria-current={selected === q.qubit_index}
                       aria-label={`Qubit ${q.qubit_index}, ${q.state}${mode.key ? `, ${mode.label} ${fmt(q[mode.key])}` : ''}`}
-                      title={`Q${q.qubit_index} · ${q.state}${mode.key ? ` · ${mode.label} ${fmt(q[mode.key])}` : ''}`}
+                      title={`Q${q.qubit_index} · ${q.state}${hasPhysics ? ` · ${(q.physics_flags || []).join(', ')}` : ''}${mode.key ? ` · ${mode.label} ${fmt(q[mode.key])}` : ''}`}
                       style={style}
                       onClick={() => selectQubit(q.qubit_index)}
                     >
@@ -526,7 +551,7 @@ export const ResourceHealth = () => {
         )}
       >
         {selectedQubit && (
-          <QubitDrawerBody backend={active} qubit={selectedQubit} explain={detail.explain} history={detail.history} />
+          <QubitDrawerBody backend={active} qubit={selectedQubit} explain={detail.explain} history={detail.history} qubitRecord={detail.qubitRecord} />
         )}
       </InsightModal>
 

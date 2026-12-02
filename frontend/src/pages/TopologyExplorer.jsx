@@ -581,6 +581,12 @@ export const TopologyExplorer = () => {
     [graph],
   );
 
+  const linkCoverage = useMemo(() => {
+    const links = graph?.links || [];
+    const withErr = links.filter((l) => l.gate_error != null).length;
+    return { total: links.length, withErr };
+  }, [graph]);
+
   const tableSummary = useMemo(() => ({
     t1: distributionStats(qubits.map((q) => q.t1)),
     t2: distributionStats(qubits.map((q) => q.t2)),
@@ -940,10 +946,20 @@ export const TopologyExplorer = () => {
           <InfoTooltip label="Coupling map">
             <p style={{ margin: 0 }}>
               {String(graph.qpu_modality || 'N/A').replace(/_/g, ' ')} · {String(graph.topology_type || 'N/A').replace(/_/g, ' ')} · {graph.node_count} qubits · {graph.edge_count} couplings
+              {graph.topology_type === 'all_to_all' ? ' · fully connected' : ''}
+              {linkCoverage.total > 0
+                ? ` · ${linkCoverage.withErr}/${linkCoverage.total} couplings with two-qubit gate error samples`
+                : ''}
             </p>
           </InfoTooltip>
         )}
       </div>
+
+      {graph?.topology_type === 'all_to_all' && qubits.length > 0 && (
+        <p className="page-hint topo-all-to-all" role="note">
+          Fully connected backend — vendor API may report zero coupling edges while all qubit pairs are routable. Use the table or bar view for per-qubit metrics; coupling colours apply only when edges are ingested.
+        </p>
+      )}
 
       {(viewMode === 'graph' || viewMode === 'bars') && loadState === 'ready' && qubits.length > 0 && (
         <div className="card topo-scale-row">
@@ -1039,7 +1055,12 @@ export const TopologyExplorer = () => {
               ) : (
                 <span>Green = fresh (&lt;12 h) · Amber = aging (12–24 h) · Red = stale (&gt;24 h) · Grey = no timestamp</span>
               )}
-              <span>Coupling colour = 2Q gate error scale · width also scales with error</span>
+              <span>
+                Coupling colour = 2Q gate error scale · width also scales with error
+                {linkCoverage.total > 0
+                  ? ` · ${linkCoverage.withErr}/${linkCoverage.total} couplings coloured by ingested 2Q error`
+                  : ''}
+              </span>
               <span>Scroll to zoom · drag to pan · synthetic layout (no chip coordinates in API)</span>
             </div>
           )}

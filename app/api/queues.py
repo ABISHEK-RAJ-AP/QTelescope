@@ -207,3 +207,18 @@ def get_queue_analytics_summary(db: Session = Depends(get_db)):
     return {
         "backends": rows_out,
     }
+
+
+@router.get("/analytics/submit-heatmap")
+def get_queue_submit_heatmap(
+    backend_id: Optional[str] = None,
+    days: int = Query(14, ge=1, le=90),
+    db: Session = Depends(get_db),
+):
+    from app.analytics.queue_heatmap import build_submit_heatmap
+
+    if backend_id:
+        backend = db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
+        if not backend:
+            raise HTTPException(status_code=404, detail="Backend not found")
+    return build_submit_heatmap(db, backend_id=backend_id, days=days)

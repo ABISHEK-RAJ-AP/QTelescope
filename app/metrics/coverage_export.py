@@ -30,6 +30,7 @@ def fleet_coverage_rows(db: Session) -> List[Dict[str, Any]]:
                     "scope": m.get("scope"),
                     "group": m.get("group") or "",
                     "state": m.get("state"),
+                    "pipeline_stage": m.get("pipeline_stage"),
                 }
             )
     return rows

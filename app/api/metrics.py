@@ -10,6 +10,7 @@ from app.metrics.coverage import backend_metric_coverage
 from app.metrics.coverage_export import coverage_export_csv, coverage_export_payload
 from app.metrics.registry import list_metrics, list_registry_groups
 from app.models.entities import BackendModel
+from app.providers.payload_field_manifest import field_audit_rows
 
 router = APIRouter(prefix="/metrics", tags=["Metrics Registry"])
 
@@ -55,3 +56,20 @@ def export_fleet_coverage(
 @router.get("/coverage/{backend_id}")
 def get_backend_coverage(backend_id: str, db: Session = Depends(get_db)):
     return backend_metric_coverage(db, backend_id)
+
+
+@router.get("/field-audit")
+def get_provider_field_audit():
+    """Manifest + backlog paths (run scripts/audit_provider_field_mapping.py for live flatten)."""
+    rows = field_audit_rows()
+    unmapped = [r for r in rows if not r.get("mapped_to")]
+    return {
+        "pipeline_ladder": [
+            "not_exposed_by_vendor",
+            "exposed_not_ingested",
+            "ingested_not_displayed",
+            "displayed",
+        ],
+        "rows": rows,
+        "unmapped_count": len(unmapped),
+    }

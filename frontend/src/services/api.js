@@ -328,6 +328,7 @@ export const api = {
   triggerAutoDiscovery: () => fetchApi('/admin/auto-discover', { method: 'POST' }),
   runCollection: () => fetchApi('/admin/run-collection', { method: 'POST' }),
   purgeCollectorDlq: () => fetchApi('/admin/collector-dlq', { method: 'DELETE' }),
+  getAlertRuleMetrics: () => fetchApi('/admin/alert-rule-metrics'),
   getAlertRules: (backendId) => fetchApi(`/admin/alert-rules?backend_id=${encodeURIComponent(backendId)}`),
   createAlertRule: (data) => fetchApi('/admin/alert-rules', { method: 'POST', body: JSON.stringify(data) }),
   updateAlertRule: (ruleId, data) => fetchApi(`/admin/alert-rules/${ruleId}`, { method: 'PUT', body: JSON.stringify(data) }),
@@ -385,6 +386,8 @@ export const api = {
   getCalibrationHistory: (id) => fetchApi(`/calibration/${id}/history`),
   getCalibrationTimeline: (id, limit = 40) =>
     fetchApi(`/calibration/${id}/timeline?limit=${encodeURIComponent(limit)}`),
+  getCalibrationDiff: (id, topN = 12) =>
+    fetchApi(`/calibration/${id}/diff?top_n=${encodeURIComponent(topN)}`),
 
   // Drift
   getDriftSummaries: (metric = 't1') => fetchApi(`/drift?metric=${metric}`),
@@ -405,6 +408,10 @@ export const api = {
     return fetchApi(`/jobs?${params.toString()}`);
   },
   getJobDetail: (id) => fetchApi(`/jobs/${id}`),
+  getJobTimingAnalytics: (backendId) => {
+    const q = backendId ? `?backend_id=${encodeURIComponent(backendId)}` : '';
+    return fetchApi(`/jobs/analytics/timing${q}`);
+  },
   getJobFailureAnalytics: (backendId) => {
     const q = backendId ? `?backend_id=${encodeURIComponent(backendId)}` : '';
     return fetchApi(`/jobs/analytics/failures${q}`);
@@ -547,10 +554,17 @@ export const api = {
   },
 
   getQueueAnalytics: () => fetchApi('/queues/analytics/summary'),
+  getQueueSubmitHeatmap: (backendId, days = 14) => {
+    const params = new URLSearchParams({ days: String(days) });
+    if (backendId) params.set('backend_id', backendId);
+    return fetchApi(`/queues/analytics/submit-heatmap?${params.toString()}`);
+  },
 
   getMetricRegistry: () => fetchApi('/metrics/registry'),
   getMetricCapabilities: () => fetchApi('/metrics/capabilities'),
   getMetricCoverage: () => fetchApi('/metrics/coverage'),
+  getMetricFieldAudit: () => fetchApi('/metrics/field-audit'),
+  postPlacementAdvisor: (body) => fetchApi('/advisor/placement', { method: 'POST', body: JSON.stringify(body) }),
   getBackendMetricCoverage: (id) => fetchApi(`/metrics/coverage/${id}`),
   async downloadMetricCoverageCsv() {
     const res = await fetch(`${BASE_URL}/metrics/coverage/export?format=csv`, {

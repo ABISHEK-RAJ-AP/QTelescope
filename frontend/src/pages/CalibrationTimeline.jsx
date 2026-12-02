@@ -15,6 +15,7 @@ import { baseTooltip, getChartTheme, getChartSemanticColors } from '../component
 import { buildBackendDetailsPath, buildDriftInvestigationLocation } from '../lib/investigationLinks.js';
 import { modalityOf } from './telemetryPageUtils.js';
 import { DataPanelToolbar } from '../components/observability/DataViewToolbar.jsx';
+import { COPY } from '../copy/operator.js';
 import './CalibrationTimeline.css';
 import './TelemetryPages.css';
 
@@ -37,6 +38,7 @@ export const CalibrationTimeline = () => {
   const [lastRefresh, setLastRefresh] = useState(null);
   const [layout, setLayout] = useState('table');
   const [eventPage, setEventPage] = useState(0);
+  const [calDiff, setCalDiff] = useState(null);
   const EVENT_PAGE_SIZE = 25;
   const { setActions, clearActions } = usePageActions();
 
@@ -53,9 +55,13 @@ export const CalibrationTimeline = () => {
   const loadTimeline = useCallback(() => {
     if (!backendId) return;
     setLoading(true);
-    api.getCalibrationTimeline(backendId, telemetryLimitForHours(windowHours))
-      .then((p) => {
+    Promise.all([
+      api.getCalibrationTimeline(backendId, telemetryLimitForHours(windowHours)),
+      api.getCalibrationDiff(backendId).catch(() => null),
+    ])
+      .then(([p, diff]) => {
         setPayload(p);
+        setCalDiff(diff);
         setLastRefresh(new Date());
       })
       .catch(() => setPayload(null))
@@ -165,6 +171,61 @@ export const CalibrationTimeline = () => {
         <p className="link-row" style={{ margin: 0 }}>
           <button type="button" className="fs-link" style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0 }} onClick={() => navigate(buildBackendDetailsPath(backendId, 'calibration'))}>Calibration workspace</button>
         </p>
+      )}
+
+      {calDiff && (
+        <ChartPanel
+          title={COPY.calibration.diffTitle}
+          question={COPY.calibration.diffQuestion}
+          sourceKind="derived"
+          provenanceDetail={COPY.calibration.diffProvenance}
+          state={
+            calDiff.degraded
+              ? 'empty'
+              : (calDiff.improved?.length || calDiff.degraded_qubits?.length)
+                ? 'ready'
+                : 'empty'
+          }
+          emptyTitle={calDiff.degraded ? 'Not enough calibration history' : 'No large T1 shifts'}
+          emptyMessage={calDiff.degraded ? COPY.calibration.diffNeedsHistory : COPY.calibration.diffNoMovers}
+          minHeight={calDiff.degraded || !(calDiff.improved?.length || calDiff.degraded_qubits?.length) ? 120 : 200}
+        >
+          {!calDiff.degraded && (calDiff.improved?.length > 0 || calDiff.degraded_qubits?.length > 0) && (
+            <>
+              <p className="page-hint" style={{ margin: '0 0 12px' }}>
+                {COPY.calibration.diffCompared(calDiff.qubits_compared ?? 0)}
+                {calDiff.newer_calibration?.timestamp && calDiff.older_calibration?.timestamp ? (
+                  <>
+                    {' · '}
+                    {formatISTTime(calDiff.older_calibration.timestamp)}
+                    {' → '}
+                    {formatISTTime(calDiff.newer_calibration.timestamp)}
+                  </>
+                ) : null}
+              </p>
+              <div className="dvt-grid">
+                <article className="dvt-card">
+                  <h4 className="dvt-card__title">{COPY.calibration.diffImproved}</h4>
+                  <ul className="dvt-card__body font-mono" style={{ margin: 0, paddingLeft: 18 }}>
+                    {(calDiff.improved || []).slice(0, 8).map((r) => (
+                      <li key={`up-${r.qubit_index}`}>Q{r.qubit_index}: +{r.t1_delta_us} µs</li>
+                    ))}
+                    {(calDiff.improved || []).length === 0 && <li>—</li>}
+                  </ul>
+                </article>
+                <article className="dvt-card">
+                  <h4 className="dvt-card__title">{COPY.calibration.diffDegraded}</h4>
+                  <ul className="dvt-card__body font-mono" style={{ margin: 0, paddingLeft: 18 }}>
+                    {(calDiff.degraded_qubits || []).slice(0, 8).map((r) => (
+                      <li key={`dn-${r.qubit_index}`}>Q{r.qubit_index}: {r.t1_delta_us} µs</li>
+                    ))}
+                    {(calDiff.degraded_qubits || []).length === 0 && <li>—</li>}
+                  </ul>
+                </article>
+              </div>
+            </>
+          )}
+        </ChartPanel>
       )}
 
       {(payload?.calibration_events || []).length > 0 && (() => {

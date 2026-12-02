@@ -34,6 +34,14 @@ function StateMark({ id }) {
 }
 const ORDER = ['available', 'stale', 'missing', 'unsupported'];
 
+const PIPELINE = {
+  displayed: { label: 'Displayed', help: 'Stored sample and shown in operator console surfaces.' },
+  ingested_not_displayed: { label: 'In DB only', help: 'Ingested but not a primary UI metric yet.' },
+  exposed_not_ingested: { label: 'Not ingested', help: 'Vendor or adapter path exists; nothing stored for this backend.' },
+  not_exposed_by_vendor: { label: 'Not exposed', help: 'Provider capability matrix excludes this metric.' },
+};
+const PIPELINE_ORDER = ['displayed', 'ingested_not_displayed', 'exposed_not_ingested', 'not_exposed_by_vendor'];
+
 const METRIC_ABBR = {
   t1_us: 'T1',
   t2_us: 'T2',
@@ -66,6 +74,7 @@ export const MetricsCoverage = () => {
   const [open, setOpen] = useState(null); // { b, m }
   const [lastRefresh, setLastRefresh] = useState(null);
   const [backendQuery, setBackendQuery] = useState('');
+  const [fieldAudit, setFieldAudit] = useState(null);
   const { setActions, clearActions } = usePageActions();
 
   const load = useCallback(() => {
@@ -75,12 +84,14 @@ export const MetricsCoverage = () => {
       api.getMetricCapabilities().catch(() => ({ providers: [] })),
       api.getMetricCoverage(),
       api.getCalibrations().catch(() => []),
-    ]).then(([reg, cap, cov, calList]) => {
+      api.getMetricFieldAudit().catch(() => null),
+    ]).then(([reg, cap, cov, calList, audit]) => {
       setRegistry(reg.metrics || []);
       setMetricGroups(reg.groups || []);
       setCaps(cap.providers || []);
       setCoverage(cov.backends || []);
       setFresh(Object.fromEntries((calList || []).map((c) => [c.backend_id, c.freshness_status])));
+      setFieldAudit(audit);
       setLastRefresh(new Date());
     }).catch((e) => setError(String(e.message || e)));
   }, []);
@@ -154,6 +165,15 @@ export const MetricsCoverage = () => {
     return items;
   }, [coverage, metricCols, stateOf]);
 
+  const pipelineSummary = useMemo(() => {
+    const c = Object.fromEntries(PIPELINE_ORDER.map((k) => [k, 0]));
+    (coverage || []).forEach((b) => (b.metrics || []).forEach((m) => {
+      const stage = m.pipeline_stage;
+      if (stage && c[stage] != null) c[stage] += 1;
+    }));
+    return c;
+  }, [coverage]);
+
   const filteredCoverage = useMemo(() => {
     const q = backendQuery.trim().toLowerCase();
     if (!q) return coverage;
@@ -185,6 +205,16 @@ export const MetricsCoverage = () => {
         ))}
       </section>
 
+      <section className="mc-kpis mc-kpis--pipeline" aria-label="Coverage pipeline v2">
+        {PIPELINE_ORDER.map((id) => (
+          <div className="mc-kpi" key={id}>
+            <div className="mc-kpi__label">{PIPELINE[id].label}</div>
+            <div className="mc-kpi__value">{pipelineSummary[id]}</div>
+            <div className="mc-kpi__sub" title={PIPELINE[id].help}>{PIPELINE[id].help}</div>
+          </div>
+        ))}
+      </section>
+
       <section className="card page-panel">
         <div className="mc-matrix-head">
           <h3 className="page-section-title mc-matrix-title" style={{ margin: 0 }}>
@@ -203,6 +233,11 @@ export const MetricsCoverage = () => {
           <button type="button" className="btn btn-secondary btn--sm" onClick={() => api.downloadMetricCoverageCsv().catch((e) => setError(String(e.message || e)))}>
             Export CSV
           </button>
+          {fieldAudit?.unmapped_count != null && (
+            <span className="page-hint" style={{ margin: 0 }} title="From GET /metrics/field-audit manifest">
+              Field backlog: {fieldAudit.unmapped_count} unmapped vendor paths
+            </span>
+          )}
           {lastRefresh ? <span className="page-hint" style={{ margin: 0 }}>Evaluated {lastRefresh.toLocaleString()}</span> : null}
         </div>
         {metricGroups.length > 0 ? (
@@ -299,6 +334,16 @@ export const MetricsCoverage = () => {
                 <DetailModalRow label="Calibration">{fresh[open.b.backend_id] || 'unknown'}</DetailModalRow>
                 <DetailModalRow label="Adapter mode">{cap ? `${cap.adapter === 'live' ? 'Live connection' : 'Stub'} · ${cap.provider_id}` : 'No capability record.'}</DetailModalRow>
                 <DetailModalRow label="Metric support">{cap ? (cap.supported_metrics.includes(open.m.metric_id) ? 'Declared by capability matrix' : 'Not declared for this provider') : '—'}</DetailModalRow>
+                {openRaw?.pipeline_stage && (
+                  <DetailModalRow label="Data pipeline (v2)">
+                    {PIPELINE[openRaw.pipeline_stage]?.label || openRaw.pipeline_stage}
+                    {' '}
+                    (<code>{openRaw.pipeline_stage}</code>)
+                    {openRaw.vendor_paths?.length ? (
+                      <div className="page-hint" style={{ marginTop: 4 }}>Vendor: {openRaw.vendor_paths.join('; ')}</div>
+                    ) : null}
+                  </DetailModalRow>
+                )}
                 {lineage?.[open.b.provider_id] === 'live' ? (
                   <DetailModalRow label="Data origin">Live ingest path</DetailModalRow>
                 ) : null}
@@ -309,8 +354,18 @@ export const MetricsCoverage = () => {
             <DetailModalSection title="Workspace">
               <button type="button" className="btn btn-primary" onClick={() => nav(buildBackendDetailsPath(open.b.backend_id, 'telemetry'))}>Open backend workspace</button>
             </DetailModalSection>
+            {fieldAudit?.rows?.length > 0 && (
+              <DetailModalSection title="Vendor field backlog (sample)">
+                <ul className="page-hint" style={{ margin: 0, paddingLeft: '1.1rem', maxHeight: 120, overflow: 'auto' }}>
+                  {fieldAudit.rows.filter((r) => !r.mapped_to).slice(0, 6).map((r) => (
+                    <li key={`${r.provider_id}-${r.raw_path}`}>{r.provider_id}: <code>{r.raw_path}</code></li>
+                  ))}
+                </ul>
+              </DetailModalSection>
+            )}
             <DetailModalRelated>
               <PageRelatedLink onClick={() => nav(`/app/telemetry/explorer?backend=${encodeURIComponent(open.b.backend_id)}&metric=${encodeURIComponent(open.m.metric_id)}`)}>Metrics explorer</PageRelatedLink>
+              <PageRelatedLink onClick={() => nav('/app/resources/placement')}>Placement advisor</PageRelatedLink>
               <PageRelatedLink onClick={() => nav(buildTimelineInvestigationLocation({ backendId: open.b.backend_id }))}>Ops timeline</PageRelatedLink>
               <PageRelatedLink onClick={() => nav(buildDriftInvestigationLocation({ backendId: open.b.backend_id }))}>Drift analysis</PageRelatedLink>
             </DetailModalRelated>

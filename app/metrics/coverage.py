@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.metrics.capabilities import metrics_for_provider
 from app.metrics.registry import METRIC_REGISTRY
+from app.providers.payload_field_manifest import pipeline_stage, vendor_paths_for_metric
 from app.models.entities import (
     BackendModel,
     BackendTelemetryModel,
@@ -55,6 +56,7 @@ def backend_metric_coverage(db: Session, backend_id: str) -> Dict[str, Any]:
         .first()
     )
 
+    mm = (q.modality_metrics or {}) if q is not None and isinstance(q.modality_metrics, dict) else {}
     observed: Dict[str, bool] = {
         "t1_us": q is not None and q.t1 is not None,
         "t2_us": q is not None and q.t2 is not None,
@@ -70,9 +72,10 @@ def backend_metric_coverage(db: Session, backend_id: str) -> Dict[str, Any]:
         or (
             (backend.topology_type or "") == "all_to_all"
             and (backend.backend_type or "").lower() == "simulator"
-        ),
+        )
+        or (backend.topology_type or "") == "all_to_all",
         "job_status": jobs > 0,
-        "t2_echo_us": False,
+        "t2_echo_us": bool(mm.get("t2_echo")) or (q is not None and getattr(q, "t2_echo", None) is not None),
     }
 
     metrics: List[dict] = []
@@ -83,6 +86,7 @@ def backend_metric_coverage(db: Session, backend_id: str) -> Dict[str, Any]:
             state = "present"
         else:
             state = "missing"
+        obs = observed.get(metric_id, False)
         metrics.append(
             {
                 "metric_id": metric_id,
@@ -91,6 +95,12 @@ def backend_metric_coverage(db: Session, backend_id: str) -> Dict[str, Any]:
                 "scope": meta["scope"],
                 "group": meta.get("group"),
                 "state": state,
+                "pipeline_stage": pipeline_stage(
+                    provider_id=backend.provider_id,
+                    metric_id=metric_id,
+                    observed=obs,
+                ),
+                "vendor_paths": vendor_paths_for_metric(backend.provider_id, metric_id),
             }
         )
 
@@ -104,4 +114,5 @@ def backend_metric_coverage(db: Session, backend_id: str) -> Dict[str, Any]:
         "present_count": present_n,
         "metrics": metrics,
         "note": "missing ≠ zero — unsupported metrics are not collected by adapter.",
+        "coverage_version": "v2",
     }

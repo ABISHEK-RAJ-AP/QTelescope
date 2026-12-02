@@ -83,7 +83,7 @@ class TelemetryNormalizer:
     def normalize_gate_metric(gate_raw: Dict[str, Any], backend_id: str) -> Dict[str, Any]:
         coll_time = utcnow()
         from app.core.metric_bounds import (
-            clamp_positive_time_us,
+            clamp_gate_duration_ns,
             clamp_probability,
             had_invalid_range,
         )
@@ -91,11 +91,13 @@ class TelemetryNormalizer:
         ge_raw = gate_raw.get("gate_error")
         if ge_raw is None:
             ge_raw = gate_raw.get("error_rate")
+        if ge_raw is None and gate_raw.get("gate_fidelity") is not None:
+            ge_raw = max(0.0, 1.0 - float(gate_raw["gate_fidelity"]))
         dur_raw = gate_raw.get("gate_duration")
         if dur_raw is None:
             dur_raw = gate_raw.get("gate_length")
         ge = clamp_probability(ge_raw) if ge_raw is not None else None
-        dur = clamp_positive_time_us(dur_raw, floor_us=0.001) if dur_raw is not None else None
+        dur = clamp_gate_duration_ns(dur_raw) if dur_raw is not None else None
         quality = "VALID"
         if ge_raw is not None and had_invalid_range(ge_raw, ge):
             quality = "CLAMPED_RANGE"

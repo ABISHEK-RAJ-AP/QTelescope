@@ -1,4 +1,5 @@
 .mc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.mc-kpis--pipeline .mc-kpi__sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mc-kpi { padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card); }
 .mc-kpi__label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
 .mc-kpi__value { font-size: 26px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }

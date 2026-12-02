@@ -1,5 +1,7 @@
 # Q-TeleScope backend data coverage (honesty matrix)
 
+> **Extended roadmap (coverage v2, advisor, audit script):** [`Q-TeleScope-Data-and-Routing-Guide.md`](Q-TeleScope-Data-and-Routing-Guide.md)
+
 What each **live** adapter can collect vs what the UI may still show (advisory math, demo paths, or partial public APIs). Demo mode (`ENABLE_MOCK_DATA`, `data/collector_health.json`) is intentional synthetic data for lab/VM runs — labels should say **Demo catalog** or **Live ingest**, not ambiguous **Unknown**.
 
 **VM hybrid demo** (`HYBRID_DEMO_ENABLED=true`, `DEMO_LIVE_PROVIDERS=rigetti_quantum`, `COLLECTION_SCHEDULER_ENABLED=true`): IBM / IonQ / C-DAC use **simulated** catalog only; **Rigetti** polls the public QCS ISA every `RIGETTI_ISA_CACHE_SECONDS` (default 45s on VM scripts). “Realtime” here means **scheduled ingest**, not sub-second vendor queue streaming.
