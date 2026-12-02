@@ -1,8 +1,17 @@
 import React from 'react';
+import { DataSourceBadge } from '../components/observability/DataSourceBadge.jsx';
 import { STATE_TIER } from './backendUtils.js';
 import './fleetShared.css';
 
 const FLEET_BAR_STATES = ['GREEN', 'YELLOW', 'RED', 'UNKNOWN'];
+const FLEET_DEMO_LINEAGE = new Set(['simulated', 'mock_catalog']);
+
+/** Operator fleet surfaces — show synthetic catalog lineage (compare/marketing stay hidden). */
+export function FleetDataSourceBadge({ lineage, className = '' }) {
+  const key = String(lineage || '').toLowerCase();
+  if (!FLEET_DEMO_LINEAGE.has(key)) return null;
+  return <DataSourceBadge kind={key} showDemo className={className} />;
+}
 
 export function LineageChip({ lineage }) {
   const l = lineage || 'unknown';

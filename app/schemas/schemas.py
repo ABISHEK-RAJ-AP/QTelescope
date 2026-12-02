@@ -93,6 +93,8 @@ class CalibrationSnapshotResponse(BaseModel):
     calibration_age: float
     freshness_status: str
     metrics_summary: Optional[Dict[str, Any]] = None
+    latest_qubit_telemetry_at: Optional[datetime.datetime] = None
+    qubit_telemetry_age_hours: Optional[float] = None
 
 # Drift Schemas
 class ParameterDriftPoint(BaseModel):
@@ -197,6 +199,14 @@ class AlertResponse(BaseModel):
     resolved_at: Optional[datetime.datetime]
 
 
+class AlertListScope(BaseModel):
+    """Explains client list slice (max fetch) vs fleet-wide DB totals."""
+
+    limit_default: int
+    total_active: int
+    total_in_db: int
+
+
 class AlertSummaryResponse(BaseModel):
     active: int
     critical: int
@@ -205,6 +215,7 @@ class AlertSummaryResponse(BaseModel):
     by_backend: Dict[str, int] = Field(default_factory=dict)
     critical_by_backend: Dict[str, int] = Field(default_factory=dict)
     warning_by_backend: Dict[str, int] = Field(default_factory=dict)
+    list_scope: Optional[AlertListScope] = None
 
 
 class FleetSummaryResponse(BaseModel):

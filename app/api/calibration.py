@@ -1,3 +1,4 @@
+import datetime
 from collections import defaultdict
 from statistics import fmean
 
@@ -11,6 +12,27 @@ from app.schemas.schemas import CalibrationSnapshotResponse
 
 router = APIRouter(prefix="/calibration", tags=["Calibration"])
 
+def _latest_qubit_telemetry_by_backend(db: Session) -> dict:
+    rows = (
+        db.query(
+            QubitTelemetryModel.backend_id,
+            func.max(QubitTelemetryModel.timestamp).label("max_ts"),
+        )
+        .group_by(QubitTelemetryModel.backend_id)
+        .all()
+    )
+    return {r.backend_id: r.max_ts for r in rows if r.max_ts is not None}
+
+
+def _telemetry_age_hours(ts, now) -> Optional[float]:
+    if ts is None:
+        return None
+    if getattr(ts, "tzinfo", None) is None:
+        ts = ts.replace(tzinfo=datetime.timezone.utc)
+    now_utc = now if getattr(now, "tzinfo", None) else now.replace(tzinfo=datetime.timezone.utc)
+    return max(0.0, (now_utc - ts.astimezone(datetime.timezone.utc)).total_seconds() / 3600.0)
+
+
 def _all_latest_calibrations(db: Session) -> List[CalibrationSnapshotResponse]:
     latest = (
         db.query(
@@ -20,7 +42,7 @@ def _all_latest_calibrations(db: Session) -> List[CalibrationSnapshotResponse]:
         .group_by(CalibrationSnapshotModel.backend_id)
         .subquery()
     )
-    return (
+    rows = (
         db.query(CalibrationSnapshotModel)
         .join(
             latest,
@@ -29,6 +51,17 @@ def _all_latest_calibrations(db: Session) -> List[CalibrationSnapshotResponse]:
         )
         .all()
     )
+    tel_map = _latest_qubit_telemetry_by_backend(db)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    out: List[CalibrationSnapshotResponse] = []
+    for r in rows:
+        base = CalibrationSnapshotResponse.model_validate(r)
+        tel_ts = tel_map.get(r.backend_id)
+        payload = base.model_dump()
+        payload["latest_qubit_telemetry_at"] = tel_ts
+        payload["qubit_telemetry_age_hours"] = _telemetry_age_hours(tel_ts, now)
+        out.append(CalibrationSnapshotResponse.model_validate(payload))
+    return out
 
 
 @router.get("", response_model=List[CalibrationSnapshotResponse])
@@ -55,7 +88,14 @@ def get_latest_backend_calibration(backend_id: str, db: Session = Depends(get_db
     )
     if not snap:
         raise HTTPException(status_code=404, detail="Calibration record not found for backend")
-    return snap
+    tel_map = _latest_qubit_telemetry_by_backend(db)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    tel_ts = tel_map.get(backend_id)
+    base = CalibrationSnapshotResponse.model_validate(snap)
+    payload = base.model_dump()
+    payload["latest_qubit_telemetry_at"] = tel_ts
+    payload["qubit_telemetry_age_hours"] = _telemetry_age_hours(tel_ts, now)
+    return CalibrationSnapshotResponse.model_validate(payload)
 
 @router.get("/{backend_id}/history", response_model=List[CalibrationSnapshotResponse])
 def get_calibration_history(backend_id: str, limit: int = Query(30, ge=1, le=200), db: Session = Depends(get_db)):

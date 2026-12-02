@@ -61,3 +61,24 @@
 ## Shippable statement
 
 All **code** items listed in the implemented tables are present in the working tree, build green, and covered by the automated checks above. Deferred rows remain product/audit follow-ups, not partial skips inside the implemented modules.
+
+## Wave 4 — Audit closure trust slice (2026-12-02)
+
+**Plan:** `docs/superpowers/plans/2026-12-02-audit-closure-phased.md` (Phases 0–4, 6; Phase 5 document-only).
+
+| ID | Item | Status | Evidence |
+| --- | --- | --- | --- |
+| P0-0 | Production mock default off | Done | `app/core/config.py`, `tests/test_env_profile_mock.py` |
+| DI-08 | Fleet / platform provenance | Done | `FleetDataSourceBadge`, `platformDataModeScopeItems`, vitest |
+| DI-04 | Alert count scope | Done | `app/api/alerts.py` `list_scope`, `AlertsEvents.jsx`, `alertsListScope.test.js` |
+| DI-06 | Calibration vs qubit telemetry age | Done | `app/api/calibration.py`, `CalibrationStatus.jsx`, `tests/test_calibration_qubit_telemetry_age.py` |
+| PRD-006 | Queue telemetry vs jobs | Done | `queueMetricCopy.js`, `queueTelemetryLabel`, `queueMetricCopy.test.js` |
+| PRD-007 | Export RBAC | Done | `app/api/reports.py`, `tests/test_rbac_exports.py` |
+| 4.2 | Production checklist RBAC row | Done | `docs/audit/PRODUCTION_READINESS_CHECKLIST.md` |
+
+**Automated checks (2026-12-02):**
+
+| Check | Result |
+| --- | --- |
+| `pytest tests/test_alert* tests/test_env* tests/test_provenance* tests/test_rbac_exports.py tests/test_calibration_qubit_telemetry_age.py -q` | 34 passed (after DB isolation + calendar test refresh) |
+| Vitest `displayLabels`, `queueMetricCopy`, `alertsListScope` | 14 passed |

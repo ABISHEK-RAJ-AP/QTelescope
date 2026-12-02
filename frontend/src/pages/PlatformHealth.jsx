@@ -18,7 +18,8 @@ import { DependencyGraph } from '../components/visualizations/topology/Dependenc
 import { summarizeOperatorError } from '../utils/operatorFault.js';
 import '../components/visualizations/shared/visualizations.css';
 import { COPY } from '../copy/operator.js';
-import { formatPlatformDataMode } from '../lib/displayLabels.js';
+import { formatPlatformDataMode, platformDataModeScopeItems } from '../lib/displayLabels.js';
+import { ScopeBanner } from '../components/ds/ScopeBanner.jsx';
 import './PlatformHealth.css';
 
 const STALE_MIN = 30;
@@ -157,6 +158,10 @@ export const PlatformHealth = () => {
   const sse = data?.sse_stream || {};
   const cache = data?.cache || {};
   const dataModeDetail = formatPlatformDataMode(data?.data_platform?.platform_data_mode);
+  const dataModeScopeItems = useMemo(
+    () => platformDataModeScopeItems(data?.data_platform),
+    [data?.data_platform],
+  );
   const backendCount = useMemo(() => {
     const links = data?.dependency_links || [];
     return links.reduce((n, row) => n + (row.backends?.length || 0), 0);
@@ -211,6 +216,9 @@ export const PlatformHealth = () => {
     : (cache.error || (cache.enabled ? 'Unreachable' : 'In-memory only'));
   return (
     <div className="page-stack ph-page">
+      {dataModeScopeItems.length ? (
+        <ScopeBanner title="Data mode" variant="warn" items={dataModeScopeItems} />
+      ) : null}
       <section className="card page-panel ph-status" aria-label="Platform status" data-tour="page-platform">
         <h3 className="ph-status__title">Data store &amp; ingestion</h3>
         <div className="ph-tiles ph-tiles--4x2">

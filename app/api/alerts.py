@@ -6,12 +6,21 @@ from typing import List, Optional
 from pydantic import BaseModel
 from app.core.database import get_db
 from app.models.entities import AlertModel, IncidentAlertModel
-from app.schemas.schemas import AlertResponse, AlertSummaryResponse, AlertAcknowledgeRequest, AlertResolveRequest
+from app.schemas.schemas import (
+    AlertResponse,
+    AlertSummaryResponse,
+    AlertListScope,
+    AlertAcknowledgeRequest,
+    AlertResolveRequest,
+)
 from app.core.rbac import get_current_username, require_permission
 from app.core.audit_log import record_audit
 from app.services.alert_comments import add_comment as add_alert_comment, list_comments as list_alert_comments
 
 router = APIRouter(prefix="/alerts", tags=["Alerts & Events"])
+
+# Max page size for GET /alerts (matches operator UI initial fetch window).
+ALERTS_LIST_MAX_LIMIT = 500
 
 def parse_alert_response(alert: AlertModel) -> AlertResponse:
     res_id = alert.resource_id or ""
@@ -44,7 +53,7 @@ def get_alerts(
     status: Optional[str] = None,
     severity: Optional[str] = None,
     resource_id: Optional[str] = None,
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = Query(100, ge=1, le=ALERTS_LIST_MAX_LIMIT),
     offset: int = Query(0, ge=0, le=50_000),
     db: Session = Depends(get_db)
 ):
@@ -102,6 +111,11 @@ def _build_alerts_summary(db: Session) -> AlertSummaryResponse:
         by_backend=dict(by_backend),
         critical_by_backend=dict(critical_by_backend),
         warning_by_backend=dict(warning_by_backend),
+        list_scope=AlertListScope(
+            limit_default=ALERTS_LIST_MAX_LIMIT,
+            total_active=active,
+            total_in_db=stored,
+        ),
     )
 
 
@@ -113,6 +127,15 @@ def get_alerts_summary(db: Session = Depends(get_db)):
     ttl = default_ttl("alerts_summary", 20)
     key = cache_key("alerts", "summary")
     payload = get_or_set_json(key, ttl, lambda: _build_alerts_summary(db).model_dump())
+    if "list_scope" not in payload:
+        payload = {
+            **payload,
+            "list_scope": {
+                "limit_default": ALERTS_LIST_MAX_LIMIT,
+                "total_active": int(payload.get("active", 0)),
+                "total_in_db": int(payload.get("stored", 0)),
+            },
+        }
     return AlertSummaryResponse(**payload)
 
 

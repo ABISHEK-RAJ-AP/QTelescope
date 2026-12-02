@@ -28,9 +28,16 @@ import { usePageLayout } from '../hooks/usePageLayout.js';
 import { buildBackendDetailsPath, buildTimelineInvestigationLocation } from '../lib/investigationLinks.js';
 import { STALE_MIN, ageMinutes, fmtAge, groupTimeline, isSimulatorBackend, lineageByProvider, sevBadge } from './fleetData.js';
 import { STATE_TIER } from './backendUtils.js';
-import { StateBar } from './fleetShared.jsx';
+import { FleetDataSourceBadge, StateBar } from './fleetShared.jsx';
 import { dropAlertsCoveredByIncidents } from './opsHelpers.js';
 import { FLEET_TELEMETRY_EMPTY, unableToLoad } from '../constants/messages.js';
+import {
+  KPI_PENDING_HINT,
+  QUEUE_TELEMETRY_AXIS,
+  QUEUE_TELEMETRY_LABEL,
+  queueChartQuestion,
+  queueTelemetryLabel,
+} from '../lib/queueMetricCopy.js';
 import './DashboardHome.css';
 
 const HEALTH_PATH = '/app/resources/health';
@@ -265,7 +272,7 @@ function DashboardHomeInner() {
       tooltip: baseTooltip(resolved === 'dark'),
       grid: { left: 12, right: 12, top: 16, bottom: 8, containLabel: true },
       xAxis: { type: 'category', data: queueRows.map((q) => shortName(rows.find((r) => r.backend_id === q.backend_id)?.backend_name || q.backend_id)), axisLabel: { color: theme.textColor, rotate: 28, fontSize: 10, hideOverlap: true }, axisLine: { lineStyle: { color: theme.axisLine } } },
-      yAxis: { type: 'value', name: 'pending jobs', minInterval: 1, nameTextStyle: { color: theme.textColor }, axisLabel: { color: theme.textColor }, splitLine: { lineStyle: { color: theme.splitColor } } },
+      yAxis: { type: 'value', name: QUEUE_TELEMETRY_AXIS, minInterval: 1, nameTextStyle: { color: theme.textColor }, axisLabel: { color: theme.textColor }, splitLine: { lineStyle: { color: theme.splitColor } } },
       series: [{ type: 'bar', barMaxWidth: 28, data: queueRows.map((q) => q.pending_jobs ?? null), itemStyle: { color: sem.accent, borderRadius: [4, 4, 0, 0] } }],
     };
   }, [queueRows, rows, theme, resolved]);
@@ -328,11 +335,20 @@ function DashboardHomeInner() {
       { id: 'red', label: 'Red backends', value: redBackends, hint: 'Routing degraded', to: '/app/backends/inventory', tone: redBackends > 0 ? 'crit' : 'ok' },
       { id: 'yellow', label: 'Yellow backends', value: yellowBackends, hint: 'Watch queue and calibration', to: '/app/backends/inventory', tone: yellowBackends > 0 ? 'warn' : 'ok' },
       { id: 'backends', label: 'Backends online', value: `${kpiSnap.online}/${kpiSnap.backends}`, hint: 'Registered hardware', to: '/app/backends/inventory', tone: kpiSnap.online === kpiSnap.backends && kpiSnap.backends ? 'ok' : 'warn' },
-      { id: 'jobs', label: 'Pending jobs', value: kpiSnap.pending, hint: 'Latest queue snapshot', to: '/app/execution/queues', tone: kpiSnap.pending > 20 ? 'warn' : 'neutral' },
+      {
+        id: 'jobs',
+        label: queueTelemetryLabel('kpi'),
+        value: kpiSnap.pending,
+        hint: d.fleetSummary?.as_of
+          ? `${KPI_PENDING_HINT} Fleet sum as of latest telemetry snapshot.`
+          : KPI_PENDING_HINT,
+        to: '/app/execution/queues',
+        tone: kpiSnap.pending > 20 ? 'warn' : 'neutral',
+      },
       { id: 'active', label: 'Active alerts', value: kpiSnap.activeAlerts, hint: 'All severities', to: '/app/alerts?status=ACTIVE', tone: kpiSnap.activeAlerts ? 'warn' : 'ok' },
       { id: 'green', label: 'Green qubits', value: kpiSnap.greenPct, suffix: '%', hint: 'Excludes simulators', to: '/app/resources/health', tone: kpiSnap.greenPct >= 50 ? 'ok' : 'warn' },
     ];
-  }, [kpiSnap, rows]);
+  }, [kpiSnap, rows, d.fleetSummary?.as_of]);
 
   /** Actionable: where alert load concentrates (replaces the duplicate count tiles). */
   const alertPressureRows = useMemo(
@@ -490,7 +506,10 @@ function DashboardHomeInner() {
                 {rows.map((r) => (
                   <div key={r.backend_id} className="fo-row fo-row--compact" role="row">
                     <div role="cell" className="fo-cell-name">
-                      <Link className="fo-name" to={buildBackendDetailsPath(r.backend_id)}>{formatBackendTitle(r)}</Link>
+                      <div className="fo-name-row" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                        <Link className="fo-name" to={buildBackendDetailsPath(r.backend_id)}>{formatBackendTitle(r)}</Link>
+                        <FleetDataSourceBadge lineage={r.lineage} />
+                      </div>
                       <div className="fo-meta">{r.qpu_modality || '—'} · cal {r.calFresh || '—'} · {r.pending ?? '—'} queued</div>
                     </div>
                     <div role="cell"><StateBar counts={r.counts} /></div>
@@ -515,9 +534,9 @@ function DashboardHomeInner() {
       case WIDGET_IDS.queueChart:
         return (
           <ChartPanel
-            title="Queue depth by backend"
+            title={QUEUE_TELEMETRY_LABEL}
             titleTo="/app/execution/queues"
-            question="Pending jobs from the latest queue snapshot."
+            question={queueChartQuestion()}
             state={queueRows.length ? 'ready' : 'empty'}
             emptyTitle={fleetChartsSparse ? FLEET_TELEMETRY_EMPTY.title : undefined}
             emptyMessage={fleetChartsSparse ? FLEET_TELEMETRY_EMPTY.message : 'No queue snapshots in storage.'}

@@ -50,8 +50,22 @@ class Settings(BaseSettings):
 
     @property
     def ENABLE_MOCK_DATA(self) -> bool:
-        val = read_env_val("ENABLE_MOCK_DATA", "true").lower().strip()
-        return val in ["true", "1", "yes", "t"]
+        from app.core.env_profile import is_production_profile
+
+        try:
+            from app.core.env_file import read_env_file
+
+            file_val = read_env_file().get("ENABLE_MOCK_DATA")
+        except OSError:
+            file_val = None
+        if file_val is not None and str(file_val).strip() != "":
+            val = str(file_val).lower().strip()
+            return val in ("true", "1", "yes", "t", "on")
+        env_val = os.getenv("ENABLE_MOCK_DATA")
+        if env_val is not None and str(env_val).strip() != "":
+            val = str(env_val).lower().strip()
+            return val in ("true", "1", "yes", "t", "on")
+        return not is_production_profile()
 
     @property
     def ADMIN_USERNAME(self) -> str:

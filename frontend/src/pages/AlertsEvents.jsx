@@ -33,6 +33,7 @@ import { SevBadge, StatusBadge } from './opsShared.jsx';
 import { dropAlertsCoveredByIncidents, sevRank, toMs, timelineTo, healthTo, qubitOf } from './opsHelpers.js';
 import { notifyError, notifyOperatorNotice, notifySuccess } from '../lib/toast.js';
 import { sortCopy } from '../lib/sortCopy.js';
+import { ScopeBanner } from '../components/ds/ScopeBanner.jsx';
 import { usePermissions } from '../hooks/usePermissions.js';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
 import { getChartSemanticColors } from '../components/observability/chartTheme.js';
@@ -355,10 +356,28 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
   }, [filtered, grouped, sort]);
 
   const filtersActive = sevF !== 'ALL' || statusF !== 'ACTIVE' || scopeBackend || debouncedQuery.trim();
+  const listScope = alertSummary?.list_scope;
   const listCountLabel = useMemo(() => {
     const n = filtered.length;
-    return `${n} matching alerts`;
-  }, [filtered.length, filtersActive]);
+    const loaded = alerts.length;
+    const suffix = listScope?.total_in_db != null && loaded < listScope.total_in_db
+      ? ` · loaded ${loaded} newest`
+      : '';
+    return `${n} matching${suffix}`;
+  }, [filtered.length, alerts.length, listScope?.total_in_db]);
+
+  const alertListScopeBanner = useMemo(() => {
+    if (!listScope) return null;
+    const limit = listScope.limit_default ?? 500;
+    const stored = listScope.total_in_db ?? alertSummary?.stored;
+    const activeDb = listScope.total_active ?? activeCount;
+    return {
+      limit,
+      stored,
+      activeDb,
+      loaded: alerts.length,
+    };
+  }, [listScope, alertSummary?.stored, activeCount, alerts.length]);
 
   const orphanNoticeBody = useMemo(() => {
     if (!orphanBackends.length) return '';
@@ -702,6 +721,17 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
           <span className="al-kpi__hint">{unassignedInc === 0 ? 'All assigned' : 'Needs an owner'}</span>
         </button>
       </section>
+
+      {view === 'alerts' && alertListScopeBanner ? (
+        <ScopeBanner
+          variant="info"
+          items={[
+            `Fleet DB: ${alertListScopeBanner.activeDb} active · ${alertListScopeBanner.stored ?? '—'} stored.`,
+            `Table loads newest ${alertListScopeBanner.limit} alerts (${alertListScopeBanner.loaded} in memory${hasMoreAlerts ? '; use Load older' : ''}).`,
+            'KPI counts above are fleet-wide from summary — filters apply only to the loaded slice.',
+          ]}
+        />
+      ) : null}
 
       <CollapsibleSection
         id="al-cal-section"
@@ -1229,7 +1259,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
           </CollapsibleSection>
 
           <section className="al-summary" aria-label="Alert summary">
-            <CollapsibleSection id="al-matrix-h" title="Severity × status" defaultOpen help="Click a cell to filter the table to that severity and status. Counts are from the loaded alert set (newest 500)." className="card al-card al-pad">
+            <CollapsibleSection id="al-matrix-h" title="Severity × status" defaultOpen help="Click a cell to filter the table to that severity and status. Matrix counts use the loaded alert slice only (newest 500 by default) — fleet totals are in the scope banner and KPI row." className="card al-card al-pad">
               <table className="al-matrix">
                 <thead><tr><th scope="col"><span className="sr-only">Severity</span></th>{STATUSES.map((s) => <th key={s} scope="col">{s.toLowerCase()}</th>)}</tr></thead>
                 <tbody>

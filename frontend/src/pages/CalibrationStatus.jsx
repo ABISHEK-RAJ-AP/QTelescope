@@ -14,6 +14,19 @@ import { buildBackendDetailsPath, buildDriftInvestigationLocation } from '../lib
 import { usePageActions } from '../context/PageActionsContext.jsx';
 import { modalityName } from './backendUtils.js';
 import { formatCalibrationAgeHours } from '../lib/formatCalibrationAge.js';
+
+function telemetryFreshnessNote(c) {
+  if (!c || c.qubit_telemetry_age_hours == null) return null;
+  const h = Number(c.qubit_telemetry_age_hours);
+  if (!Number.isFinite(h)) return null;
+  const telStale = h > 12;
+  const calFresh = ['Fresh', 'Recent'].includes(c.freshness_status);
+  if (telStale && calFresh) {
+    return `Qubit telemetry last seen ${formatCalibrationAgeHours(h)} ago — calibration snapshot may look newer than live qubit reads.`;
+  }
+  if (h > 24) return `Qubit telemetry last seen ${formatCalibrationAgeHours(h)} ago.`;
+  return null;
+}
 import { DataPanelToolbar } from '../components/observability/DataViewToolbar.jsx';
 import { EnterpriseDataTable } from '../components/observability/EnterpriseDataTable.jsx';
 import { PageRelatedLink } from '../components/observability/PageRelatedNav.jsx';
@@ -41,7 +54,9 @@ const Badge = ({ status }) => {
   return <span className={`badge ${s.badge}`}>{label}</span>;
 };
 
-function CalStaticCard({ name, modality, status, ageLabel, calibrated, action, onOpen, onDrift }) {
+function CalStaticCard({
+  name, modality, status, ageLabel, calibrated, action, telemetryNote, onOpen, onDrift,
+}) {
   return (
     <article className="cs-static-card" aria-label={`${name} calibration status`}>
       <header className="cs-flip__head">
@@ -50,6 +65,7 @@ function CalStaticCard({ name, modality, status, ageLabel, calibrated, action, o
       </header>
       <p className="cs-flip__meta">{modality}</p>
       <p className="cs-flip__age" title="Calibration age">{ageLabel}</p>
+      {telemetryNote ? <p className="page-hint cs-tel-note" role="status">{telemetryNote}</p> : null}
       <dl className="cs-flip__stats cs-static-card__stats">
         <div><dt>Last calibration (IST)</dt><dd>{calibrated}</dd></div>
         <div><dt>Next action</dt><dd>{action}</dd></div>
@@ -79,7 +95,8 @@ export const CalibrationStatus = () => {
       setRows((backends || []).map((b) => {
         const c = calByBackend[b.backend_id] ?? null;
         const age = c && Number.isFinite(Number(c.calibration_age)) ? Number(c.calibration_age) : null;
-        return { b, c, age, status: c ? (c.freshness_status || 'None') : 'None' };
+        const status = c ? (c.freshness_status || 'None') : 'None';
+        return { b, c, age, status, telemetryNote: telemetryFreshnessNote(c) };
       }));
       setLastRefresh(new Date());
     } catch (e) {
@@ -108,6 +125,7 @@ export const CalibrationStatus = () => {
       action: (STATUS[status] || STATUS.None).action,
       modality: modalityName(b.qpu_modality),
       provider_id: b.provider_id,
+      telemetryNote: telemetryFreshnessNote(c),
     })),
     [ranked],
   );
@@ -140,6 +158,12 @@ export const CalibrationStatus = () => {
         ),
       },
       { key: 'calibrated', label: 'Calibrated (IST)' },
+      {
+        key: 'telemetryNote',
+        label: 'Qubit telemetry',
+        sortable: false,
+        render: (row) => (row.telemetryNote ? <span className="page-hint">{row.telemetryNote}</span> : '—'),
+      },
       { key: 'action', label: 'Next action', className: 'cs-action' },
       {
         key: 'backend_id',
@@ -222,7 +246,7 @@ export const CalibrationStatus = () => {
         />
         {layout === 'grid' ? (
           <div className="cs-flip-grid" aria-label="Calibration by backend">
-            {ranked.map(({ b, c, age, status }) => (
+            {ranked.map(({ b, c, age, status, telemetryNote }) => (
               <CalStaticCard
                 key={b.backend_id}
                 name={b.backend_name || b.backend_id}
@@ -231,6 +255,7 @@ export const CalibrationStatus = () => {
                 ageLabel={formatCalibrationAgeHours(age)}
                 calibrated={c?.calibration_timestamp ? formatIST(c.calibration_timestamp) : 'N/A'}
                 action={(STATUS[status] || STATUS.None).action}
+                telemetryNote={telemetryNote}
                 onOpen={() => nav(buildBackendDetailsPath(b.backend_id, 'calibration'))}
                 onDrift={() => nav(buildDriftInvestigationLocation({ backendId: b.backend_id }))}
               />

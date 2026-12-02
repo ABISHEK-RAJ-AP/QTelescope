@@ -158,3 +158,22 @@ export function formatPlatformDataMode(mode) {
   if (m === 'live') return 'Live adapters';
   return formatEnumLabel(m);
 }
+
+/** Honest demo / hybrid copy for platform health scope banner (Phase 1.2). */
+export function platformDataModeScopeItems(dataPlatform) {
+  if (!dataPlatform) return [];
+  const items = [];
+  if (dataPlatform.enable_mock_data) {
+    items.push('Mock catalog enabled (ENABLE_MOCK_DATA) — fleet may include simulated backends.');
+  }
+  const mode = String(dataPlatform.platform_data_mode || '').toLowerCase();
+  if (mode && mode !== 'live') {
+    items.push(`Platform data mode: ${mode}. Check lineage badges on inventory and overview.`);
+  }
+  const hybrid = dataPlatform.hybrid_demo;
+  if (hybrid?.enabled) {
+    const live = (hybrid.live_providers || hybrid.providers || []).join(', ') || '—';
+    items.push(`Hybrid demo: live ingest for ${live}; other providers may stay simulated.`);
+  }
+  return items;
+}

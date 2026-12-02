@@ -17,6 +17,7 @@ import { MetricCard } from '../components/ds/MetricCard.jsx';
 import { FilterBar } from '../components/ds/FilterBar.jsx';
 import { unableToLoad } from '../constants/messages.js';
 import { formatBackendTitle, formatLineageFilterLabel, formatOperationalStatus, isOperatorHiddenLineage } from '../lib/displayLabels.js';
+import { FleetDataSourceBadge } from './fleetShared.jsx';
 import { shouldShowFacilityTag } from '../lib/fleetCardLabels.js';
 import './BackendInventory.css';
 import './fleetShared.css';
@@ -199,6 +200,7 @@ export const BackendInventory = ({ onSelectBackend, isAdmin = false }) => {
             >
               {r.name}
             </button>
+            <FleetDataSourceBadge lineage={r.source} className="bk-name-cell__source" />
           </span>
         );
       case 'owner':
@@ -352,6 +354,7 @@ export const BackendInventory = ({ onSelectBackend, isAdmin = false }) => {
                   <div className="bk-card__tags">
                     <span className="bk-tag">{r.modality}</span>
                     <span className="bk-tag">{r.provider}</span>
+                    <FleetDataSourceBadge lineage={r.source} />
                     {r.source && !isOperatorHiddenLineage(r.source) && formatLineageFilterLabel(r.source) ? (
                       <span className="bk-tag bk-tag--source">{formatLineageFilterLabel(r.source)}</span>
                     ) : null}

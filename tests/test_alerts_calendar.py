@@ -7,7 +7,9 @@ def test_calendar_groups_and_paginates():
     cal = (ROOT / "frontend/src/components/observability/OpsMonthCalendar.jsx").read_text(encoding="utf-8")
     alerts = (ROOT / "frontend/src/pages/AlertsEvents.jsx").read_text(encoding="utf-8")
     assert "groupCalendarEvents" in cal
-    assert "MEMBER_PAGE" in cal
+    modal = (ROOT / "frontend/src/components/observability/OpsCalendarDayModal.jsx").read_text(encoding="utf-8")
+    assert "EVENT_PAGE" in modal
+    assert "ListPager" in modal
     assert "groupKey" in alerts
     assert "CHILD_PAGE" in alerts
     assert "ListPager" in alerts

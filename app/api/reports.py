@@ -13,7 +13,7 @@ from app.reports.report_generator import ReportGenerator
 from app.providers.catalog import CATALOG, stored_configured
 from app.facility.env_store import load_rows as load_env_rows
 from app.api.environment import import_environment, EnvImport
-from app.core.rbac import require_operator
+from app.core.rbac import require_operator, require_permission
 
 logger = logging.getLogger(__name__)
 
@@ -263,6 +263,7 @@ def export_report(
     include_summary: bool = True,
     include_glossary: bool = True,
     db: Session = Depends(get_db),
+    _: str = Depends(require_permission("reports:export")),
 ):
     try:
         title, subtitle, fieldnames, data = _build_report(report_type, db)
@@ -310,7 +311,10 @@ def export_report(
 
 
 @router.get("/bundle")
-def export_bundle(db: Session = Depends(get_db)):
+def export_bundle(
+    db: Session = Depends(get_db),
+    _: str = Depends(require_permission("reports:export")),
+):
     backends = db.query(BackendModel).options(_BACKEND_COLS).limit(EXPORT_ROW_CAP).all()
     alerts = (
         db.query(AlertModel)
