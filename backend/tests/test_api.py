@@ -25,6 +25,19 @@ def test_get_backends():
     assert response.status_code == 200
     backends = response.json()
     assert len(backends) > 0
+    first = backends[0]
+    assert "backend_id" in first and first["backend_id"]
+    assert "qubit_count" in first
+
+
+def test_backend_status_shape_allows_null_queue():
+    listed = client.get("/api/v1/backends").json()
+    if not listed:
+        return
+    bid = listed[0]["backend_id"]
+    st = client.get(f"/api/v1/backends/{bid}/status").json()
+    assert "pending_jobs" in st
+    assert st["pending_jobs"] is None or isinstance(st["pending_jobs"], int)
 
 def test_backend_detail():
     backends = client.get("/api/v1/backends").json()

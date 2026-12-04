@@ -68,6 +68,10 @@ def test_otp_round_trip_create_active_account(client):
 def test_pending_admin_blocks_login(client, monkeypatch):
     monkeypatch.setenv("ENABLE_MOCK_DATA", "false")
     monkeypatch.setenv("REGISTRATION_REQUIRES_ADMIN_APPROVAL", "true")
+    monkeypatch.setattr(
+        "app.core.registration_policy.registration_requires_admin_approval",
+        lambda: True,
+    )
     cid, code = _captcha(client)
     payload = {
         "username": "pending1",

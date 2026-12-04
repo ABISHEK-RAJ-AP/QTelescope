@@ -31,6 +31,7 @@ class BackendBase(BaseModel):
     clops: Optional[int] = None
     basis_gates: Optional[List[str]] = None
     modality_extensions: Optional[Dict[str, Any]] = None
+    is_hidden: bool = False
 
 class BackendResponse(BackendBase):
     created_at: datetime.datetime
@@ -47,8 +48,8 @@ class BackendStatusResponse(BaseModel):
     backend_name: str
     operational_status: str
     status_message: Optional[str]
-    pending_jobs: int
-    estimated_wait_time: Optional[float]
+    pending_jobs: Optional[int] = None
+    estimated_wait_time: Optional[float] = None
     updated_at: datetime.datetime
 
 # Qubit & Gate Schemas
@@ -171,7 +172,7 @@ class BackendHealthResponse(BaseModel):
     backend_id: str
     backend_name: str
     overall_health: str # HEALTHY, DEGRADED, CRITICAL, UNKNOWN
-    health_score: float # 0.0 - 100.0
+    health_score: Optional[float] = None  # None when evidence is missing; not a score of zero
     contributing_factors: List[ContributingFactor]
 
 class QubitHealthSummary(BaseModel):
@@ -228,7 +229,7 @@ class FleetSummaryResponse(BaseModel):
     alerts_critical: int
     alerts_warning: int
     alerts_stored: int
-    pending_jobs_telemetry: int  # sum latest telemetry pending_jobs
+    pending_jobs_telemetry: Optional[int] = None  # None when no backend reported a queue
     queued_jobs_execution: int  # JobRecordModel QUEUED
 
 

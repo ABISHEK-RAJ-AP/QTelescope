@@ -11,6 +11,7 @@ from app.analytics.coherence_aggregate import build_coherence_snapshot
 from app.api.environment import env_severity_for
 from app.core.audit_log import record_audit
 from app.core.rbac import get_current_role, get_current_username, require_operator
+from app.services.fleet_visibility import fleet_backends_query, visible_backend
 
 router = APIRouter(prefix="/health", tags=["Resource Health"])
 
@@ -76,7 +77,7 @@ def compare_backends(body: CompareBackendsBody, db: Session = Depends(get_db)):
         missing = [
             bid
             for bid in ids
-            if not db.query(BackendModel).filter(BackendModel.backend_id == bid).first()
+            if not visible_backend(db, bid)
         ]
         if missing:
             hint = "Remove stale ids from the compare URL or pick backends from inventory."
@@ -86,7 +87,7 @@ def compare_backends(body: CompareBackendsBody, db: Session = Depends(get_db)):
             )
         vec = cached_health_vector(db)
         selected = (
-            db.query(BackendModel)
+            fleet_backends_query(db)
             .filter(BackendModel.backend_id.in_(ids))
             .all()
         )

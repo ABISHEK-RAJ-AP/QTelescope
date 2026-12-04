@@ -13,6 +13,7 @@ from app.models.entities import (
     QubitModel,
     QubitTelemetryModel,
 )
+from app.services.fleet_visibility import visible_backend
 from app.services.health_vector_builder import (
     backend_by_id,
     cached_health_vector,
@@ -50,7 +51,7 @@ def _latest_gate_errors(db: Session, backend_id: str) -> dict:
 
 @router.get("/{backend_id}/topology")
 def get_backend_topology(backend_id: str, db: Session = Depends(get_db)):
-    backend = db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
+    backend = visible_backend(db, backend_id)
     if not backend:
         raise HTTPException(status_code=404, detail="Backend not found")
 

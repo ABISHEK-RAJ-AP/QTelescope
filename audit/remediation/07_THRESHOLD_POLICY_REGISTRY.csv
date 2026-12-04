@@ -1,0 +1,9 @@
+policy,current_value,action_this_pass,reason
+superconducting_t1_critical_us,40,unchanged,A published median is not a critical threshold
+superconducting_t2_critical_us,30,unchanged,Same
+trapped_ion_floors,unchanged,unchanged,Not revalidated
+neutral_atom_floors,unchanged,unchanged,Not revalidated
+unknown_modality,no floor,unclassified,Empty on_prem and unknown no longer inherit 40 us
+simulator_coherence,no floor,unclassified,5 us placeholder removed; simulator coherence is not a hardware health score
+trapped_ion_t1_warn_us,1000000,recovery uses profile warn,No longer critical plus 10
+frequency_drift_label,cross-qubit deviation,label only,Rule id FREQUENCY_DRIFT kept

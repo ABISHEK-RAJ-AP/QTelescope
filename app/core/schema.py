@@ -23,6 +23,39 @@ def apply_schema(engine: Engine) -> None:
     from app.core.user_store import migrate_json_users_to_db
 
     migrate_json_users_to_db()
+    mark_copied_timestamps_unverified(engine)
+
+
+def mark_copied_timestamps_unverified(engine: Engine) -> None:
+    """Rows whose measurement time was copied from ingest time are not verified.
+
+    Does not invent a new timestamp and does not change the stored numbers.
+    """
+    from sqlalchemy import text
+
+    statements = (
+        text(
+            """
+            UPDATE qubit_telemetry
+            SET data_quality = 'LEGACY_TIMESTAMP_UNVERIFIED'
+            WHERE data_quality = 'VALID'
+              AND source_timestamp IS NOT NULL
+              AND source_timestamp = timestamp
+            """
+        ),
+        text(
+            """
+            UPDATE gate_telemetry
+            SET data_quality = 'LEGACY_TIMESTAMP_UNVERIFIED'
+            WHERE data_quality = 'VALID'
+              AND source_timestamp IS NOT NULL
+              AND source_timestamp = timestamp
+            """
+        ),
+    )
+    with engine.begin() as conn:
+        for statement in statements:
+            conn.execute(statement)
 
 
 def _alembic_upgrade(engine: Engine) -> None:

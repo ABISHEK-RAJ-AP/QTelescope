@@ -83,9 +83,16 @@ def coherence_thresholds(
     rules: Dict[str, AlertRuleModel],
     modality: Optional[str],
     backend_type: Optional[str] = None,
-) -> Dict[str, float]:
+) -> Dict[str, Optional[float]]:
     mod = resolve_coherence_modality(modality, backend_type)
     prof = modality_profile(mod)
+    if prof is None:
+        return {
+            "t1_crit_us": None,
+            "t2_crit_us": None,
+            "t1_warn_us": None,
+            "classified": False,
+        }
     t1_default = float(prof["t1_crit_us"])
     t2_default = float(prof["t2_crit_us"])
     t1_crit = _coherence_rule_usable(
@@ -97,5 +104,6 @@ def coherence_thresholds(
     return {
         "t1_crit_us": t1_crit,
         "t2_crit_us": t2_crit,
-        "t1_warn_us": t1_crit + 10.0,
+        "t1_warn_us": float(prof["t1_warn_us"]),
+        "classified": True,
     }

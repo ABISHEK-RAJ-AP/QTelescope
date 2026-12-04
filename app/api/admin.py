@@ -115,6 +115,11 @@ class BackendCatalogPatch(BaseModel):
             raise ValueError("At most 32 tags")
         return [str(t).strip()[:64] for t in v if str(t).strip()]
 
+
+class BackendVisibilityPatch(BaseModel):
+    is_hidden: bool
+
+
 @router.get("/summary", response_model=DashboardSummaryResponse)
 def get_dashboard_summary(db: Session = Depends(get_db), _: str = Depends(require_operator)):
     ensure_discovered(db)
@@ -615,8 +620,35 @@ def patch_backend_catalog(
         tags=body.tags,
         actor=actor,
     )
+    from app.core.cache import invalidate_operational_cache
+
+    invalidate_operational_cache()
     meta = get_catalog_entry(backend_id, provider_id=backend.provider_id)
     return {"backend_id": backend_id, **meta}
+
+
+@router.patch("/backends/{backend_id}/visibility")
+def patch_backend_visibility(
+    backend_id: str,
+    body: BackendVisibilityPatch,
+    db: Session = Depends(get_db),
+    _: str = Depends(require_admin),
+):
+    """Hide or show a backend on operator fleet surfaces and evidence exports."""
+    backend = db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
+    if not backend:
+        raise HTTPException(status_code=404, detail="Backend not found")
+    backend.is_hidden = body.is_hidden
+    db.commit()
+    db.refresh(backend)
+    from app.core.cache import invalidate_operational_cache
+
+    invalidate_operational_cache()
+    return {
+        "backend_id": backend.backend_id,
+        "is_hidden": backend.is_hidden,
+        "status": "SUCCESS",
+    }
 
 
 @router.get("/collector-health")
@@ -727,14 +759,16 @@ def get_platform_provenance(db: Session = Depends(get_db), _: str = Depends(requ
     ensure_discovered(db)
     from sqlalchemy.orm import load_only
 
-    backends = db.query(BackendModel).options(
+    from app.services.fleet_visibility import fleet_backends_query
+
+    backends = fleet_backends_query(db).options(
         load_only(
             BackendModel.backend_id,
             BackendModel.provider_id,
             BackendModel.operational_status,
         )
     ).all()
-    live_ids = [b.backend_id for b in backends if b.backend_id not in MOCK_BACKEND_IDS]
+    live_ids = [b.backend_id for b in backends]
     latest = (
         db.query(BackendTelemetryModel)
         .order_by(BackendTelemetryModel.timestamp.desc())

@@ -9,7 +9,7 @@ from app.metrics.capabilities import provider_capability_matrix
 from app.metrics.coverage import backend_metric_coverage
 from app.metrics.coverage_export import coverage_export_csv, coverage_export_payload
 from app.metrics.registry import list_metrics, list_registry_groups
-from app.models.entities import BackendModel
+from app.services.fleet_visibility import fleet_backends_query
 from app.providers.payload_field_manifest import field_audit_rows
 
 router = APIRouter(prefix="/metrics", tags=["Metrics Registry"])
@@ -32,7 +32,7 @@ def get_provider_capabilities():
 
 @router.get("/coverage")
 def get_fleet_coverage(db: Session = Depends(get_db)):
-    backends = db.query(BackendModel).all()
+    backends = fleet_backends_query(db).all()
     return {"backends": [backend_metric_coverage(db, b.backend_id) for b in backends]}
 
 

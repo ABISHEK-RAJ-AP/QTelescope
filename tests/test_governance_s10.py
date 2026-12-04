@@ -1,23 +1,32 @@
+import importlib
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import settings
-from app.main import app
 
 P = settings.API_V1_STR
-ADMIN = {"X-User-Role": "Admin"}
-RESEARCHER = {"X-User-Role": "Researcher"}
+ADMIN = {"X-User-Role": "Admin", "X-QRE-Dev-Ack": "1"}
+RESEARCHER = {"X-User-Role": "Researcher", "X-QRE-Dev-Ack": "1"}
 
 
 @pytest.fixture
-def client():
-    with TestClient(app) as c:
+def client(monkeypatch):
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.setenv("QTELESCOPE_MONITORING_ONLY", "false")
+    monkeypatch.setenv("ENFORCE_RBAC", "false")
+    from app import main as main_mod
+
+    importlib.reload(main_mod)
+    with TestClient(main_mod.app) as c:
         yield c
 
 
 def _pending_submission(client):
-    h = {"X-User-Role": "Researcher"}
-    pid = client.post(f"{P}/projects", headers=h, json={"name": "Gov", "template_id": "blank_circuit"}).json()["project_id"]
+    h = {"X-User-Role": "Researcher", "X-QRE-Dev-Ack": "1"}
+    created = client.post(f"{P}/projects", headers=h, json={"name": "Gov", "template_id": "blank_circuit"})
+    assert created.status_code == 201, created.text
+    pid = created.json()["project_id"]
     cid = client.get(f"{P}/circuits/project/{pid}", headers=h).json()[0]["circuit_id"]
     sub = client.post(f"{P}/workload-submissions", headers=h, json={"project_id": pid, "circuit_id": cid}).json()
     client.post(f"{P}/workload-submissions/{sub['submission_id']}/submit-for-review", headers=h)
@@ -35,8 +44,8 @@ def test_institution_boundary(client):
 
 
 def test_governance_activity_export_csv(client, monkeypatch):
-    monkeypatch.setenv("ENFORCE_RBAC", "true")
     wid = _pending_submission(client)
+    monkeypatch.setenv("ENFORCE_RBAC", "true")
     client.post(f"{P}/approvals/{wid}/decide", headers=ADMIN, json={"decision": "approve", "comment": "ok"})
     denied = client.get(f"{P}/governance/activity/export", headers=RESEARCHER)
     assert denied.status_code == 403

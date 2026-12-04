@@ -1,6 +1,8 @@
 # Bengaluru Rigetti test traceability
 
-Automated: `pytest tests/test_bengaluru_rigetti_spec.py tests/test_rigetti_qcs_isa.py tests/test_health_vector.py`
+Automated: `./scripts/run_bengaluru_qa_bundle.sh` (includes fact-check + junit).  
+Fact-check only: `python3 tools/verify_critical_fact_checks.py`.  
+Full verification narrative: `docs/audits/BENGALURU_VERIFICATION_REPORT.md`.
 
 | # | Topic | Automated | Notes |
 |---|--------|-----------|-------|
@@ -11,8 +13,14 @@ Automated: `pytest tests/test_bengaluru_rigetti_spec.py tests/test_rigetti_qcs_i
 | 29–34 | Health scoring | Partial | `test_health_vector.py` + TC29–TC31; backend aggregation in `health_vector_builder.py` |
 | 35–38 | Queue / jobs | Partial | TC35; Rigetti jobs remain `[]` (no public jobs API) |
 | 39–43 | ISA failure | Partial | Stale cache flagged in `modality_extensions.isa_stale`; **no Aspen adapter fallback** |
-| 44–48 | Admin hide | **Not implemented** | No `is_hidden` on `BackendModel` yet |
+| 44–48 | Admin hide | **Partial (TC44 API)** | `is_hidden` + admin PATCH; UI matrix still manual |
 | 49–51 | Break-it | Partial | TC49; export/PDF labelling in reports (separate audit) |
+
+Site execution matrix (fill evidence columns): `docs/qa/BENGALURU_51_CASE_MATRIX.md`
+
+VM curl log slot: `artifacts/qa/vm-matrix/vm-matrix-*.log` from `scripts/verify_bengaluru_vm_matrix.sh`
+
+Critical audit rows CSV: `docs/audits/AUDIT_FINDINGS_CRITICAL_C01_C20.csv` (regenerate: `python3 tools/extract_audit_critical_findings.py`).
 
 Run on VM after pull:
 

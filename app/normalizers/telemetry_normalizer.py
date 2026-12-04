@@ -18,7 +18,20 @@ class TelemetryNormalizer:
         from app.core.provenance import format_telemetry_source
 
         coll_time = utcnow()
-        operational = raw_status.get("operational", True)
+        _ONLINE_OPS = frozenset({"ONLINE", "UP", "AVAILABLE", "IDLE", "BUSY"})
+        if "operational" in raw_status:
+            operational = bool(raw_status["operational"])
+            quality = "VALID"
+        elif raw_status.get("operational_status"):
+            op = str(raw_status["operational_status"]).strip().upper()
+            operational = op in _ONLINE_OPS
+            quality = "VALID"
+        else:
+            operational = False
+            quality = "PARTIAL_MISSING"
+
+        if quality == "VALID" and not operational:
+            quality = "DEGRADED"
 
         return {
             "backend_id": str(raw_status.get("backend_id", "unknown")),
@@ -26,7 +39,7 @@ class TelemetryNormalizer:
             "pending_jobs": int(raw_status["pending_jobs"]) if raw_status.get("pending_jobs") is not None else None,
             "estimated_wait_time": float(raw_status["estimated_wait_time"]) if raw_status.get("estimated_wait_time") is not None else None,
             "telemetry_source": format_telemetry_source(lineage, provider_id),
-            "data_quality": "VALID" if operational else "DEGRADED",
+            "data_quality": quality,
             "timestamp": coll_time
         }
 
@@ -56,15 +69,17 @@ class TelemetryNormalizer:
         ):
             quality = "CLAMPED_RANGE"
 
-        modality_metrics = qubit_raw.get("modality_extras") or qubit_raw.get("modality_metrics") or {}
-        if not modality_metrics:
-            # Infer from raw payload
-            if "anharmonicity" in qubit_raw:
-                modality_metrics["anharmonicity_mhz"] = qubit_raw["anharmonicity"]
-            if "prob_meas0_prep1" in qubit_raw:
-                modality_metrics["prob_meas0_prep1"] = clamp_probability(qubit_raw["prob_meas0_prep1"])
-            if "prob_meas1_prep0" in qubit_raw:
-                modality_metrics["prob_meas1_prep0"] = clamp_probability(qubit_raw["prob_meas1_prep0"])
+        modality_metrics = dict(qubit_raw.get("modality_extras") or qubit_raw.get("modality_metrics") or {})
+        if "anharmonicity_mhz" in qubit_raw and qubit_raw.get("anharmonicity_mhz") is not None:
+            modality_metrics["anharmonicity_mhz"] = qubit_raw["anharmonicity_mhz"]
+        elif "anharmonicity" in qubit_raw and "anharmonicity_mhz" not in modality_metrics:
+            # No unit: do not rename the raw number to MHz.
+            modality_metrics["anharmonicity_raw"] = qubit_raw["anharmonicity"]
+            modality_metrics["anharmonicity_unit"] = qubit_raw.get("anharmonicity_unit") or "unknown"
+        if "prob_meas0_prep1" in qubit_raw and "prob_meas0_prep1" not in modality_metrics:
+            modality_metrics["prob_meas0_prep1"] = clamp_probability(qubit_raw["prob_meas0_prep1"])
+        if "prob_meas1_prep0" in qubit_raw and "prob_meas1_prep0" not in modality_metrics:
+            modality_metrics["prob_meas1_prep0"] = clamp_probability(qubit_raw["prob_meas1_prep0"])
 
         return {
             "backend_id": backend_id,
@@ -74,9 +89,9 @@ class TelemetryNormalizer:
             "frequency": float(qubit_raw["frequency"]) if qubit_raw.get("frequency") is not None else None,
             "readout_error": float(readout) if readout is not None else None,
             "modality_metrics": modality_metrics if modality_metrics else None,
-            "source_timestamp": qubit_raw.get("source_timestamp") or coll_time,
+            "source_timestamp": qubit_raw.get("source_timestamp"),
             "timestamp": coll_time,
-            "data_quality": quality
+            "data_quality": "TIMESTAMP_UNKNOWN" if qubit_raw.get("source_timestamp") is None and quality == "VALID" else quality,
         }
 
     @staticmethod
@@ -109,7 +124,7 @@ class TelemetryNormalizer:
             "qubits": list(gate_raw.get("qubits", [])),
             "gate_error": ge,
             "gate_duration": dur,
-            "source_timestamp": gate_raw.get("source_timestamp") or coll_time,
+            "source_timestamp": gate_raw.get("source_timestamp"),
             "timestamp": coll_time,
-            "data_quality": quality,
+            "data_quality": "TIMESTAMP_UNKNOWN" if gate_raw.get("source_timestamp") is None and quality == "VALID" else quality,
         }

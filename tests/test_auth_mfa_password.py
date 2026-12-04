@@ -13,6 +13,8 @@ from app.core import user_mfa, user_store
 
 
 def _client(monkeypatch):
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.setenv("ENABLE_MOCK_DATA", "true")
     monkeypatch.setattr(auth_mod, "_consume_captcha", lambda _a, _b: None)
     app = FastAPI()
     app.include_router(auth_router, prefix=settings.API_V1_STR)
@@ -23,16 +25,17 @@ def _client(monkeypatch):
 def test_mfa_required_then_totp(monkeypatch, tmp_path):
     monkeypatch.setattr(user_mfa, "_PATH", str(tmp_path / "mfa.json"))
     client = _client(monkeypatch)
+    from tests.conftest import register_via_otp
+
     uname = f"mfa_{uuid.uuid4().hex[:8]}"
-    client.post(
-        "/api/v1/auth/register",
-        json={
-            "username": uname,
-            "password": "secret12",
-            "email": f"{uname}@example.com",
-            "captcha_id": "cap",
-            "captcha_code": "ABCD",
-        },
+    register_via_otp(
+        client,
+        api_prefix=settings.API_V1_STR,
+        username=uname,
+        password="secret12",
+        email=f"{uname}@example.com",
+        captcha_id="cap",
+        captcha_code="ABCD",
     )
     secret, _, _ = user_mfa.start_enroll(uname)
     code = user_mfa._totp_code(secret)
@@ -112,16 +115,17 @@ def test_username_remind_hides_existence(monkeypatch):
 
 def test_password_reset_and_login(monkeypatch):
     client = _client(monkeypatch)
+    from tests.conftest import register_via_otp
+
     uname = f"pw_{uuid.uuid4().hex[:8]}"
-    client.post(
-        "/api/v1/auth/register",
-        json={
-            "username": uname,
-            "password": "oldpass1",
-            "email": f"{uname}@example.com",
-            "captcha_id": "cap",
-            "captcha_code": "ABCD",
-        },
+    register_via_otp(
+        client,
+        api_prefix=settings.API_V1_STR,
+        username=uname,
+        password="oldpass1",
+        email=f"{uname}@example.com",
+        captcha_id="cap",
+        captcha_code="ABCD",
     )
     forgot = client.post("/api/v1/auth/password/forgot", json={"username": uname})
     token = forgot.json()["dev_reset_token"]
@@ -150,18 +154,19 @@ def test_password_reset_and_login(monkeypatch):
 
 def test_change_password_requires_current(monkeypatch):
     client = _client(monkeypatch)
+    from tests.conftest import register_via_otp
+
     uname = f"chg_{uuid.uuid4().hex[:8]}"
-    client.post(
-        "/api/v1/auth/register",
-        json={
-            "username": uname,
-            "password": "oldpass1",
-            "email": f"{uname}@example.com",
-            "captcha_id": "cap",
-            "captcha_code": "ABCD",
-        },
+    register_via_otp(
+        client,
+        api_prefix=settings.API_V1_STR,
+        username=uname,
+        password="oldpass1",
+        email=f"{uname}@example.com",
+        captcha_id="cap",
+        captcha_code="ABCD",
     )
-    tok = create_session(uname, "Operator")
+    tok = create_session(uname, "OrgAdmin")
     headers = {"Authorization": f"Bearer {tok}"}
     bad = client.post(
         "/api/v1/users/me/password",

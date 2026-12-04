@@ -1,0 +1,43 @@
+threshold_id,metric,value,unit,operator,boundary,provider_scope,architecture_scope,scope,source,default,override,classification,missing_data,downstream,duplicated
+T1_CRIT_SC,T1,40,us,<,exclusive below,global default,superconducting,qubit,app/analytics/modality_thresholds.py:12,40,DB rule only if superconducting,engineering heuristic,T1 missing yields UNKNOWN not RED,alerts CRITICAL and router RED,health_vector.T1_CRIT_US and rule_defaults
+T2_CRIT_SC,T2,30,us,<,exclusive,global,superconducting,qubit,modality_thresholds.py:12,30,DB rule superconducting only,engineering heuristic,no alert if T2 null,alerts,rule_defaults
+T1_WARN_SC,T1,50,us,<,profile warn,global,superconducting,qubit,modality_thresholds.py:12,50,rule_eval sets t1_warn=t1_crit+10,engineering heuristic,n/a,LOW_T1 recovery floor,may diverge from profile if crit overridden
+T1_CRIT_ION,T1,500000,us,<,exclusive,global,trapped_ion,qubit,modality_thresholds.py:13,500000,not overridden by superconducting DB rule,engineering heuristic,null skips,alerts router,no
+T2_CRIT_ION,T2,200000,us,<,exclusive,global,trapped_ion,qubit,modality_thresholds.py:13,200000,same,engineering heuristic,null skips,alerts,no
+T1_WARN_ION,T1,1000000,us,<,profile,global,trapped_ion,qubit,modality_thresholds.py:13,1000000,recovery uses crit+10 not this 1e6,engineering heuristic,n/a,display vs recovery mismatch risk,yes with rule_eval
+T1_CRIT_NA,T1,50000,us,<,exclusive,global,neutral_atom,qubit,modality_thresholds.py:14,50000,none,undocumented constant,null skips,alerts if modality set,no
+T2_CRIT_NA,T2,25000,us,<,exclusive,global,neutral_atom,qubit,modality_thresholds.py:14,25000,none,undocumented constant,null skips,alerts,no
+T1_CRIT_SIM,T1,5,us,<,exclusive,global,simulator backend_type,qubit,modality_thresholds.py:15,5,backend_type simulator forces this profile,undocumented constant,null skips,alerts,no
+T2_CRIT_SIM,T2,5,us,<,exclusive,global,simulator,qubit,modality_thresholds.py:15,5,same,undocumented constant,null skips,alerts,no
+READOUT_ERROR,readout_error,0.08,probability,>,exclusive,all modalities,all,qubit,rule_defaults.py,0.08,alert_rules table,undocumented operational,skip if null,WARNING alert,rule_eval default
+QUEUE_JOBS,pending_jobs,50,jobs,>,exclusive,all,all,backend,rule_defaults.py,50,alert_rules,undocumented operational,skip if null,WARNING,UI also warns above 20 on dashboard
+CALIBRATION_AGE,calibration age,24,hours,>,exclusive,all,all,backend,rule_defaults.py,24,alert_rules,operational policy aligned with freshness Stale,Unknown if no timestamp,WARNING,freshness.py boundaries 6 12 24
+QUEUE_WAIT,estimated wait,600,seconds,>,exclusive,all,all,backend,rule_defaults.py disabled,600,alert_rules,undocumented; rule disabled by default,skip if null,alert if enabled,no
+GATE_ERROR_1Q,1q error,0.01,probability,>,exclusive,all,all,gate,rule_defaults disabled,0.01,alert_rules,undocumented,skip if null,alert if enabled,placement default e1q=0.01
+GATE_ERROR_2Q,2q error,0.05,probability,>,exclusive,all,all,gate,rule_defaults disabled,0.05,alert_rules,undocumented,skip if null,alert if enabled,no
+GATE_ERROR_CZ,CZ error,0.02,probability,>,exclusive,superconducting rules,superconducting,gate,rule_defaults.py,0.02,alert_rules,undocumented,skip if null,WARNING if enabled,no
+FREQUENCY_DRIFT,frequency vs median,50,MHz,>,exclusive,all,all,qubit,rule_defaults disabled,50,alert_rules,undocumented; formula abs(f-median)*1000 assumes GHz,skip if <2 frequencies,alert if enabled,no
+FRESH_H,calibration age,6,hours,<=,inclusive Fresh,all,all,backend,monitoring/freshness.py:23,6,none,undocumented,Unknown,UI freshness,with 12 and 24
+RECENT_H,calibration age,12,hours,<=,Recent,all,all,backend,freshness.py:25,12,none,undocumented,Unknown,UI,no
+AGING_H,calibration age,24,hours,<=,Aging then Stale,all,all,backend,freshness.py:27,24,none,undocumented,Unknown,UI and alert,yes with CALIBRATION_AGE
+ETA_GREEN,eta_cal,1.2,dimensionless,<=,required for GREEN,all,all,qubit,health_vector.py:14,1.2,none,undocumented,eta None blocks GREEN,router,frontend fallback 1.2
+ETA_YELLOW,eta_cal,1.5,dimensionless,>,YELLOW,all,all,qubit,health_vector.py:15,1.5,none,undocumented,skipped if eta None,router,frontend fallback
+DELTA_TH,delta_cal,2.0,sigma sum,>,YELLOW,all,all,qubit,health_vector.py:16,2,none,undocumented,delta None allowed on GREEN,router,no
+C_EXEC_MIN,C_exec,0.5,probability,>=,required for GREEN,all,all,qubit,health_vector.py:17,0.5,none,undocumented,None blocks GREEN,router,frontend fallback
+T_GATE_1Q,reference gate,0.05,us,constant,Cepheus comment 50 ns,default reference,used when measured duration missing,model,health_vector.py:10,0.05,replaced by mean gate_duration_ns/1000 when present,provider limit comment for Cepheus only,model returns None if t_gate invalid,F_limit C_exec,applied as default beyond Cepheus
+T_GATE_CZ,reference 2q,0.06,us,constant,60 ns Cepheus comment,reference,superconducting comment,model,health_vector.py:11,0.06,max of measured 1q and 2q means,provider limit comment,fallback,t_gate resolution,no
+PHYSICS_T2_2T1,T2 vs 2*T1,2,ratio,>,flag T2_EXCEEDS_2T1,all,all,qubit,physics_sanity.py:18,2,epsilon 1e-6,physical constraint comment Markovian; flag not rejection,no flag if either null,data quality flag,no
+DRIFT_PCT_CRIT,step percent,30,percent,>,CRITICAL_DRIFT,all,all,series,drift_analyzer.py,30,none,heuristic comment example,lt 2 points NORMAL,drift UI,no
+DRIFT_Z_CRIT,z vs expanding std,2.5,sigma,>,CRITICAL_DRIFT,all,all,series,drift_analyzer.py,2.5,none,heuristic,std 0 skips z,drift UI,distinct from anomaly z
+DRIFT_PCT_WARN,step percent,15,percent,>,DRIFTING,all,all,series,drift_analyzer.py,15,none,heuristic,same,drift UI,no
+DRIFT_Z_WARN,z,1.8,sigma,>,DRIFTING,all,all,series,drift_analyzer.py,1.8,none,heuristic,same,drift UI,no
+EWMA_ALPHA,anomaly,0.25,dimensionless,parameter,EWMA,all,all,series,anomaly_detector.py:7,0.25,none,statistical parameter undocumented vs a standard,lt 2 points INSUFFICIENT,anomaly UI,no
+Z_WARN,anomaly z,2.5,sigma,>=,WARNING,all,all,point,anomaly_detector.py:8,2.5,none,statistical decision,same,anomaly flags,no
+Z_CRIT,anomaly z,3.5,sigma,>=,ANOMALY,all,all,point,anomaly_detector.py:9,3.5,none,statistical decision,same,anomaly flags,no
+CHANGEPOINT,split score,2.0,pooled sigma,>=,CHANGE_POINT,all,all,series,anomaly_detector.py,2,min 8 points min_seg 4,statistical decision,skipped if short,anomaly flags,no
+TOPOLOGY_EDGE_RED,gate error color,0.03,probability,>,red link if no link stats,frontend,all,edge,TopologyExplorer.jsx,0.03,none,UI heuristic,grey if no sample,topology color,not the alert threshold
+STALE_MIN_UI,telemetry age,15,minutes,>,stale badge,frontend,all,backend,backendUtils.js,15,none,UI heuristic,null age is stale,inventory cards,distinct from 6h calibration
+DASH_GREEN_PCT,fleet green share,50,percent,>=,ok tone,frontend,excludes simulators,fleet,DashboardHome.jsx,50,none,UI heuristic,null if no qubits,overview KPI,no
+PLACEMENT_E2Q,variational caution,0.03,probability,>,caution for qaoa vqe,advisor,all,request,placement_advisor.py,0.03,none,heuristic,defaults e1q 0.01 e2q 0.02 ero 0.02 if missing,recommendation text,defaults can invent errors
+T1_FLOOR_CLAMP,T1 T2,0.01,us,max floor,clamp,normalizer,all,value,metric_bounds.py:30,0.01,none,heuristic,null stays null,stored telemetry,can lift tiny values
+LEGACY_ROUTER_SCORE,state to score,100 70 40 0,points,map,GREEN YELLOW RED UNKNOWN,API card,all,backend,health_vector_builder.py,those,none,undocumented display score,UNKNOWN is 0,legacy card,not a probability

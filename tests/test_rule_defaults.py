@@ -11,6 +11,18 @@ def test_rule_id_includes_backend():
     assert rule_id_for("ibm_fez", "T1") == "rule_ibm_fez_t1"
 
 
+def test_superconducting_includes_cz_and_dead_qubit_rules():
+    from app.alerts.rule_defaults import default_rules_for_backend
+
+    rules = default_rules_for_backend("rigetti_cepheus_1_108q", "superconducting", "hardware")
+    metrics = {r["metric_name"] for r in rules}
+    assert "GATE_ERROR_CZ" in metrics
+    assert "QUBIT_COHERENCE_MISSING" in metrics
+    assert "COUPLING_CZ_MISSING" in metrics
+    cz = next(r for r in rules if r["metric_name"] == "GATE_ERROR_CZ")
+    assert cz["enabled"] is True
+
+
 def test_coherence_uses_per_backend_rule_values():
     class Row:
         threshold_value = 123.0

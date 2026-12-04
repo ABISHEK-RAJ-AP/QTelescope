@@ -1,5 +1,15 @@
 /** Display wait time when vendor omits ETA but queue depth is non-zero. */
 
+/** Unknown depth sorts after every reported number, in either direction. */
+export function comparePending(a, b) {
+  const unknownA = a == null || !Number.isFinite(Number(a));
+  const unknownB = b == null || !Number.isFinite(Number(b));
+  if (unknownA && unknownB) return 0;
+  if (unknownA) return 1;
+  if (unknownB) return -1;
+  return Number(a) - Number(b);
+}
+
 export function formatPendingJobs(pending) {
   if (pending == null) return '—';
   return String(pending);

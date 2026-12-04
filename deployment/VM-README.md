@@ -51,6 +51,9 @@ The script asks for:
 | UI (nginx) | `http://<host>:4173` |
 | Health | `curl -s http://127.0.0.1:8000/api/v1/health/live` |
 
+C-DAC acceptance (pytest + VM curl): `./scripts/run_bengaluru_qa_bundle.sh` then  
+`TELESCOPE_BEARER_TOKEN=<session> ./scripts/verify_bengaluru_vm_matrix.sh`
+
 Restart API:
 
 ```bash

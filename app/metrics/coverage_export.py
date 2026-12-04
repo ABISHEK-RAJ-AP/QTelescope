@@ -10,10 +10,11 @@ from sqlalchemy.orm import Session
 
 from app.metrics.coverage import backend_metric_coverage
 from app.models.entities import BackendModel
+from app.services.fleet_visibility import fleet_backends_query
 
 
 def fleet_coverage_rows(db: Session) -> List[Dict[str, Any]]:
-    backends = db.query(BackendModel).order_by(BackendModel.backend_id.asc()).all()
+    backends = fleet_backends_query(db).order_by(BackendModel.backend_id.asc()).all()
     rows: List[Dict[str, Any]] = []
     for b in backends:
         cov = backend_metric_coverage(db, b.backend_id)
@@ -58,6 +59,7 @@ def coverage_export_csv(db: Session) -> str:
         "scope",
         "group",
         "state",
+        "pipeline_stage",
     ]
     writer = csv.DictWriter(buf, fieldnames=fieldnames, lineterminator="\n")
     writer.writeheader()

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatPendingJobs, formatWaitFromResolved, resolveWaitSeconds } from './queueWaitDisplay.js';
+import { comparePending, formatPendingJobs, formatWaitFromResolved, resolveWaitSeconds } from './queueWaitDisplay.js';
 
 describe('queueWaitDisplay', () => {
   it('uses history mean when vendor omits wait but jobs pending', () => {
@@ -13,6 +13,12 @@ describe('queueWaitDisplay', () => {
     const r = resolveWaitSeconds(3, null, {});
     expect(r.seconds).toBeNull();
     expect(formatWaitFromResolved(r, 3).text).toBe('—');
+  });
+
+  it('sorts unknown depth after every reported depth', () => {
+    const rows = [null, 0, 4].toSorted(comparePending);
+    expect(rows).toEqual([0, 4, null]);
+    expect(comparePending(null, 0)).toBeGreaterThan(0);
   });
 
   it('treats null pending as unknown depth', () => {

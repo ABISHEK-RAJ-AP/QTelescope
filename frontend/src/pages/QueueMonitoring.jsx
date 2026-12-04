@@ -25,7 +25,7 @@ import { COPY } from '../copy/operator.js';
 import { formatIST } from '../utils/time';
 import { DataPanelToolbar, SortableTh } from '../components/observability/DataViewToolbar.jsx';
 import { ListPager } from '../components/observability/ListPager.jsx';
-import { formatPendingJobs, formatWaitFromResolved, resolveWaitSeconds } from '../lib/queueWaitDisplay.js';
+import { comparePending, formatPendingJobs, formatWaitFromResolved, resolveWaitSeconds } from '../lib/queueWaitDisplay.js';
 import './QueueMonitoring.css';
 
 const POLL_MS = 15000;
@@ -193,8 +193,7 @@ export const QueueMonitoring = () => {
   };
 
   const anBy = useMemo(() => Object.fromEntries((analytics?.backends || []).map((b) => [b.backend_id, b])), [analytics]);
-  const pendingSort = (v) => (v == null ? -1 : Number(v));
-  const ranked = useMemo(() => (queues || []).toSorted((a, b) => pendingSort(b.pending_jobs) - pendingSort(a.pending_jobs)
+  const ranked = useMemo(() => (queues || []).toSorted((a, b) => comparePending(b.pending_jobs, a.pending_jobs)
     || (resolveWaitSeconds(b.pending_jobs, b.estimated_wait_time, null).seconds || 0)
     - (resolveWaitSeconds(a.pending_jobs, a.estimated_wait_time, null).seconds || 0)), [queues]);
 
@@ -205,15 +204,17 @@ export const QueueMonitoring = () => {
     }
     const mul = sort.dir === 'asc' ? 1 : -1;
     list.sort((a, b) => {
-      let c = 0;
-      if (sort.key === 'name') c = String(a.backend_name).localeCompare(String(b.backend_name));
-      else if (sort.key === 'wait') {
-        const wa = resolveWaitSeconds(a.pending_jobs, a.estimated_wait_time, anBy[a.backend_id]).seconds ?? -1;
-        const wb = resolveWaitSeconds(b.pending_jobs, b.estimated_wait_time, anBy[b.backend_id]).seconds ?? -1;
-        c = wa - wb;
+      if (sort.key === 'name') {
+        return String(a.backend_name).localeCompare(String(b.backend_name)) * mul;
       }
-      else c = pendingSort(a.pending_jobs) - pendingSort(b.pending_jobs);
-      return c * mul;
+      if (sort.key === 'wait') {
+        const wa = resolveWaitSeconds(a.pending_jobs, a.estimated_wait_time, anBy[a.backend_id]).seconds;
+        const wb = resolveWaitSeconds(b.pending_jobs, b.estimated_wait_time, anBy[b.backend_id]).seconds;
+        const cmp = comparePending(wa, wb);
+        return wa == null || wb == null ? cmp : cmp * mul;
+      }
+      const cmp = comparePending(a.pending_jobs, b.pending_jobs);
+      return a.pending_jobs == null || b.pending_jobs == null ? cmp : cmp * mul;
     });
     return list;
   }, [ranked, sort, backendFilter, anBy]);

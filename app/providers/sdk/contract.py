@@ -70,6 +70,6 @@ def run_adapter_contract(
     return {
         "ok": not errors,
         "errors": errors,
-        "lineage_mode": lineage,
+        "lineage_mode": adapter.lineage_mode(),
         "probe_backend_id": bid,
     }

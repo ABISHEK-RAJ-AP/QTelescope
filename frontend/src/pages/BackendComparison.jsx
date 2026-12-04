@@ -75,7 +75,6 @@ const VECTOR_CHARTS = [
     label: 'Coherence infidelity (1 − F_limit)',
     vectorKey: 'F_limit',
     transform: (v) => (v == null ? null : 1 - v),
-    yMax: 0.0025,
     tableFmt: (v) => (v == null ? null : (1 - v).toExponential(3)),
   },
   {

@@ -26,7 +26,7 @@ import { LayoutCustomizeToggle } from '../components/settings/LayoutCustomizeTog
 import { DashboardBentoGrid } from '../components/dashboard/DashboardBentoGrid.jsx';
 import { usePageLayout } from '../hooks/usePageLayout.js';
 import { buildBackendDetailsPath, buildTimelineInvestigationLocation } from '../lib/investigationLinks.js';
-import { STALE_MIN, ageMinutes, fmtAge, groupTimeline, isSimulatorBackend, lineageByProvider, sevBadge } from './fleetData.js';
+import { STALE_MIN, ageMinutes, fmtAge, groupTimeline, excludedFromLiveFleet, lineageByProvider, sevBadge } from './fleetData.js';
 import { STATE_TIER } from './backendUtils.js';
 import { FleetDataSourceBadge, StateBar } from './fleetShared.jsx';
 import { dropAlertsCoveredByIncidents } from './opsHelpers.js';
@@ -192,7 +192,7 @@ function DashboardHomeInner() {
       const warn = alertSummary?.warning_by_backend?.[b.backend_id] ?? 0;
       return {
         ...b,
-        lineage: lineage[b.provider_id] || (providers.length ? 'unknown' : null),
+        lineage: b.data_lineage || lineage[b.provider_id] || (providers.length ? 'unknown' : null),
         pending: q?.pending_jobs,
         calFresh: cal?.freshness_status,
         crit,
@@ -295,7 +295,7 @@ function DashboardHomeInner() {
 
   const fleetStateTotals = useMemo(() => {
     const t = { GREEN: 0, YELLOW: 0, RED: 0, UNKNOWN: 0 };
-    rows.filter((r) => !isSimulatorBackend(r)).forEach((r) => STATES.forEach((s) => { t[s] += r.counts?.[s] || 0; }));
+    rows.filter((r) => !excludedFromLiveFleet(r)).forEach((r) => STATES.forEach((s) => { t[s] += r.counts?.[s] || 0; }));
     return t;
   }, [rows]);
   const STATE_COLORS = getFleetStateChartColors();
@@ -303,8 +303,11 @@ function DashboardHomeInner() {
   const greenPct = qubitTotal ? Math.round((100 * fleetStateTotals.GREEN) / qubitTotal) : null;
   const totalPending = useMemo(() => {
     const fromFleet = d.fleetSummary?.pending_jobs_telemetry;
-    if (Number.isFinite(Number(fromFleet))) return Number(fromFleet);
-    return rows.reduce((sum, r) => sum + (Number(r.pending) || 0), 0);
+    if (fromFleet === null || fromFleet === undefined) {
+      const known = rows.map((r) => r.pending).filter((v) => v != null && Number.isFinite(Number(v)));
+      return known.length ? known.reduce((sum, v) => sum + Number(v), 0) : null;
+    }
+    return Number.isFinite(Number(fromFleet)) ? Number(fromFleet) : null;
   }, [d.fleetSummary, rows]);
 
   const kpiSnap = useMemo(() => {

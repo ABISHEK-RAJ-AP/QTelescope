@@ -69,7 +69,9 @@ def classical_infra_for_backend(
 
 def list_classical_infra(db: Session) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
-    for b in db.query(BackendModel).all():
+    from app.services.fleet_visibility import fleet_backends_query
+
+    for b in fleet_backends_query(db).all():
         row = classical_infra_for_backend(
             b.backend_id, b.provider_id, b.backend_type, b.qubit_count or 64
         )

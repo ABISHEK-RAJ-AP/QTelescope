@@ -1,0 +1,35 @@
+section,route,implementation,data_dependencies,completeness,tests,verification
+Overview,/app/overview,DashboardHome fleet KPIs health counts,health vector backends alerts queues,implemented; simulators excluded from green percent,frontend tests partial,VERIFIED_FROM_CODE
+Backends inventory,/app/backends/inventory,BackendInventory,GET /backends health counts,implemented,catalog tests,VERIFIED_FROM_CODE
+Backend detail,/app/backends/details/:id,BackendDetails qubits calibration topology,qubits telemetry gates,implemented; fidelity shown as 1-error,page tests sparse,VERIFIED_FROM_CODE
+Compare and routing,/app/telemetry/compare,BackendComparison plus health vector,same modality ranking gate,implemented; recommendation is sort by router rank queue F_limit,test_backend_comparison.py,VERIFIED_FROM_CODE
+Placement,/app/resources/placement,PlacementAdvisor,POST /advisor/placement,implemented; missing errors defaulted,no dedicated test found,VERIFIED_FROM_CODE
+Live telemetry,/app/telemetry/live,LiveTelemetry SSE and charts,events stream qubit telemetry,implemented; ion axis divides us by 1e6 for seconds display,format tests,VERIFIED_FROM_CODE
+Metrics explorer,/app/telemetry/explorer,MetricsExplorer,metrics registry coverage,implemented,coverage tests if present,PARTIALLY_VERIFIED
+Calibration,/app/telemetry/calibration,CalibrationStatus,calibration snapshots,implemented,freshness regression test,VERIFIED_FROM_CODE
+Drift,/app/telemetry/drift,DriftAnalysis,drift API,implemented,test_drift_analyzer.py,VERIFIED_FROM_CODE
+Trends,/app/telemetry/trends,HistoricalTrends,telemetry history,implemented,UNVERIFIED UI,VERIFIED_FROM_CODE
+Topology,/app/telemetry/topology,TopologyExplorer,connectivity gate error,implemented,sparse,VERIFIED_FROM_CODE
+Calibration timeline,/app/telemetry/cal-timeline,CalibrationTimeline,snapshots and T1,implemented,UNVERIFIED,VERIFIED_FROM_CODE
+Anomalies,/app/telemetry/anomalies,AnomalyMonitor,EWMA scan,implemented labs-style,test_anomaly_detector.py,VERIFIED_FROM_CODE
+Replay,/app/telemetry/replay,TemporalReplay,stored frames,implemented not live vendor,replay tests unknown,PARTIALLY_VERIFIED
+Metrics coverage,/app/telemetry/metrics,MetricsCoverage,coverage API,implemented honesty ladder in manifest,coverage module,VERIFIED_FROM_CODE
+Jobs,/app/execution/jobs,JobMonitoring,job_records,IBM IonQ Rigetti live adapters return empty job lists; mock fills jobs,job analytics tests unknown,VERIFIED_FROM_CODE
+Queues,/app/execution/queues,QueueMonitoring,backend_telemetry,Rigetti None; IonQ live 0; mock random,queue tests,VERIFIED_FROM_CODE
+Resource health,/app/resources/health,ResourceHealth,GET /health/vector,implemented,health_vector tests,VERIFIED_FROM_CODE
+Environment,/app/resources/environment,EnvironmentPage,facility ingest,separate from QPU calibration,unknown,PARTIALLY_VERIFIED
+Device capabilities,/app/resources/capabilities,DeviceCapabilities,DB after collection,sheet export not a second provider poll,mapper tests unknown,VERIFIED_FROM_CODE
+Platform health,/app/platform/health,PlatformHealth,collector health ingestion DB,infrastructure not qubit physics,admin collector tests,VERIFIED_FROM_CODE
+Alerts,/app/alerts,AlertsEvents,alerts table dynamic rules,implemented dedupe services exist,alert engine tests,VERIFIED_FROM_CODE
+Incidents,/app/alerts/incidents,AlertsEvents incidents,incident service,implemented,governance/incident tests partial,PARTIALLY_VERIFIED
+Action queue,/app/operate,OperationsCentre,alerts incidents collector,operational workflow,unknown depth,PARTIALLY_VERIFIED
+Timeline,/app/investigate/timeline,OpsTimeline,alerts incidents collector events,implemented,display tests,VERIFIED_FROM_CODE
+Reports,/app/reports,ReportsPage,report generator evidence,implemented,report session tests,PARTIALLY_VERIFIED
+Administration,/app/admin/*,AdministrationPage,credentials schedules rules users audit,implemented; secrets not reproduced here,auth and admin tests,VERIFIED_FROM_CODE
+Settings,/app/settings,UserSettings,preferences demo profile,demo vs live toggle,unknown,VERIFIED_FROM_CODE
+Onboarding,/app/onboarding,OnboardingFlow,provider connect,implemented,unknown,VERIFIED_FROM_CODE
+Design gallery,/app/design,DesignSystemGallery,none,internal,n/a,NOT_APPLICABLE
+Development studio,gated by monitoring_only,circuits simulation preflight,local simulation jobs,present in API when not monitoring-only,development tests,PARTIALLY_VERIFIED
+Governance,API /governance /approvals /quotas,workload approvals metering,not the quantum calibration path,present,governance tests,PARTIALLY_VERIFIED
+Research,/api/v1/research,novelty audit ask,not hardware telemetry,present,unknown,PARTIALLY_VERIFIED
+Federated,/api/v1/federated,snapshot import export,peer packages,present,unknown,PARTIALLY_VERIFIED

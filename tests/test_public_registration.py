@@ -28,7 +28,10 @@ def test_production_explicit_opt_in(monkeypatch):
 
 def test_register_endpoint_403_when_disabled(monkeypatch):
     monkeypatch.setenv("QRE_PROFILE", "production")
-    monkeypatch.delenv("ALLOW_PUBLIC_REGISTRATION", raising=False)
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("ALLOW_PUBLIC_REGISTRATION", "false")
+    monkeypatch.delenv("EVENT_PUBLIC_DEMO", raising=False)
+    assert public_registration_allowed() is False
     with TestClient(app) as client:
         r = client.post(
             "/api/v1/auth/register",

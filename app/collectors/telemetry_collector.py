@@ -1,9 +1,11 @@
 import datetime
+from typing import Optional
+
 from sqlalchemy.orm import Session
-from app.providers.ibm_adapter import IBMProviderAdapter
 from app.normalizers.telemetry_normalizer import TelemetryNormalizer
 from app.monitoring.freshness import CalibrationFreshnessMonitor
 from app.alerts.alert_engine import AlertEngine
+from app.alerts.frequency_history import attach_frequency_history
 from app.alerts.rule_eval import (
     coherence_thresholds,
     effective_thresholds,
@@ -26,29 +28,32 @@ class TelemetryCollector:
     Coordinates data collection from provider adapters, runs normalizers,
     computes freshness and health, checks alert rules, and persists multi-hardware telemetry.
     """
-    def __init__(self, db: Session, provider_adapter=None):
+    def __init__(self, db: Session, provider_adapter):
+        if provider_adapter is None:
+            raise ValueError("provider_adapter is required — refusing implicit IBM default")
         self.db = db
-        self.adapter = provider_adapter or IBMProviderAdapter()
+        self.adapter = provider_adapter
+
+    def _resolve_provider(self) -> tuple[str, str, str]:
+        """Return (provider_id, provider_name, provider_type). Requires adapter.provider_id (C-12)."""
+        pid = getattr(self.adapter, "provider_id", None)
+        if not pid:
+            raise ValueError(
+                "adapter must set provider_id — refusing class-name provider inference (C-12)"
+            )
+        from app.providers.catalog import catalog_by_id
+
+        row = catalog_by_id(str(pid))
+        if row:
+            return (
+                str(pid),
+                str(row.get("name") or pid),
+                str(row.get("type") or row.get("modality") or "custom"),
+            )
+        return (str(pid), str(pid), "custom")
 
     def run_full_collection_cycle(self):
-        adapter_cls = self.adapter.__class__.__name__
-        if "ProviderScopedMock" in adapter_cls:
-            prov_id = getattr(self.adapter, "provider_id", "ibm_quantum")
-            names = {
-                "ibm_quantum": ("IBM Quantum Platform", "ibm"),
-                "rigetti_quantum": ("Rigetti Computing", "rigetti"),
-                "ionq_quantum": ("IonQ Trapped-Ion", "ionq"),
-                "cdac_quantum": ("C-DAC Quantum Platform", "cdac"),
-            }
-            prov_name, prov_type = names.get(prov_id, (prov_id, "custom"))
-        elif "Rigetti" in adapter_cls:
-            prov_id, prov_name, prov_type = "rigetti_quantum", "Rigetti Computing", "rigetti"
-        elif "IonQ" in adapter_cls:
-            prov_id, prov_name, prov_type = "ionq_quantum", "IonQ Trapped-Ion", "ionq"
-        elif "OnPremise" in adapter_cls:
-            prov_id, prov_name, prov_type = "cdac_quantum", "C-DAC Quantum Platform", "cdac"
-        else:
-            prov_id, prov_name, prov_type = "ibm_quantum", "IBM Quantum Platform", "ibm"
+        prov_id, prov_name, prov_type = self._resolve_provider()
 
         # 1. Ensure Provider record
         provider = self.db.query(ProviderModel).filter(ProviderModel.provider_id == prov_id).first()
@@ -64,7 +69,12 @@ class TelemetryCollector:
 
         # 2. Backend Discovery
         backends = self.adapter.discover_backends()
-        lineage = infer_collection_lineage(backends)
+        if hasattr(self.adapter, "lineage_mode"):
+            lineage = self.adapter.lineage_mode()
+            if lineage == "stub" and backends:
+                lineage = infer_collection_lineage(backends)
+        else:
+            lineage = infer_collection_lineage(backends)
         self._last_lineage = lineage
         for b in backends:
             modality = b.get("qpu_modality") or ("trapped_ion" if "ionq" in b["backend_id"] else ("simulator" if b["backend_type"] == "simulator" else "superconducting"))
@@ -96,7 +106,7 @@ class TelemetryCollector:
                         qubit_id=f"{b['backend_id']}_Q{q_idx}",
                         backend_id=b["backend_id"],
                         qubit_index=q_idx,
-                        status="OPERATIONAL"
+                        status="UNKNOWN",
                     ))
                 self.db.commit()
                 
@@ -121,15 +131,16 @@ class TelemetryCollector:
                     ))
                 self.db.commit()
 
-        # Prune stale or disabled mock backends for this provider
+        # Prune only when discovery returned ids (empty discovery must not wipe inventory)
         discovered_ids = [b["backend_id"] for b in backends]
-        stale_backends = self.db.query(BackendModel).filter(
-            BackendModel.provider_id == prov_id,
-            ~BackendModel.backend_id.in_(discovered_ids)
-        ).all()
-        for sb in stale_backends:
-            purge_backend(self.db, sb.backend_id)
-        self.db.commit()
+        if discovered_ids:
+            stale_backends = self.db.query(BackendModel).filter(
+                BackendModel.provider_id == prov_id,
+                ~BackendModel.backend_id.in_(discovered_ids),
+            ).all()
+            for sb in stale_backends:
+                purge_backend(self.db, sb.backend_id)
+            self.db.commit()
 
         # 3. Collect Telemetry for discovered Backends
         for b in backends:
@@ -138,51 +149,68 @@ class TelemetryCollector:
             status_norm = TelemetryNormalizer.normalize_backend_status(
                 status_raw, provider_id=prov_id, lineage=lineage
             )
+            age_hrs: Optional[float] = None
+            freshness = "Unknown"
             self.db.add(BackendTelemetryModel(**status_norm))
             backend_row = self.db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
             if backend_row:
-                backend_row.operational_status = "ONLINE" if status_norm["operational"] else "OFFLINE"
-                msg = status_raw.get("status_message")
+                op = b.get("operational_status")
+                if op:
+                    backend_row.operational_status = str(op)
+                elif status_norm.get("operational") is False:
+                    backend_row.operational_status = "OFFLINE"
+                msg = status_raw.get("status_message") or b.get("status_message")
                 if msg:
                     backend_row.status_message = str(msg)
 
             # Backend Properties & Calibration
-            props_raw = self.adapter.get_backend_properties(backend_id)
-            calib_time = props_raw.get("calibration_timestamp", utcnow())
-            if isinstance(calib_time, str):
-                try:
-                    calib_time = datetime.datetime.fromisoformat(calib_time.replace("Z", "+00:00"))
-                except Exception:
-                    calib_time = utcnow()
+            props_raw = self.adapter.get_backend_properties(backend_id) or {}
+            calib_raw = props_raw.get("calibration_timestamp")
+            calib_time = None
+            if calib_raw is not None:
+                if isinstance(calib_raw, datetime.datetime):
+                    calib_time = calib_raw
+                elif isinstance(calib_raw, str) and calib_raw.strip():
+                    try:
+                        calib_time = datetime.datetime.fromisoformat(
+                            calib_raw.replace("Z", "+00:00")
+                        )
+                    except ValueError:
+                        calib_time = None
 
-            age_hrs, freshness = CalibrationFreshnessMonitor.calculate_freshness(calib_time)
-            from sqlalchemy import func
+            if calib_time is not None:
+                age_hrs, freshness = CalibrationFreshnessMonitor.calculate_freshness(calib_time)
+                from sqlalchemy import func
 
-            q_latest = self.db.query(func.max(QubitTelemetryModel.timestamp)).filter(
-                QubitTelemetryModel.backend_id == backend_id
-            ).scalar()
-            if q_latest:
-                q_naive = q_latest.replace(tzinfo=None) if getattr(q_latest, "tzinfo", None) else q_latest
-                now_naive = utcnow().replace(tzinfo=None) if utcnow().tzinfo else utcnow()
-                tel_age_h = max(0.0, (now_naive - q_naive).total_seconds() / 3600.0)
-                if tel_age_h > 12 and freshness in ("Fresh", "Recent", "Aging"):
-                    freshness = "Stale"
-                elif tel_age_h > 3 and freshness == "Fresh":
-                    freshness = "Aging"
+                q_latest = self.db.query(func.max(QubitTelemetryModel.timestamp)).filter(
+                    QubitTelemetryModel.backend_id == backend_id
+                ).scalar()
+                if q_latest:
+                    q_naive = q_latest.replace(tzinfo=None) if getattr(q_latest, "tzinfo", None) else q_latest
+                    now_naive = utcnow().replace(tzinfo=None) if utcnow().tzinfo else utcnow()
+                    tel_age_h = max(0.0, (now_naive - q_naive).total_seconds() / 3600.0)
+                    if tel_age_h > 12 and freshness in ("Fresh", "Recent", "Aging"):
+                        freshness = "Stale"
+                    elif tel_age_h > 3 and freshness == "Fresh":
+                        freshness = "Aging"
 
-            calib_snap = CalibrationSnapshotModel(
-                timestamp=utcnow(),
-                backend_id=backend_id,
-                calibration_timestamp=calib_time,
-                calibration_identifier=props_raw.get("calibration_identifier", f"calib_{backend_id}"),
-                calibration_age=age_hrs,
-                freshness_status=freshness,
-                metrics_summary={
-                    "qubits_count": len(props_raw.get("qubits", [])),
-                    "fridge_temperature_mK": (props_raw.get("general_properties") or {}).get("fridge_temperature_mK"),
-                }
-            )
-            self.db.add(calib_snap)
+                calib_snap = CalibrationSnapshotModel(
+                    timestamp=utcnow(),
+                    backend_id=backend_id,
+                    calibration_timestamp=calib_time,
+                    calibration_identifier=props_raw.get(
+                        "calibration_identifier", f"calib_{backend_id}"
+                    ),
+                    calibration_age=float(age_hrs if age_hrs is not None else 0.0),
+                    freshness_status=freshness,
+                    metrics_summary={
+                        "qubits_count": len(props_raw.get("qubits", [])),
+                        "fridge_temperature_mK": (props_raw.get("general_properties") or {}).get(
+                            "fridge_temperature_mK"
+                        ),
+                    },
+                )
+                self.db.add(calib_snap)
 
             qubits_norm = []
             gates_norm = []
@@ -215,10 +243,10 @@ class TelemetryCollector:
                         try:
                             job_data[date_key] = datetime.datetime.fromisoformat(val.replace("Z", "+00:00"))
                         except Exception:
-                            job_data[date_key] = utcnow()
+                            job_data.pop(date_key, None)
 
                 if not job_data.get("submitted_at"):
-                    job_data["submitted_at"] = utcnow()
+                    continue
 
                 existing_job = self.db.query(JobRecordModel).filter(JobRecordModel.job_id == job_data["job_id"]).first()
                 if not existing_job:
@@ -246,15 +274,26 @@ class TelemetryCollector:
             rules_list = list_backend_rules(self.db, backend_id)
             coh = coherence_thresholds(rules_dict, modality, backend_type)
             eff = effective_thresholds(rules_dict, modality, backend_type)
+            edge_rows = (
+                self.db.query(ConnectivityEdgeModel)
+                .filter(ConnectivityEdgeModel.backend_id == backend_id)
+                .all()
+            )
+            coupling_edges = [
+                {"source_qubit": e.source_qubit, "target_qubit": e.target_qubit}
+                for e in edge_rows
+            ]
             wait_s = status_norm.get("estimated_wait_time")
+            attach_frequency_history(self.db, backend_id, qubits_norm)
             triggered = AlertEngine.evaluate_telemetry(
                 backend_id=backend_id,
                 operational=status_norm["operational"],
                 pending_jobs=status_norm["pending_jobs"],
                 calibration_freshness=freshness,
-                calibration_age_hours=age_hrs,
+                calibration_age_hours=float(age_hrs) if age_hrs is not None else None,
                 qubits_telemetry=qubits_norm,
                 gates_telemetry=gates_norm,
+                coupling_edges=coupling_edges,
                 estimated_wait_s=float(wait_s) if wait_s is not None else None,
                 existing_active_alerts=active_alerts,
                 rules=rules_list,
@@ -271,9 +310,10 @@ class TelemetryCollector:
                 operational=status_norm["operational"],
                 pending_jobs=status_norm["pending_jobs"],
                 calibration_freshness=freshness,
-                calibration_age_hours=age_hrs,
+                calibration_age_hours=float(age_hrs) if age_hrs is not None else None,
                 qubits_telemetry=qubits_norm,
                 gates_telemetry=gates_norm,
+                coupling_edges=coupling_edges,
                 estimated_wait_s=float(wait_s) if wait_s is not None else None,
                 open_alerts=active_alerts,
                 rules=rules_list,

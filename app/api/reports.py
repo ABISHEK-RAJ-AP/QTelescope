@@ -14,6 +14,7 @@ from app.providers.catalog import CATALOG, stored_configured
 from app.facility.env_store import load_rows as load_env_rows
 from app.api.environment import import_environment, EnvImport
 from app.core.rbac import require_operator, require_permission
+from app.services.fleet_visibility import fleet_backends_query
 
 logger = logging.getLogger(__name__)
 
@@ -77,7 +78,9 @@ class ReportImportBody(BaseModel):
 
 def _build_report(report_type: str, db: Session) -> Tuple[str, str, List[str], List[Dict[str, Any]]]:
     if report_type == "backend_monitoring":
-        backends = db.query(BackendModel).options(_BACKEND_COLS).limit(EXPORT_ROW_CAP).all()
+        backends = (
+            fleet_backends_query(db).options(_BACKEND_COLS).limit(EXPORT_ROW_CAP).all()
+        )
         data = [{
             "backend_id": b.backend_id,
             "backend_name": b.backend_name,
@@ -315,7 +318,9 @@ def export_bundle(
     db: Session = Depends(get_db),
     _: str = Depends(require_permission("reports:export")),
 ):
-    backends = db.query(BackendModel).options(_BACKEND_COLS).limit(EXPORT_ROW_CAP).all()
+    backends = (
+        fleet_backends_query(db).options(_BACKEND_COLS).limit(EXPORT_ROW_CAP).all()
+    )
     alerts = (
         db.query(AlertModel)
         .options(_ALERT_COLS)

@@ -9,9 +9,16 @@ from app.analytics.anomaly_detector import analyze_metric_series
 from app.models.entities import BackendModel, QubitModel, QubitTelemetryModel
 
 METRICS = ("t1", "t2", "readout_error")
+POINT_CAP = 80
+HIT_CAP = 50
+WATCH_CAP = 8
+METHOD = (
+    "Heuristic EWMA residual plus a mean-shift screen on a capped sample of stored rows. "
+    "Not a calibrated control chart and not a vendor calibration verdict."
+)
 
 
-def _series_for(db: Session, backend_id: str, qubit_index: int, metric: str, limit: int = 80):
+def _series_for(db: Session, backend_id: str, qubit_index: int, metric: str, limit: int = POINT_CAP):
     rows = (
         db.query(QubitTelemetryModel)
         .filter(
@@ -35,12 +42,34 @@ def scan_fleet_anomalies(
 ) -> Dict[str, Any]:
     if metric not in METRICS:
         metric = "t1"
-    q = db.query(BackendModel)
+    from app.services.fleet_visibility import fleet_backends_query, visible_backend
+
+    if backend_id and not visible_backend(db, backend_id):
+        return {
+            "metric": metric,
+            "backends_scanned": 0,
+            "series_scanned": 0,
+            "insufficient_series": 0,
+            "anomaly_count": 0,
+            "warning_count": 0,
+            "hits": [],
+            "watch_list": [],
+            "coverage": {
+                "fleet_backends": 0,
+                "backends_scanned": 0,
+                "backends_not_scanned": 0,
+                "qubits_per_backend_cap": qubits_per_backend,
+                "points_per_series_cap": POINT_CAP,
+                "hits_omitted": 0,
+                "watch_omitted": 0,
+            },
+            "methodology": METHOD,
+        }
+    q = fleet_backends_query(db)
     if backend_id:
         q = q.filter(BackendModel.backend_id == backend_id)
-    else:
-        q = q.limit(max_backends)
-    backends = q.all()
+    fleet_total = q.count()
+    backends = q.order_by(BackendModel.backend_name.asc()).limit(max_backends).all()
     hits: List[Dict[str, Any]] = []
     watch: List[Dict[str, Any]] = []
     scanned = 0
@@ -88,7 +117,16 @@ def scan_fleet_anomalies(
         "insufficient_series": insufficient,
         "anomaly_count": sum(1 for h in hits if h["status"] == "ANOMALY"),
         "warning_count": sum(1 for h in hits if h["status"] == "WARNING"),
-        "hits": hits[:50],
-        "watch_list": watch[:8],
-        "methodology": "EWMA + change-point on stored telemetry; not vendor calibration verdict.",
+        "hits": hits[:HIT_CAP],
+        "watch_list": watch[:WATCH_CAP],
+        "coverage": {
+            "fleet_backends": fleet_total,
+            "backends_scanned": len(backends),
+            "backends_not_scanned": max(0, fleet_total - len(backends)),
+            "qubits_per_backend_cap": qubits_per_backend,
+            "points_per_series_cap": POINT_CAP,
+            "hits_omitted": max(0, len(hits) - HIT_CAP),
+            "watch_omitted": max(0, len(watch) - WATCH_CAP),
+        },
+        "methodology": METHOD,
     }

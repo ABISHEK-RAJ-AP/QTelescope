@@ -1,0 +1,7 @@
+metric_id,change,definition_status
+t2_us,Display name no longer says Ramsey,Protocol remains provider-specific and unset on ingest
+t1_us,IBM conversion requires a unit,Canonical unit microseconds
+frequency_ghz,IBM conversion requires a unit,Canonical unit GHz
+anharmonicity_mhz,Stored only after an explicit frequency-unit conversion,Signed MHz
+gate_duration_ns,No magnitude rescale,Canonical unit nanoseconds
+queue_pending,Absent provider field is null,Not zero

@@ -1,0 +1,27 @@
+id,severity,finding,correction,test,status,limitation
+R1,P0,IBM missing calibration date became now,Parser stores null,test_ibm_microseconds_are_not_scaled_again_and_missing_date_stays_unknown,fixed,Historical rows were not rewritten
+R2,P0,IBM T1 unit ignored,Explicit unit conversion; us is identity; s is times 1e6,test_duration_units_are_explicit,fixed,REST unit us example was not on the page opened
+R3,P0,Anharmonicity copied into an MHz field,GHz to MHz with sign; missing unit stays raw,test_anharmonicity_keeps_sign_and_converts_ghz_to_mhz,fixed,No live payload replay
+R4,P0,Gate duration below 1 multiplied by 1000,Removed,test_sub_nanosecond_duration_is_not_rescaled,fixed,Old stored rows that were already scaled are not migrated
+R5,P0,source_timestamp defaulted to ingest time,Null on new rows; copied historical rows flagged LEGACY_TIMESTAMP_UNVERIFIED,test_ingest_time_is_not_a_measurement_time,fixed,Values were not rewritten; 1670 qubit and 4580 gate rows flagged
+R6,P0,IonQ and IBM missing queue stored as 0,Null; fleet sum is null when nothing is known,test_ionq_missing_queue_is_not_zero,fixed,Mock mode can still emit mock queue numbers
+R7,P0,Capabilities overstated IonQ Rigetti and C-DAC,Sets reduced to live adapter output,test_capabilities_match_live_adapters,fixed,IBM job listing still unimplemented
+R8,P1,107-node Cepheus rejected; ISA marked ONLINE,Published 107 variant kept; status UNKNOWN,test_published_107_is_not_an_incomplete_parse_and_catalog_is_not_online,fixed,Interior holes remain incomplete; job acceptance still unknown
+R9,P1,Cepheus 50/60 ns used when duration missing,Measured duration only,test_missing_gate_duration_is_not_filled_with_a_cepheus_constant,fixed,F_limit is then missing
+R10,P1,Placement rose with shots and invented errors,Shot factor removed; missing errors stay missing,test_shot_count_does_not_change_placement_probability,fixed,Product of fidelities is still an advisory proxy
+R11,P1,F_limit treated as the physical fidelity,Documented; Markovian formula added and not wired,test_fidelity_models_stay_distinct,fixed,No channel simulation beyond the closed form
+R12,P2,UNKNOWN health score 0,Null,test_unknown_router_is_not_a_zero_health_score,fixed,Frontend does not render this field today
+R13,P2,Infidelity axis cap 0.0025,Removed,not a unit test,fixed,Browser chart not rechecked
+R14,P0,Simulated hardware counted in live fleet percent,excludedFromLiveFleet uses data_lineage,not a unit test,fixed,Browser not rechecked
+R15,P1,Frequency median called drift,Spatial value is frequency_deviation_mhz; frequency_drift_mhz is same-qubit history only,test_frequency_drift_is_temporal_and_spatial_deviation_is_separate,fixed,Collector does not yet store frequency history so the alert stays empty
+R16,P1,IonQ characterization not ingested,v0.3 parser keeps backend scope and converts timing from seconds,test_ionq_characterization_stays_backend_scoped,fixed,No live authenticated payload was replayed
+R17,P1,Thresholds 40/30 us vs published medians 25/10,Floors unchanged,existing modality tests,open,A median is not a critical threshold
+R19,P1,Unknown and on-prem used superconducting floors,No coherence floor; router stays UNKNOWN,test_unknown_and_on_prem_are_not_superconducting,fixed,Explicit per-backend rules are not invented
+R20,P1,Simulator used a 5 us coherence floor,No physical floor,test_simulator_backend_type_overrides_wrong_modality,fixed,Simulator can still show advisory F_limit when gate data exists
+R21,P2,Trapped-ion recovery was critical plus 10,Uses profile warning 1000000 us,test_trapped_ion_recovery_uses_warning_floor_not_crit_plus_10,fixed,Hysteresis is still a policy number not a measured limit
+R18,P1,EWMA not a calibrated chart,Sigma excludes the current point; a flat-series jump is an anomaly,test_detects_spike,partial,Still not a calibrated control chart; scan caps remain
+R25,P1,Two-qubit placement ignored coupling,Missing map or too-small component is excluded; all-to-all is not,test_coupling_map_blocks_two_qubit_placement_when_disconnected,fixed,Does not route a specific edge list
+R26,P1,Frequency history not loaded,Collector attaches stored samples before alerts,test_stored_frequency_history_is_attached_and_copied_timestamps_are_flagged,fixed,No history is invented when fewer than two samples exist
+R22,P0,IBM discovery defaulted queue length to 0 and inferred heavy-hex from a coupling map,Missing queue is null; topology stays unknown unless declared,test_coupling_map_is_not_heavy_hex_and_missing_queue_is_not_zero,fixed,A declared topology string is copied through
+R23,P1,Unknown queue sorted as negative depth,Unknown sorts after every reported number,queueWaitDisplay comparePending,fixed,Browser table was not clicked
+R24,P1,TestClient requests ran before schema existed,pytest_configure applies the schema on the in-memory engine,test_openapi_contract and test_rbac_exports,fixed,Full suite was not run as one process

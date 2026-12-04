@@ -12,7 +12,7 @@ ADMIN = {"X-User-Role": "Admin", "X-User-Name": "admin", "X-QRE-Dev-Ack": "1"}
 def test_catalog_service_defaults_and_upsert(monkeypatch, tmp_path):
     monkeypatch.setattr("app.services.backend_catalog._PATH", str(tmp_path / "catalog.json"))
     meta = get_catalog_entry("ibm_brisbane", provider_id="ibm_quantum")
-    assert meta["facility"] == "IBM Quantum"
+    assert meta["facility"] is None  # operator catalogue only; no vendor marketing default
     upsert_catalog("ibm_brisbane", owner="ops", facility="Lab-A", tags=["prod"])
     meta = get_catalog_entry("ibm_brisbane", provider_id="ibm_quantum")
     assert meta["owner"] == "ops"

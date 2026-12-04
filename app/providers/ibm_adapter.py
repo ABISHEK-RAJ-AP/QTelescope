@@ -18,12 +18,22 @@ def utcnow():
     return datetime.datetime.now(datetime.timezone.utc)
 
 
-def _opt_float(src: dict, key: str) -> Optional[float]:
-    val = src.get(key)
-    if val is None:
+def ibm_topology_type(cfg: Dict[str, Any]) -> str:
+    """A coupling map is not evidence of heavy-hex."""
+    declared = cfg.get("topology")
+    if isinstance(declared, str) and declared.strip():
+        return declared.strip()
+    return "unknown"
+
+
+def ibm_queue_length(status: Dict[str, Any]) -> Optional[int]:
+    if "length_queue" not in (status or {}):
+        return None
+    raw = status.get("length_queue")
+    if raw is None:
         return None
     try:
-        return float(val)
+        return int(raw)
     except (TypeError, ValueError):
         return None
 
@@ -32,6 +42,7 @@ class IBMProviderAdapter(BaseProviderAdapter):
     """IBM Cloud IAM + Qiskit Runtime REST. Mock only when ENABLE_MOCK_DATA is on."""
 
     def __init__(self, api_token: str = None):
+        self.provider_id = "ibm_quantum"
         self.api_token = api_token or settings.IBM_QUANTUM_TOKEN or os.getenv("IBM_QUANTUM_TOKEN", "")
         self.mock_fallback = MockProviderAdapter()
         self.is_authenticated = False
@@ -138,7 +149,7 @@ class IBMProviderAdapter(BaseProviderAdapter):
         return {
             "backend_id": backend_id,
             "operational": False,
-            "pending_jobs": 0,
+            "pending_jobs": None,
             "status_message": message,
             "timestamp": utcnow().isoformat(),
         }
@@ -197,7 +208,7 @@ class IBMProviderAdapter(BaseProviderAdapter):
                         "backend_name": display,
                         "backend_type": "hardware" if not cfg.get("simulator") else "simulator",
                         "qpu_modality": "superconducting",
-                        "topology_type": "heavy_hex" if cfg.get("coupling_map") else "unknown",
+                        "topology_type": ibm_topology_type(cfg),
                         "qubit_count": n_qubits or 0,
                         "operational_status": "ONLINE" if is_online else "OFFLINE",
                         "status_message": st.get("message") or ("Operational" if is_online else "Offline"),
@@ -205,7 +216,7 @@ class IBMProviderAdapter(BaseProviderAdapter):
                         "basis_gates": cfg.get("basis_gates") or [],
                         "modality_extensions": {
                             "crn": self.crn,
-                            "queue_length": st.get("length_queue", 0),
+                            "queue_length": ibm_queue_length(st),
                         },
                     }
                     if proc_label:
@@ -245,8 +256,8 @@ class IBMProviderAdapter(BaseProviderAdapter):
                 _, st = self._http_request(f"{self.base_url}/backends/{backend_id}/status", headers=headers, timeout=8)
                 is_op = bool(st.get("state") is True or st.get("status") in ["active", "online"])
                 pending = st.get("length_queue")
-                if pending is None:
-                    pending = st.get("pending_jobs", 0)
+                if pending is None and "pending_jobs" in st:
+                    pending = st.get("pending_jobs")
                 eta = (
                     st.get("estimated_time")
                     or st.get("estimated_wait")
@@ -298,57 +309,10 @@ class IBMProviderAdapter(BaseProviderAdapter):
                     headers=headers,
                     timeout=10,
                 )
-                cal_time = props.get("last_update_date") or utcnow().isoformat()
-                raw_qubits = props.get("qubits", [])
+                from app.providers.ibm_properties import parse_ibm_backend_properties
 
-                qubits = []
-                for idx, q_items in enumerate(raw_qubits):
-                    q_map = {item.get("name"): item.get("value") for item in q_items if "name" in item}
-                    t1 = _opt_float(q_map, "T1")
-                    t2 = _opt_float(q_map, "T2")
-                    if t1 is None and t2 is None:
-                        continue
-                    row = {"qubit_index": idx}
-                    if t1 is not None:
-                        row["t1"] = t1
-                    if t2 is not None:
-                        row["t2"] = t2
-                    for src, dest in (
-                        ("frequency", "frequency"),
-                        ("readout_error", "readout_error"),
-                        ("prob_meas0_prep1", "prob_meas0_prep1"),
-                        ("prob_meas1_prep0", "prob_meas1_prep0"),
-                        ("anharmonicity", "anharmonicity"),
-                        ("readout_length", "readout_length"),
-                    ):
-                        val = _opt_float(q_map, src)
-                        if val is not None:
-                            row[dest] = val
-                    qubits.append(row)
-
-                gates = []
-                for g in props.get("gates", []):
-                    params = {p.get("name"): p.get("value") for p in g.get("parameters", [])}
-                    err = _opt_float(params, "gate_error")
-                    length = _opt_float(params, "gate_length")
-                    gate = {
-                        "gate_name": g.get("name", "gate"),
-                        "gate_type": "1q" if len(g.get("qubits", [])) == 1 else "2q",
-                        "qubits": g.get("qubits", []),
-                    }
-                    if err is not None:
-                        gate["error_rate"] = err
-                    if length is not None:
-                        gate["gate_length"] = length
-                    gates.append(gate)
-
-                res = {
-                    "backend_id": backend_id,
-                    "calibration_timestamp": cal_time,
-                    "qubits": qubits,
-                    "gates": gates,
-                    "general_properties": {"last_update": cal_time},
-                }
+                parsed = parse_ibm_backend_properties(props if isinstance(props, dict) else {})
+                res = {"backend_id": backend_id, **parsed}
                 self.cached_props_map[backend_id] = (res, utcnow())
                 return res
             except Exception as err:

@@ -7,7 +7,10 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, List, Optional
 
-T_GATE_US = 0.05  # 50 ns reference 1Q pulse
+# Scenario assumptions only. Not a measured gate time. Measured paths must not fill these in.
+T_GATE_1Q_US = 0.05  # 50 ns, labeled reference
+T_GATE_CZ_US = 0.06  # 60 ns, labeled reference
+T_GATE_US = T_GATE_1Q_US  # backward compat for imports
 T1_CRIT_US = 40.0
 ETA_GREEN = 1.2
 ETA_YELLOW = 1.5
@@ -33,12 +36,27 @@ def _pos(x: Optional[float]) -> Optional[float]:
 
 
 def fidelity_limit(t1_us: Optional[float], t2_us: Optional[float], t_gate_us: float = T_GATE_US) -> Optional[float]:
+    """Advisory model F = 1 - t/(3 T1) - t/(3 T2). Not a measured fidelity.
+
+    A single-qubit idle Markovian average fidelity is a different expression
+    (see idle_markovian_average_fidelity). This function is not that model.
+    """
     t1, t2 = _pos(t1_us), _pos(t2_us)
     tg = _pos(t_gate_us)
     if t1 is None or t2 is None or tg is None:
         return None
     fl = 1.0 - (tg / (3.0 * t1) + tg / (3.0 * t2))
     return max(0.0, min(1.0, fl))
+
+
+def idle_markovian_average_fidelity(
+    t1_us: Optional[float], t2_us: Optional[float], t_us: Optional[float],
+) -> Optional[float]:
+    """F_avg = (3 + exp(-t/T1) + 2 exp(-t/T2)) / 6. Not used by the router."""
+    t1, t2, t = _pos(t1_us), _pos(t2_us), _pos(t_us)
+    if t1 is None or t2 is None or t is None:
+        return None
+    return (3.0 + math.exp(-t / t1) + 2.0 * math.exp(-t / t2)) / 6.0
 
 
 def eta_cal(f_gate: Optional[float], f_limit: Optional[float]) -> Optional[float]:
@@ -90,6 +108,11 @@ def c_exec(
     t_gate_us: float,
     t1_us: Optional[float],
 ) -> Optional[float]:
+    """Product of average fidelities times an extra T1 decay. Advisory proxy.
+
+    If the gate fidelities already include decoherence, the extra decay counts
+    that error twice. This is not a validated execution-success probability.
+    """
     t1 = _pos(t1_us)
     tg = _pos(t_gate_us)
     if f1q is None or f2q is None or pread is None or t1 is None or tg is None:
@@ -148,7 +171,7 @@ def assess_confidence(
 
 def route(
     t1: Optional[float],
-    t1_crit: float,
+    t1_crit: Optional[float],
     eta: Optional[float],
     delta: Optional[float],
     c_value: Optional[float],
@@ -161,6 +184,12 @@ def route(
             "state": "UNKNOWN",
             "action": "HOLD",
             "reasons": ["T1 missing — refuse GREEN"],
+        }
+    if t1_crit is None:
+        return {
+            "state": "UNKNOWN",
+            "action": "HOLD",
+            "reasons": ["No validated coherence threshold for this modality"],
         }
     if t1 < t1_crit:
         reasons.append(f"T1 {t1:.1f} µs < T1_crit {t1_crit:.1f} µs")
@@ -212,8 +241,8 @@ def evaluate_qubit(
     readout_error: Optional[float],
     gate_error_1q: Optional[float],
     gate_error_2q: Optional[float],
-    t_gate_us: float,
-    t1_crit: float,
+    t_gate_us: Optional[float],
+    t1_crit: Optional[float],
     t1_base: Optional[float] = None,
     sigma_t1: Optional[float] = None,
     env_severity: Optional[str] = None,

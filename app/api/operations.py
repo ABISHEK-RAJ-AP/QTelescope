@@ -20,6 +20,7 @@ from app.models.entities import AlertModel, BackendModel, BackendTelemetryModel,
 from app.services.collector_health import list_provider_health, scope_providers_for_fleet
 from app.services.collector_dlq import list_failures as list_collector_dlq
 from app.services.circuit_breaker import snapshot as circuit_snapshot
+from app.services.fleet_visibility import fleet_backends_query
 from app.services.incident_service import sync_incidents_from_alerts_if_stale
 from app.infra.classical_metrics import list_classical_infra
 from app.core.cache import cache_health as _cache_health
@@ -80,7 +81,7 @@ def _build_operations_centre(db: Session) -> Dict[str, Any]:
     open_incidents = []
     active_alerts = 0
     try:
-        backends = db.query(BackendModel).all()
+        backends = fleet_backends_query(db).all()
         open_incidents = (
             db.query(IncidentModel)
             .filter(IncidentModel.status.in_(["OPEN", "ACKNOWLEDGED", "INVESTIGATING"]))
@@ -103,8 +104,6 @@ def _build_operations_centre(db: Session) -> Dict[str, Any]:
     )
     collector_fail = sum(1 for c in collectors if c.get("status") not in ("OK", None))
 
-    live_backends = [b for b in backends if b.backend_id not in MOCK_BACKEND_IDS]
-
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "fleet": {
@@ -117,7 +116,7 @@ def _build_operations_centre(db: Session) -> Dict[str, Any]:
         "data_platform": {
             "enable_mock_data": settings.ENABLE_MOCK_DATA,
             "database_storage": database_storage_mode(settings.DATABASE_URL),
-            "platform_data_mode": platform_data_mode(settings.ENABLE_MOCK_DATA, bool(live_backends)),
+            "platform_data_mode": platform_data_mode(settings.ENABLE_MOCK_DATA, bool(backends)),
             "hybrid_demo": hybrid_demo_public_snapshot(),
             "discovery": get_discovery_status(),
         },
@@ -164,7 +163,7 @@ def _build_platform_health(db: Session) -> Dict[str, Any]:
         db_ok = False
         db_error = str(exc)[:200]
 
-    backends_all = db.query(BackendModel).all()
+    backends_all = fleet_backends_query(db).all()
     fleet_pids = list({b.provider_id for b in backends_all if b.provider_id})
     collectors = scope_providers_for_fleet(
         list_provider_health(),
@@ -180,9 +179,7 @@ def _build_platform_health(db: Session) -> Dict[str, Any]:
             .order_by(BackendTelemetryModel.timestamp.desc())
             .first()
         )
-        live_backends_exist = bool(
-            [b for b in db.query(BackendModel).all() if b.backend_id not in MOCK_BACKEND_IDS]
-        )
+        live_backends_exist = fleet_backends_query(db).count() > 0
     except Exception as exc:
         db.rollback()
         db_ok = False
@@ -268,7 +265,7 @@ def _dependency_snapshot(db: Session) -> List[Dict[str, Any]]:
     try:
         from app.models.entities import AlertModel, BackendModel
 
-        backends = db.query(BackendModel).all()
+        backends = fleet_backends_query(db).all()
         alert_counts: Dict[str, int] = {}
         for a in db.query(AlertModel).filter(AlertModel.status == "ACTIVE").all():
             if a.resource_type == "BACKEND" and a.resource_id:

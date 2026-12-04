@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.infra.classical_metrics import classical_infra_for_backend, list_classical_infra
-from app.models.entities import BackendModel
+from app.services.fleet_visibility import visible_backend
 
 router = APIRouter(prefix="/infra", tags=["Classical infrastructure"])
 
@@ -15,7 +15,7 @@ def get_fleet_classical_infra(db: Session = Depends(get_db)):
 
 @router.get("/classical/{backend_id}")
 def get_backend_classical_infra(backend_id: str, db: Session = Depends(get_db)):
-    b = db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
+    b = visible_backend(db, backend_id)
     if not b:
         raise HTTPException(status_code=404, detail="Backend not found")
     row = classical_infra_for_backend(

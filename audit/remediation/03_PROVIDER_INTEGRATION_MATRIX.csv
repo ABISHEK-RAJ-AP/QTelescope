@@ -1,0 +1,19 @@
+provider_id,adapter,state,queue,jobs,calibration_timestamp,per_qubit_t1,notes
+ibm_quantum,live,IMPLEMENTED_UNVERIFIED,passed through when length_queue or pending_jobs is present,unsupported empty list,only when last_update_date is present,when unit is present,No live payload this pass
+rigetti_quantum,live,IMPLEMENTED_UNVERIFIED,unsupported null,unsupported,not published by ISA parser,when ISA benchmark parses,107-node published variant accepted; status UNKNOWN
+ionq_quantum,live,PARTIALLY_SUPPORTED,unsupported null,unsupported,not ingested,not ingested,Characterization API not called
+cdac_quantum,live,AUTHENTICATION_REQUIRED,not ingested,not ingested,not ingested,not ingested,Empty properties when mock is off
+aws_braket,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
+azure_quantum,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
+google_quantum,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
+quantinuum,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
+iqm_quantum,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
+quera_quantum,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
+pasqal,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
+dwave,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
+qbraid,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
+oxford_qcs,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
+xanadu,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
+aqt,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
+custom_integration,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
+facility_env,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added

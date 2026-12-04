@@ -1,0 +1,16 @@
+surface,representation,metric,unit_formatting,scale,missing_display,stale_display,source,verification
+DashboardHome,KPI cards and ECharts,fleet router counts T1,fmtUs us ms s,log T1 us,Not available or em dash,banner after 2 min refresh,API health,VERIFIED_FROM_CODE
+DashboardHome,green percent,GREEN/total excluding simulators,integer percent,linear,null if no qubits,same,client sum of API counts,VERIFIED_FROM_CODE
+LiveTelemetry,T1 charts,t1,us; ion series divided by 1e6 shown as seconds,log or linear per option,N/A,Freshness patterns,API,VERIFIED_FROM_CODE
+BackendDetails,tables,T1 T2 readout prep,us and percent,n/a,em dash,15 min stale helper,API,VERIFIED_FROM_CODE
+BackendDetails,histograms,1-F_1q and 1-F_2q,percent,bins,skip null,n/a,health vector,VERIFIED_FROM_CODE
+BackendComparison,charts,1-F_limit and rates,percent; yMax 0.0025 on infidelity chart,linear capped,em dash,n/a,health vector,VERIFIED_FROM_CODE
+ResourceHealth,heatmap,health components,percentile 5-95 HSL ramp,relative not absolute,n/a,n/a,API,VERIFIED_FROM_CODE
+TopologyExplorer,graph,coupling and gate error,error>0.03 red if no stats,n/a,grey no sample,n/a,API,VERIFIED_FROM_CODE
+CalibrationStatus,buckets,age hours,Fresh Recent Aging Stale,categorical,Unknown,Stale badge,API,VERIFIED_FROM_CODE
+DriftAnalysis,charts,drift vs rolling mean,client percent delta tooltip,chart,n/a,n/a,API,VERIFIED_FROM_CODE
+QueueMonitoring,heatmap charts,pending and wait,jobs and hours labels,n/a,dash not zero per copy,n/a,API,VERIFIED_FROM_CODE
+AlertsEvents,tables meter,current vs threshold,units depend on metric,ratio cap 1.5,n/a,n/a,API,VERIFIED_FROM_CODE
+DataSourceBadge,chip,lineage,Live Simulated Demo catalog Stored Stale,categorical,Unavailable kind,Stale kind,telemetry_source,VERIFIED_FROM_CODE
+Reports,export preview,selected metrics,server formatting,n/a,policy nulls,n/a,reports API,PARTIALLY_VERIFIED
+Screenshots,none this session,n/a,n/a,n/a,n/a,n/a,browser not run,BLOCKED

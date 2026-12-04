@@ -14,8 +14,10 @@ def test_detects_spike():
     base = [100.0] * 12
     base.append(40.0)
     out = analyze_metric_series(_series(base), "t1")
-    assert out["status"] in ("ANOMALY", "WARNING", "CHANGE_POINT")
+    assert out["status"] == "ANOMALY"
     assert out["flags"]
+    assert out["latest_z"] is None
+    assert "earlier points" in out["methodology"]
 
 
 def test_stable_series():

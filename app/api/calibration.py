@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from app.core.database import get_db
 from app.models.entities import CalibrationSnapshotModel, BackendModel, QubitTelemetryModel
+from app.services.fleet_visibility import visible_backend
 from app.schemas.schemas import CalibrationSnapshotResponse
 
 router = APIRouter(prefix="/calibration", tags=["Calibration"])
@@ -116,7 +117,7 @@ def get_calibration_timeline(
     db: Session = Depends(get_db),
 ):
     """Calibration events plus bucketed mean T1 for drift context (from stored telemetry)."""
-    backend = db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
+    backend = visible_backend(db, backend_id)
     if not backend:
         raise HTTPException(status_code=404, detail="Backend not found")
 
@@ -172,7 +173,7 @@ def get_calibration_diff(
     top_n: int = Query(12, ge=1, le=50),
     db: Session = Depends(get_db),
 ):
-    backend = db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
+    backend = visible_backend(db, backend_id)
     if not backend:
         raise HTTPException(status_code=404, detail="Backend not found")
     from app.analytics.calibration_diff import build_calibration_diff

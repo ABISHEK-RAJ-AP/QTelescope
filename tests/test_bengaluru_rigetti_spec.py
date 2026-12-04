@@ -199,9 +199,55 @@ def test_tc43_no_gate_truncation_at_200():
     assert len(props["gates"]) == 250
 
 
-@pytest.mark.xfail(reason="Admin is_hidden not in schema yet (Bengaluru §8)")
-def test_tc44_admin_hide_backends():
-    pytest.skip("not implemented")
+def test_tc44_admin_hide_backends(monkeypatch):
+    """TC44: admin can hide backends from operator fleet (schema + API)."""
+    from app.core.config import settings
+    from app.core.database import Base, SessionLocal, engine
+    import app.models.entities as entities  # noqa: F401
+    from app.main import app
+    from app.models.entities import BackendModel, ProviderModel
+    from fastapi.testclient import TestClient
+
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        db.add(
+            ProviderModel(
+                provider_id="rigetti_quantum",
+                provider_name="Rigetti",
+                provider_type="rigetti",
+            )
+        )
+        db.add(
+            BackendModel(
+                backend_id="rigetti_cepheus_1_108q",
+                backend_name="Cepheus",
+                provider_id="rigetti_quantum",
+                backend_type="hardware",
+                qubit_count=108,
+                operational_status="ONLINE",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+    monkeypatch.setenv("ENFORCE_RBAC", "true")
+    monkeypatch.setattr(type(settings), "ENABLE_MOCK_DATA", property(lambda self: False))
+    client = TestClient(app)
+    admin = {"X-User-Role": "Admin", "X-User-Name": "admin", "X-QRE-Dev-Ack": "1"}
+    p = settings.API_V1_STR
+    assert (
+        client.patch(
+            f"{p}/admin/backends/rigetti_cepheus_1_108q/visibility",
+            json={"is_hidden": True},
+            headers=admin,
+        ).status_code
+        == 200
+    )
+    assert "rigetti_cepheus_1_108q" not in {
+        b["backend_id"] for b in client.get(f"{p}/backends").json()
+    }
 
 
 def test_tc49_all_qubits_dead_unknown_states():

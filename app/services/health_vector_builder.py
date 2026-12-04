@@ -36,20 +36,26 @@ from datetime import timedelta
 
 def _t1_crit_for_backend(
     db: Session, backend_id: str, modality: str | None, backend_type: str | None = None
-) -> float:
+) -> float | None:
     mod = resolve_coherence_modality(modality, backend_type)
+    prof = modality_profile(mod)
+    if prof is None:
+        return None
     rules = load_rules(db, backend_id)
-    floor = float(modality_profile(mod)["t1_crit_us"])
+    floor = float(prof["t1_crit_us"])
     raw = rule_threshold(rules, "T1", floor)
     return _coherence_rule_usable(mod, "T1", raw, floor)
 
 
 def _t2_crit_for_backend(
     db: Session, backend_id: str, modality: str | None, backend_type: str | None = None
-) -> float:
+) -> float | None:
     mod = resolve_coherence_modality(modality, backend_type)
+    prof = modality_profile(mod)
+    if prof is None:
+        return None
     rules = load_rules(db, backend_id)
-    floor = float(modality_profile(mod)["t2_crit_us"])
+    floor = float(prof["t2_crit_us"])
     raw = rule_threshold(rules, "T2", floor)
     return _coherence_rule_usable(mod, "T2", raw, floor)
 
@@ -88,15 +94,13 @@ def _gate_error_for(gates, qubit_index: int, fallback):
 
 
 def _resolve_2q_error(g2, qubit_index: int, fallback_1q, fallback_2q):
-    """Use backend 1Q mean as conservative 2Q proxy when the feed omits 2Q fidelity."""
+    """Never substitute 1Q error for missing 2Q — optimistic on Cepheus CZ."""
     g2e = _gate_error_for(g2, qubit_index, fallback_2q)
     if g2e is not None:
         return g2e, []
     if fallback_2q is not None:
         return fallback_2q, []
-    if fallback_1q is not None:
-        return fallback_1q, ["2Q gate fidelity not in feed; using backend 1Q mean as conservative proxy"]
-    return None, ["2Q gate fidelity missing — C_exec and η_cal may be unavailable"]
+    return None, ["2Q gate fidelity missing — C_exec may be unavailable; no 1Q proxy"]
 
 
 def _router_explanation(backend_state: str, counts: dict, env_sev: str, q_rows: list) -> str:
@@ -142,26 +146,21 @@ def _latest_telemetry_sources(db: Session, backend_ids: list[str]) -> dict[str, 
     return out
 
 
-def _t_gate_us(gates) -> float:
-    """Mean gate length in µs; DB column is nanoseconds."""
+def _t_gate_us(gates) -> float | None:
+    """Mean measured gate length in µs. DB column is nanoseconds. No invented fallback."""
     durs = [float(g.gate_duration) for g in gates if g.gate_duration is not None]
     if not durs:
-        return T_GATE_US
-    mean_ns = sum(durs) / len(durs)
-    return mean_ns / 1000.0
+        return None
+    return (sum(durs) / len(durs)) / 1000.0
 
 
-def _reference_t_gate_us(g1, g2) -> float:
-    """Conservative pulse time for F_limit — use 2Q (CZ/CX) when present, else 1Q."""
+def _reference_t_gate_us(g1, g2) -> float | None:
+    """Pulse time for F_limit from measured durations only."""
     t2 = _t_gate_us(g2) if g2 else None
     t1 = _t_gate_us(g1) if g1 else None
     if t2 is not None and t1 is not None:
         return max(t1, t2)
-    if t2 is not None:
-        return t2
-    if t1 is not None:
-        return t1
-    return T_GATE_US
+    return t2 if t2 is not None else t1
 
 
 def _history_by_qubit(db: Session, backend_id: str, n_qubits: int, per_qubit: int = 24):
@@ -185,7 +184,9 @@ def _history_by_qubit(db: Session, backend_id: str, n_qubits: int, per_qubit: in
 def build_health_vector_payload(db: Session) -> dict:
     from app.alerts.rule_backend import ensure_backend_rules
 
-    backends = db.query(BackendModel).all()
+    from app.services.fleet_visibility import fleet_backends_query
+
+    backends = fleet_backends_query(db).all()
     telemetry_src = _latest_telemetry_sources(db, [b.backend_id for b in backends])
     out = []
     for b in backends:
@@ -319,7 +320,8 @@ def build_health_vector_payload(db: Session) -> dict:
     return {
         "health_model_version": HEALTH_MODEL_VERSION,
         "disclaimer": "Advisory readiness only — not vendor calibration or scheduler exclusion.",
-        "t_gate_us": T_GATE_US,
+        "t_gate_us": None,
+        "t_gate_scenario_us": T_GATE_US,
         "routing_gates": {
             "eta_green_max": ETA_GREEN,
             "eta_yellow_max": ETA_YELLOW,
@@ -343,7 +345,7 @@ _STATE_LABEL = {
     "RED": "Degraded",
     "UNKNOWN": "Unknown",
 }
-_ROUTER_SCORE = {"GREEN": 100.0, "YELLOW": 70.0, "RED": 40.0, "UNKNOWN": 0.0}
+_ROUTER_SCORE = {"GREEN": 100.0, "YELLOW": 70.0, "RED": 40.0}
 _FACTOR_STATUS = {
     "GREEN": "HEALTHY",
     "YELLOW": "WARNING",
@@ -379,7 +381,7 @@ def legacy_backend_card(row: dict) -> dict:
     counts = row.get("counts") or {}
     return {
         "overall_health": _ROUTER_OVERALL.get(router, "UNKNOWN"),
-        "health_score": _ROUTER_SCORE.get(router, 0.0),
+        "health_score": _ROUTER_SCORE.get(router),
         "contributing_factors": [
             {
                 "name": "Health vector",

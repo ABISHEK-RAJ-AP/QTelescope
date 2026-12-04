@@ -1,0 +1,21 @@
+internal_field,user_visible_label,provider_source,meaning,type,unit,nullable,fallback,db_destination,architectures,verification
+backend_id,Backend id,adapter-specific slug,Stable identity,string,n/a,no,unknown,backends.backend_id,all,VERIFIED_FROM_CODE
+backend_name,Name,provider name or mock label,Display name,string,n/a,no,none,backends.backend_name,all,VERIFIED_WITH_RUNTIME_EVIDENCE
+provider_id,Provider,catalog id,Vendor integration,string,n/a,no,none,backends.provider_id,all,VERIFIED_FROM_CODE
+backend_type,Type,simulator flag or payload,hardware vs simulator,string,n/a,no,hardware,backends.backend_type,all,VERIFIED_WITH_RUNTIME_EVIDENCE
+qpu_modality,Modality,hardcoded per adapter or payload,Technology family label,string,n/a,yes,superconducting if null in threshold code,backends.qpu_modality,per adapter,VERIFIED_FROM_CODE
+topology_type,Topology,heavy_hex if coupling else unknown; octagonal_ring; all_to_all,Graph family label not a measured metric,string,n/a,yes,unknown,backends.topology_type,per adapter,VERIFIED_FROM_CODE
+qubit_count,Qubits,n_qubits or ISA node count,Physical nodes reported,integer,count,no,0,backends.qubit_count,all,VERIFIED_WITH_RUNTIME_EVIDENCE
+logical_qubit_count,not stored,none,Not implemented,n/a,n/a,n/a,n/a,none,n/a,NOT_IMPLEMENTED
+operational_status,Status,provider state or ISA topology completeness,Collapsed availability word,string,enum,no,OFFLINE/UNKNOWN paths,backends.operational_status,all,PARTIALLY_VERIFIED
+basis_gates,Basis gates,configuration or ISA instructions filtered,Native gate names,json,names,yes,none,backends.basis_gates,all,VERIFIED_FROM_CODE
+quantum_volume,Quantum volume,IBM configuration field if present,Vendor benchmark integer,integer,QV,yes,null,backends.quantum_volume,IBM when present,VERIFIED_FROM_CODE
+clops,CLOPS,IBM configuration field if present,Vendor benchmark,integer,CLOPS,yes,null,backends.clops,IBM when present,VERIFIED_FROM_CODE
+coupling_map,Topology edges,IBM coupling_map or ISA edges,Undirected or directed pairs as provided,rows,qubit index pairs,yes,empty,connectivity_edges,all,VERIFIED_FROM_CODE
+calibration_timestamp,Calibration time,IBM last_update_date; mock now; Rigetti properties omit it,Vendor calibration event or missing,datetime,UTC,yes on telemetry; required on snapshot row,IBM missing date becomes utcnow in adapter,calibration_snapshots.calibration_timestamp,IBM mock Rigetti historical,CONTRADICTORY
+pending_jobs,Queue depth,IBM status; IonQ live 0; Rigetti None; mock random,Jobs waiting,float,jobs,yes,None not zero in normalizer if key missing; IonQ live writes 0,backend_telemetry.pending_jobs,all,VERIFIED_FROM_CODE
+estimated_wait_time,Estimated wait,IBM float no unit conversion documented; Rigetti None; mock random,Wait estimate,float,undocumented for IBM,yes,None,backend_telemetry.estimated_wait_time,IBM mock,UNVERIFIED
+status_message,Status message,adapter string,Human explanation,string,n/a,yes,none,backends.status_message,all,VERIFIED_WITH_RUNTIME_EVIDENCE
+processor_type,Processor,IBM processor_type or hardcoded superconducting_transmon,Family label,string,n/a,yes,none,modality_extensions,IBM Rigetti,VERIFIED_FROM_CODE
+max_shots,not a first-class column,not parsed in live adapters reviewed,Not inventoried as stored limit,n/a,n/a,n/a,n/a,none,n/a,NOT_IMPLEMENTED
+device_location,not stored,none,Not implemented,n/a,n/a,n/a,n/a,none,n/a,NOT_IMPLEMENTED

@@ -8,7 +8,7 @@ class CalibrationFreshnessMonitor:
     @staticmethod
     def calculate_freshness(calibration_time: datetime.datetime, collection_time: datetime.datetime = None) -> Tuple[float, str]:
         if not calibration_time:
-            return 9999.0, "Unknown"
+            return None, "Unknown"
             
         if not collection_time:
             collection_time = datetime.datetime.utcnow()

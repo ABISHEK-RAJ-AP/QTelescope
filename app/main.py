@@ -19,6 +19,7 @@ from app.core.security_headers import SecurityHeadersMiddleware
 from app.core.origin_guard import OriginGuardMiddleware
 from app.core.write_rate_middleware import WriteRateLimitMiddleware
 from app.core.env_profile import is_production_profile
+from app.core.monitoring_only import monitoring_only_enabled
 from app.core.database import Base, engine, SessionLocal
 import app.models.entities  # Ensure all models are registered on Base.metadata
 import app.models.development  # noqa: F401 — Build workspace tables
@@ -263,7 +264,8 @@ app.include_router(events.router, prefix=settings.API_V1_STR)
 app.include_router(auth.router, prefix=settings.API_V1_STR)
 app.include_router(users.router, prefix=settings.API_V1_STR)
 app.include_router(environment.router, prefix=settings.API_V1_STR)
-app.include_router(development_router, prefix=settings.API_V1_STR)
+if not monitoring_only_enabled():
+    app.include_router(development_router, prefix=settings.API_V1_STR)
 app.include_router(governance_approvals_router, prefix=settings.API_V1_STR)
 app.include_router(governance_summary_router, prefix=settings.API_V1_STR)
 app.include_router(governance_quotas_router, prefix=settings.API_V1_STR)

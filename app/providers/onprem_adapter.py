@@ -69,6 +69,7 @@ class OnPremiseProviderAdapter(BaseProviderAdapter):
     """Lab controller REST. No invented PARAM QSim when mock is off."""
 
     def __init__(self, endpoint_url: str = None):
+        self.provider_id = "cdac_quantum"
         self.endpoint_url = (endpoint_url or settings.ONPREM_QPU_URL or os.getenv("ONPREM_QPU_URL") or "").rstrip("/")
         self.is_connected = False
         self._live_backends: Optional[List[Dict[str, Any]]] = None
@@ -127,7 +128,7 @@ class OnPremiseProviderAdapter(BaseProviderAdapter):
                 return {
                     "backend_id": backend_id,
                     "operational": b.get("operational_status") == "ONLINE",
-                    "pending_jobs": 0,
+                    "pending_jobs": None,
                     "status_message": b.get("status_message") or "",
                 }
         if settings.ENABLE_MOCK_DATA:
@@ -135,7 +136,7 @@ class OnPremiseProviderAdapter(BaseProviderAdapter):
         return {
             "backend_id": backend_id,
             "operational": False,
-            "pending_jobs": 0,
+            "pending_jobs": None,
             "status_message": "Controller unreachable" if not self.is_connected else "Not found",
         }
 

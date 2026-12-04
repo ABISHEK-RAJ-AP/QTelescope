@@ -12,6 +12,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.monitoring_only import reject_if_monitoring_only
 from app.core.permissions import role_has_permission
 from app.core.rbac import get_current_role, get_current_username, rbac_enforced
 from app.core.tenant import get_current_tenant
@@ -465,6 +466,7 @@ def dispatch_attempt_reconcile(
     tenant_id: str = Depends(get_current_tenant),
     username: str = Depends(get_current_username),
 ):
+    reject_if_monitoring_only()
     _require_any(role, "dispatch:reconcile", "platform:manage")
     try:
         result = reconcile_dispatch_attempt(
@@ -492,6 +494,7 @@ def dispatch_attempt(
     tenant_id: str = Depends(get_current_tenant),
     username: str = Depends(get_current_username),
 ):
+    reject_if_monitoring_only()
     _require("executions:submit", role)
     try:
         return create_dispatch_attempt(
@@ -515,6 +518,7 @@ def authorize(
     role: str = Depends(get_current_role),
     tenant_id: str = Depends(get_current_tenant),
 ):
+    reject_if_monitoring_only()
     _require("approvals:decide", role)
     try:
         return authorize_dispatch(

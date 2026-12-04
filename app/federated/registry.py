@@ -5,29 +5,32 @@ import json
 import os
 from typing import Any, Dict, List
 
+from app.core.env_profile import is_production_profile
 from app.providers.catalog import DATA_DIR
 
 REGISTRY_PATH = os.path.join(DATA_DIR, "federation_registry.json")
 SNAPSHOT_DIR = os.path.join(DATA_DIR, "federation_snapshots")
 
+_DEMO_PEERS: List[Dict[str, Any]] = [
+    {
+        "site_id": "demo-iitr-lab",
+        "site_name": "Demo IITR Lab (imported snapshot)",
+        "snapshot_file": "demo_iitr_lab.json",
+        "aggregate_url": None,
+    }
+]
+
 DEFAULT_REGISTRY: Dict[str, Any] = {
     "local_site_id": "cdac-national-hub",
     "local_site_name": "C-DAC National Observability Hub",
-    "peers": [
-        {
-            "site_id": "demo-iitr-lab",
-            "site_name": "Demo IITR Lab (imported snapshot)",
-            "snapshot_file": "demo_iitr_lab.json",
-            "aggregate_url": None,
-        }
-    ],
+    "peers": [] if is_production_profile() else list(_DEMO_PEERS),
 }
 
 
 def ensure_federation_layout() -> None:
     os.makedirs(SNAPSHOT_DIR, exist_ok=True)
     demo = os.path.join(SNAPSHOT_DIR, "demo_iitr_lab.json")
-    if not os.path.exists(demo):
+    if not os.path.exists(demo) and not is_production_profile():
         with open(demo, "w", encoding="utf-8") as f:
             json.dump(
                 {

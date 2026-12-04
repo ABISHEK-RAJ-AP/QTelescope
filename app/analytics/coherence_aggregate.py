@@ -56,7 +56,9 @@ def coherence_rows_for_backends(db: Session, backends: Iterable[BackendModel]) -
 
 
 def build_coherence_snapshot(db: Session) -> dict:
-    backends = db.query(BackendModel).all()
+    from app.services.fleet_visibility import fleet_backends_query
+
+    backends = fleet_backends_query(db).all()
     out = coherence_rows_for_backends(db, backends)
     modality_buckets: dict = {}
     for row in out:

@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.analytics.health_vector import HEALTH_MODEL_VERSION
 from app.core.config import settings
 from app.core.provenance import database_storage_mode, platform_data_mode, MOCK_BACKEND_IDS
+from app.services.fleet_visibility import visible_backend_rows
 from app.models.entities import (
     AlertModel,
     BackendModel,
@@ -44,6 +45,24 @@ def _json_bytes(obj: Any) -> bytes:
     return json.dumps(obj, indent=2, default=str).encode("utf-8")
 
 
+def _period_classification(per_backend: List[dict]) -> str:
+    """Evidence period coverage label (C-19 audit gap: completeness classification)."""
+    live = [r for r in per_backend if not r.get("is_demo_catalog_id")]
+    if not live:
+        return "unavailable"
+    complete = all(
+        r.get("has_qubit_telemetry")
+        and r.get("has_calibration_snapshot")
+        and r.get("calibration_timestamp_present")
+        for r in live
+    )
+    if complete:
+        return "complete"
+    if any(r.get("has_qubit_telemetry") or r.get("has_calibration_snapshot") for r in live):
+        return "partial"
+    return "stale"
+
+
 def _in_period(ts: Optional[datetime], start: Optional[datetime], end: Optional[datetime]) -> bool:
     if ts is None:
         return start is None and end is None
@@ -65,15 +84,17 @@ def build_evidence_payload(
     include_calibration: bool = True,
     include_qubit_summary: bool = True,
 ) -> Dict[str, Any]:
-    backends_q = db.query(BackendModel)
-    if backend_id:
-        backends_q = backends_q.filter(BackendModel.backend_id == backend_id)
-    backends = backends_q.all()
+    backends = visible_backend_rows(db, backend_id=backend_id)
     backend_ids = [b.backend_id for b in backends]
     live_ids = [bid for bid in backend_ids if bid not in MOCK_BACKEND_IDS]
+    excluded_demo = not settings.ENABLE_MOCK_DATA
 
     provenance = {
         "enable_mock_data": settings.ENABLE_MOCK_DATA,
+        "demo_catalog_excluded": excluded_demo,
+        "fleet_visibility": "live_hardware_and_discovered_only"
+        if excluded_demo
+        else "mock_catalog_union_hardware",
         "database_storage": database_storage_mode(settings.DATABASE_URL),
         "platform_data_mode": platform_data_mode(settings.ENABLE_MOCK_DATA, bool(live_ids)),
         "health_model_version": HEALTH_MODEL_VERSION,
@@ -82,6 +103,7 @@ def build_evidence_payload(
             "Package may contain simulated catalog telemetry when ENABLE_MOCK_DATA is true "
             "or when vendor credentials are absent. Check telemetry_source on telemetry rows."
         ),
+        "hidden_backends_excluded": True,
     }
 
     backend_rows = [
@@ -97,9 +119,14 @@ def build_evidence_payload(
         for b in backends
     ]
 
+    allowed_backends = set(backend_ids)
     alerts: List[dict] = []
     if include_alerts:
+        from app.alerts.alert_engine import AlertEngine
+
         for a in db.query(AlertModel).all():
+            if allowed_backends and AlertEngine._alert_backend_id(a) not in allowed_backends:
+                continue
             if backend_id and backend_id not in (a.resource_id or ""):
                 if not (a.resource_id or "").startswith(backend_id):
                     continue
@@ -121,6 +148,8 @@ def build_evidence_payload(
     incidents: List[dict] = []
     if include_incidents:
         for inc in db.query(IncidentModel).all():
+            if inc.backend_id and inc.backend_id not in allowed_backends:
+                continue
             if backend_id and inc.backend_id != backend_id:
                 continue
             if not _in_period(inc.last_detected_at, period_start, period_end):
@@ -140,6 +169,8 @@ def build_evidence_payload(
     calibrations: List[dict] = []
     if include_calibration:
         for s in db.query(CalibrationSnapshotModel).all():
+            if s.backend_id not in allowed_backends:
+                continue
             if backend_id and s.backend_id != backend_id:
                 continue
             if not _in_period(s.timestamp, period_start, period_end):
@@ -186,6 +217,44 @@ def build_evidence_payload(
                 }
             )
 
+    per_backend_completeness: List[dict] = []
+    for b in backends:
+        bid = b.backend_id
+        latest_cal = (
+            db.query(CalibrationSnapshotModel)
+            .filter(CalibrationSnapshotModel.backend_id == bid)
+            .order_by(CalibrationSnapshotModel.timestamp.desc())
+            .first()
+        )
+        latest_q = (
+            db.query(QubitTelemetryModel.timestamp)
+            .filter(QubitTelemetryModel.backend_id == bid)
+            .order_by(QubitTelemetryModel.timestamp.desc())
+            .first()
+        )
+        latest_telem = (
+            db.query(BackendTelemetryModel)
+            .filter(BackendTelemetryModel.backend_id == bid)
+            .order_by(BackendTelemetryModel.timestamp.desc())
+            .first()
+        )
+        queue_known = latest_telem is not None and latest_telem.pending_jobs is not None
+        per_backend_completeness.append(
+            {
+                "backend_id": bid,
+                "is_demo_catalog_id": bid in MOCK_BACKEND_IDS,
+                "has_calibration_snapshot": latest_cal is not None,
+                "calibration_timestamp_present": bool(
+                    latest_cal and latest_cal.calibration_timestamp
+                ),
+                "has_qubit_telemetry": latest_q is not None,
+                "queue_depth_known": queue_known,
+                "latest_telemetry_source": (
+                    latest_telem.telemetry_source if latest_telem else None
+                ),
+            }
+        )
+
     queue_samples: List[dict] = []
     for bid in backend_ids:
         telem = (
@@ -209,12 +278,15 @@ def build_evidence_payload(
                 }
             )
 
+    period_class = _period_classification(per_backend_completeness)
+
     return {
         "provenance": provenance,
         "scope": {
             "backend_id": backend_id,
             "period_start": period_start.isoformat() if period_start else None,
             "period_end": period_end.isoformat() if period_end else None,
+            "period_classification": period_class,
         },
         "backends": backend_rows,
         "alerts": alerts,
@@ -223,8 +295,9 @@ def build_evidence_payload(
         "qubit_summary": qubit_summary,
         "queue_telemetry_samples": queue_samples,
         "data_quality_notes": {
-            "collection_gaps": "Not computed in v1 — inspect queue_telemetry_samples density.",
+            "collection_gaps": "See per_backend_completeness for calibration, qubit, and queue coverage.",
             "simulated_backends": [b["backend_id"] for b in backend_rows if b["is_demo_catalog_id"]],
+            "per_backend_completeness": per_backend_completeness,
         },
     }
 

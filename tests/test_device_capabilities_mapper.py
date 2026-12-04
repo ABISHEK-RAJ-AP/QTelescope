@@ -10,6 +10,7 @@ from app.integrations.device_capabilities.vocabulary import DEVICE_STATUS, JOB_S
 
 def test_status_online_idle_busy():
     assert map_operational_status("ONLINE", 0) == "IDLE"
+    assert map_operational_status("ONLINE", None) == "IDLE"
     assert map_operational_status("ONLINE", 3) == "BUSY"
     assert map_operational_status("OFFLINE", 9) == "OFFLINE"
     assert map_operational_status("MAINTENANCE", 0) == "MAINTENANCE"

@@ -1,0 +1,5 @@
+endpoint,change,verified
+GET fleet summary,pending_jobs_telemetry null when no queue is known,existing queue test still expects sum 7 when one backend reports 7
+SSE tick,scoped pending null instead of 0,not separately tested
+health card,health_score null for UNKNOWN,unit test on legacy_backend_card
+other handlers,unchanged,not re-enumerated

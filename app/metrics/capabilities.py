@@ -5,27 +5,20 @@ from typing import Dict, List, Set
 
 # Live wired providers + mock demo path
 PROVIDER_METRICS: Dict[str, Set[str]] = {
+    # Only fields the live adapter actually returns. Empty means catalog/auth only.
     "ibm_quantum": {
         "t1_us", "t2_us", "readout_error", "frequency_ghz",
         "gate_error_1q", "gate_error_2q", "gate_duration_ns",
         "queue_pending", "queue_wait_s", "calibration_timestamp",
-        "topology_edges", "job_status",
+        "topology_edges",
     },
     "rigetti_quantum": {
         "t1_us", "t2_us", "readout_error",
-        "gate_error_1q", "gate_error_2q", "gate_duration_ns",
-        "queue_pending", "calibration_timestamp", "topology_edges", "job_status",
-    },
-    "ionq_quantum": {
-        "t1_us", "t2_us", "readout_error",
         "gate_error_1q", "gate_error_2q",
-        "queue_pending", "queue_wait_s", "calibration_timestamp", "job_status",
+        "topology_edges",
     },
-    "cdac_quantum": {
-        "t1_us", "t2_us", "readout_error",
-        "gate_error_1q", "gate_error_2q",
-        "queue_pending", "queue_wait_s", "calibration_timestamp", "topology_edges", "job_status",
-    },
+    "ionq_quantum": set(),
+    "cdac_quantum": set(),
 }
 
 def provider_capability_matrix() -> List[dict]:

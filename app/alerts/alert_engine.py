@@ -33,14 +33,15 @@ class AlertEngine:
     def evaluate_telemetry(
         backend_id: str,
         operational: bool,
-        pending_jobs: int,
+        pending_jobs: Optional[int],
         calibration_freshness: str,
-        calibration_age_hours: float,
+        calibration_age_hours: Optional[float],
         qubits_telemetry: List[Dict[str, Any]],
         existing_active_alerts: List[AlertModel],
         *,
         rules: Optional[List[AlertRuleModel]] = None,
         gates_telemetry: Optional[List[Dict[str, Any]]] = None,
+        coupling_edges: Optional[List[Dict[str, Any]]] = None,
         estimated_wait_s: Optional[float] = None,
         coherence: Optional[Dict[str, float]] = None,
         queue_threshold: float = 50.0,
@@ -48,8 +49,9 @@ class AlertEngine:
         readout_error_threshold: Optional[float] = None,
         rule_severities: Optional[Dict[str, str]] = None,
     ) -> List[AlertModel]:
-        coh = coherence or {"t1_crit_us": 40.0, "t2_crit_us": 30.0, "t1_warn_us": 50.0}
-        t1_warn = float(coh.get("t1_warn_us", float(coh.get("t1_crit_us", 40.0)) + 10.0))
+        coh = coherence if coherence is not None else {"t1_crit_us": 40.0, "t2_crit_us": 30.0, "t1_warn_us": 50.0}
+        raw_warn = coh.get("t1_warn_us")
+        t1_warn = float(raw_warn) if raw_warn is not None else None
 
         active_by_key = {
             f"{a.resource_type}:{a.resource_id}:{a.alert_type}": a
@@ -96,6 +98,7 @@ class AlertEngine:
                 calibration_freshness=calibration_freshness or "Unknown",
                 qubits=qubits_telemetry or [],
                 gates=gates_telemetry or [],
+                edges=coupling_edges or [],
             )
             new_alerts.extend(
                 evaluate_dynamic_rules(
@@ -116,6 +119,8 @@ class AlertEngine:
             return rid.rsplit("_Q", 1)[0]
         if alert.resource_type == "GATE" and "_" in rid:
             return rid.split("_", 1)[0]
+        if alert.resource_type == "EDGE" and "_E" in rid:
+            return rid.rsplit("_E", 1)[0]
         return rid
 
     @staticmethod
@@ -140,14 +145,16 @@ class AlertEngine:
         *,
         rules: Optional[List[AlertRuleModel]] = None,
         gates_telemetry: Optional[List[Dict[str, Any]]] = None,
+        coupling_edges: Optional[List[Dict[str, Any]]] = None,
         estimated_wait_s: Optional[float] = None,
         coherence: Optional[Dict[str, float]] = None,
         queue_threshold: float = 50.0,
         calibration_age_threshold: float = 24.0,
         readout_error_threshold: Optional[float] = None,
     ) -> int:
-        coh = coherence or {"t1_crit_us": 40.0, "t2_crit_us": 30.0, "t1_warn_us": 50.0}
-        t1_warn = float(coh.get("t1_warn_us", float(coh.get("t1_crit_us", 40.0)) + 10.0))
+        coh = coherence if coherence is not None else {"t1_crit_us": 40.0, "t2_crit_us": 30.0, "t1_warn_us": 50.0}
+        raw_warn = coh.get("t1_warn_us")
+        t1_warn = float(raw_warn) if raw_warn is not None else None
         now = datetime.datetime.utcnow()
         resolved = 0
 
@@ -171,6 +178,7 @@ class AlertEngine:
                 calibration_freshness=calibration_freshness or "Unknown",
                 qubits=qubits_telemetry or [],
                 gates=gates_telemetry or [],
+                edges=coupling_edges or [],
             )
             resolved += resolve_dynamic_rules(
                 backend_id,

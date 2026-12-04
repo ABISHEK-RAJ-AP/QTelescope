@@ -74,13 +74,12 @@ def _tick_snapshot(backend_id: Optional[str] = None):
         tel_map = _latest_telemetry_map(db)
         if scope:
             row = tel_map.get(scope)
-            pending_telemetry = int(row.pending_jobs) if row and row.pending_jobs is not None else 0
+            pending_telemetry = int(row.pending_jobs) if row and row.pending_jobs is not None else None
         else:
-            pending_telemetry = sum(
-                int(r.pending_jobs)
-                for r in tel_map.values()
-                if r.pending_jobs is not None
-            )
+            known_pending = [
+                int(r.pending_jobs) for r in tel_map.values() if r.pending_jobs is not None
+            ]
+            pending_telemetry = sum(known_pending) if known_pending else None
 
         coh = build_coherence_snapshot(db)
         if scope:
@@ -128,8 +127,8 @@ def _tick_snapshot(backend_id: Optional[str] = None):
             "active_alerts": int(active_alerts),
             "queued_jobs": int(queued),
             "running_jobs": int(running),
-            "pending_jobs": int(pending_telemetry),
-            "pending_jobs_telemetry": int(pending_telemetry),
+            "pending_jobs": pending_telemetry,
+            "pending_jobs_telemetry": pending_telemetry,
             "queued_jobs_records": int(queued),
             "t1_by_modality": t1_by_modality,
             "coherence_note": coh.get("comparison_note"),

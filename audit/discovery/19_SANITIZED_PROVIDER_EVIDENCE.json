@@ -1,0 +1,120 @@
+{
+  "document": "sanitized provider evidence",
+  "investigation_date": "2026-12-04",
+  "rules": [
+    "No API keys, tokens, session ids, or user records.",
+    "No raw HTTP response bodies were captured in this session.",
+    "TEST_FIXTURE entries are constructed in unit tests, not devices.",
+    "LOCAL_DB_AGGREGATE entries are SQL aggregates from data/qtelescope.db opened read-only."
+  ],
+  "test_fixtures": [
+    {
+      "class": "TEST_FIXTURE",
+      "id": "tc09_rigetti_t1_seconds",
+      "source": "tests/test_bengaluru_rigetti_spec.py",
+      "input_characteristic": {"name": "T1", "value_seconds": 3.2e-5, "error_seconds": 1e-6},
+      "expected_stored_t1_us": 32.0,
+      "note": "Illustrates the adapter formula value*1e6. Not a Cepheus measurement."
+    }
+  ],
+  "local_database_aggregates": {
+    "class": "LOCAL_DB_AGGREGATE",
+    "engine": "sqlite data/qtelescope.db",
+    "backends": [
+      {
+        "backend_id": "ibm_brisbane",
+        "provider_id": "ibm_quantum",
+        "backend_type": "hardware",
+        "qpu_modality": "superconducting",
+        "qubit_count": 127,
+        "operational_status": "ONLINE",
+        "telemetry_source": "simulated:ibm_quantum",
+        "qubit_rows": 635,
+        "distinct_qubits": 127,
+        "t1_us_min": 36.03288210969978,
+        "t1_us_max": 253.79681202464315,
+        "t2_us_min": 28.35052108073396,
+        "t2_us_max": 269.94757580174064,
+        "frequency_min": 4.8,
+        "frequency_max": 5.808,
+        "gate_duration_ns_min": 35.0,
+        "gate_duration_ns_max": 220.0,
+        "source_timestamp_equals_ingest": true,
+        "interpretation": "Mock generator. Do not use as IBM hardware evidence. Durations 35 and 220 match mock_data.py."
+      },
+      {
+        "backend_id": "ionq_forte",
+        "provider_id": "ionq_quantum",
+        "backend_type": "hardware",
+        "qpu_modality": "trapped_ion",
+        "qubit_count": 36,
+        "operational_status": "ONLINE",
+        "telemetry_source": "simulated:ionq_quantum",
+        "qubit_rows": 180,
+        "distinct_qubits": 36,
+        "t1_us_min": 9226371.645398427,
+        "t1_us_max": 10789489.643702019,
+        "t2_us_min": 2303188.92582292,
+        "t2_us_max": 2695959.2394304653,
+        "frequency_min": 12.642821,
+        "frequency_max": 12.643171,
+        "source_timestamp_equals_ingest": true,
+        "interpretation": "Mock generator. backend_type hardware does not mean a live Forte device."
+      },
+      {
+        "backend_id": "cdac_qsim_param",
+        "provider_id": "cdac_quantum",
+        "backend_type": "simulator",
+        "qpu_modality": "simulator",
+        "qubit_count": 64,
+        "operational_status": "ONLINE",
+        "telemetry_source": "simulated:cdac_quantum",
+        "qubit_rows": 320,
+        "t1_us_min": 276.2640685872613,
+        "t1_us_max": 323.2813255005811,
+        "source_timestamp_equals_ingest": true,
+        "interpretation": "Mock simulator catalog."
+      },
+      {
+        "backend_id": "rigetti_cepheus_1_108q",
+        "provider_id": "rigetti_quantum",
+        "backend_type": "hardware",
+        "qpu_modality": "superconducting",
+        "topology_type": "octagonal_ring",
+        "qubit_count": 107,
+        "operational_status": "ONLINE",
+        "status_message": "ISA catalog reachable; job queue is not published on this OpenAPI",
+        "telemetry_source": "live:rigetti_quantum",
+        "qubit_rows": 535,
+        "distinct_qubits": 107,
+        "t1_us_min": 0.49,
+        "t1_us_max": 74.54,
+        "t2_us_min": 0.58,
+        "t2_us_max": 33.61,
+        "frequency": null,
+        "gate_name_sample": "rx",
+        "gate_error": null,
+        "gate_duration": null,
+        "gate_rows": 1000,
+        "job_rows": 0,
+        "extensions_present": ["active_qubits", "coupling_edges_count", "ingest_mode", "isa_fetched_at", "isa_source", "processor_type", "qpu_id", "telemetry_scope"],
+        "isa_fetched_at": "2026-11-20T06:37:49.261425+00:00",
+        "ingest_mode": "live_isa_poll",
+        "telemetry_scope": "instruction_set_architecture",
+        "source_timestamp_equals_ingest": true,
+        "interpretation": "Scaled ISA benchmarks stored without the raw JSON. Min T1 0.49 us is a fact-check target, not a proven unit bug. Status string is older than current operational_status_for_isa text."
+      }
+    ],
+    "job_status_counts_simulated_backends_only": {
+      "pattern": "CANCELLED 5, COMPLETED 20, FAILED 5, QUEUED 5, RUNNING 5",
+      "backends": ["cdac_qsim_param", "ibm_brisbane", "ionq_forte"],
+      "rigetti_job_rows": 0
+    }
+  },
+  "code_formulas_not_payloads": {
+    "rigetti_t1_t2": "stored_us = float(value) * 1e6",
+    "rigetti_readout_error": "max(0, 1 - fRO)",
+    "gate_error_from_fidelity": "max(0, 1 - fidelity)",
+    "f_limit": "1 - (tg/(3*t1) + tg/(3*t2))"
+  }
+}

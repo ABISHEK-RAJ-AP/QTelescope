@@ -23,7 +23,6 @@ from app.core.mock_data import (
     get_mock_backend,
     get_mock_backend_properties,
     get_mock_connectivity,
-    get_mock_jobs,
 )
 from app.providers.base import ADAPTER_USER_AGENT, BaseProviderAdapter
 from app.providers.rigetti_isa_validation import (
@@ -187,13 +186,13 @@ def parse_isa_properties(isa: Dict[str, Any], backend_id: str) -> Dict[str, Any]
                 entry["error_rate"] = round(max(0.0, 1.0 - gate_fidelity), 6)
             gates.append(entry)
 
-    return {
+    out: Dict[str, Any] = {
         "calibration_identifier": f"qcs_isa_{backend_id}",
-        "calibration_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "qubits": qubits,
         "gates": gates,
         "source": "qcs_public_isa",
     }
+    return out
 
 
 def parse_isa_connectivity(isa: Dict[str, Any], backend_id: str) -> List[Dict[str, Any]]:
@@ -215,6 +214,7 @@ class RigettiProviderAdapter(BaseProviderAdapter):
     DEFAULT_PROCESSOR = DEFAULT_PROCESSOR
 
     def __init__(self, api_key: Optional[str] = None):
+        self.provider_id = "rigetti_quantum"
         raw_key = (api_key or settings.RIGETTI_API_KEY or os.getenv("RIGETTI_API_KEY", "") or os.getenv("QCS_API_KEY", "")).strip()
         self.custom_isa_url = raw_key if raw_key.startswith("http://") or raw_key.startswith("https://") else None
         self.api_key = "" if self.custom_isa_url else raw_key
@@ -229,10 +229,25 @@ class RigettiProviderAdapter(BaseProviderAdapter):
         self._serving_stale_cache = False
 
     def lineage_mode(self) -> str:
-        return "live"
+        from app.core.config import settings
+        from app.core.hybrid_demo import is_demo_live_provider
+
+        if settings.ENABLE_MOCK_DATA and not is_demo_live_provider("rigetti_quantum"):
+            return "simulated"
+        if self._serving_stale_cache:
+            return "replay"
+        if self._last_isa_ok:
+            return "live"
+        return "stub"
 
     def authenticate(self) -> bool:
-        return True
+        if self.custom_isa_url:
+            return True
+        if self.is_authenticated:
+            return True
+        if not self._cached_isa:
+            _ = self._fetch_instruction_set_architecture(self.DEFAULT_PROCESSOR)
+        return self._last_isa_ok
 
     def _get_headers(self, with_auth: bool = True) -> Dict[str, str]:
         headers = {"User-Agent": UA, "Accept": "application/json"}
@@ -279,8 +294,12 @@ class RigettiProviderAdapter(BaseProviderAdapter):
             self._serving_stale_cache = False
             return data
         cached = self._cached_isa.get(cache_key)
-        self._last_isa_ok = bool(cached)
-        self._serving_stale_cache = bool(cached)
+        if cached:
+            self._serving_stale_cache = True
+            self._last_isa_ok = False
+        else:
+            self._serving_stale_cache = False
+            self._last_isa_ok = False
         return cached
 
     def _list_quantum_processors(self) -> List[str]:
@@ -310,12 +329,26 @@ class RigettiProviderAdapter(BaseProviderAdapter):
 
     def get_backend_status(self, backend_id: str) -> Dict[str, Any]:
         isa = self._fetch_instruction_set_architecture(_processor_id_from_backend(backend_id))
+        if not isa:
+            return {
+                "backend_id": backend_id,
+                "operational": False,
+                "operational_status": "OFFLINE",
+                "pending_jobs": None,
+                "estimated_wait_time": None,
+                "status_message": "QCS ISA unavailable",
+                "queue_condition": "UNKNOWN",
+            }
+        arch = analyze_architecture(isa)
+        op_status, status_msg = operational_status_for_isa(arch, isa_stale=self._serving_stale_cache)
+        online_ops = frozenset({"ONLINE", "IDLE", "BUSY", "AVAILABLE"})
         return {
             "backend_id": backend_id,
-            "operational": bool(isa),
+            "operational": op_status in online_ops,
+            "operational_status": op_status,
             "pending_jobs": None,
             "estimated_wait_time": None,
-            "status_message": "ISA catalog reachable; job queue is not published on this OpenAPI" if isa else "QCS ISA unavailable",
+            "status_message": status_msg,
             "queue_condition": "UNKNOWN",
         }
 
@@ -338,7 +371,5 @@ class RigettiProviderAdapter(BaseProviderAdapter):
         return []
 
     def get_jobs(self, backend_id: str, limit: int = 15) -> List[Dict[str, Any]]:
-        # QCS public ISA OpenAPI does not expose queue/job metadata (no circuit or algorithm fields).
-        if settings.ENABLE_MOCK_DATA and not is_demo_live_provider("rigetti_quantum") and not self._last_isa_ok:
-            return get_mock_jobs(backend_id, limit=limit)
+        # QCS public ISA OpenAPI does not expose queue/job metadata — never invent job rows.
         return []

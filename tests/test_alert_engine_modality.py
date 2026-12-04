@@ -52,9 +52,11 @@ def test_superconducting_alerts_below_fleet_t1():
 
 
 def test_simulator_backend_type_overrides_wrong_modality():
+    """A simulator is not given a physical T1 floor, including the old 5 µs placeholder."""
     coh = coherence_thresholds({}, "trapped_ion", "simulator")
-    assert coh["t1_crit_us"] == 5.0
-    assert coh["t2_crit_us"] == 5.0
+    assert coh["t1_crit_us"] is None
+    assert coh["t2_crit_us"] is None
+    assert coh["classified"] is False
 
 
 def test_effective_thresholds_superconducting_vs_ion():
@@ -71,7 +73,22 @@ def test_simulator_ignores_ion_scale_migrated_t1_rule():
 
     rules = {"T1": SimpleNamespace(threshold_value=500_000.0, severity="CRITICAL")}
     coh = coherence_thresholds(rules, "simulator")
-    assert coh["t1_crit_us"] == 5.0
+    assert coh["t1_crit_us"] is None
+
+
+def test_unknown_and_on_prem_are_not_superconducting():
+    assert coherence_thresholds({}, None)["t1_crit_us"] is None
+    assert coherence_thresholds({}, "on_prem")["t1_crit_us"] is None
+    names = {r.metric_name for r in _rules(None)}
+    assert "T1" not in names
+    assert "T2" not in names
+
+
+def test_trapped_ion_recovery_uses_warning_floor_not_crit_plus_10():
+    coh = coherence_thresholds({}, "trapped_ion")
+    assert coh["t1_crit_us"] == 500_000.0
+    assert coh["t1_warn_us"] == 1_000_000.0
+    assert coh["t1_warn_us"] != coh["t1_crit_us"] + 10.0
 
 
 def test_ion_ignores_superconducting_migrated_t1_rule():

@@ -7,6 +7,7 @@ from app.core.database import get_db
 from app.models.entities import BackendTelemetryModel, BackendModel
 from app.schemas.schemas import QueueStatusResponse, QueueHistoryPoint
 from app.api.queue_util import resolve_estimated_wait
+from app.services.fleet_visibility import fleet_backends_query, visible_backend
 
 router = APIRouter(prefix="/queues", tags=["Queue Monitoring"])
 
@@ -57,7 +58,7 @@ def get_all_queues(db: Session = Depends(get_db)):
 
 
 def _build_all_queues(db: Session) -> List[QueueStatusResponse]:
-    backends = db.query(BackendModel).all()
+    backends = fleet_backends_query(db).all()
     tel_map = _latest_telemetry_map(db)
     results = []
     for b in backends:
@@ -91,7 +92,7 @@ def get_all_queue_history_bulk(
     db: Session = Depends(get_db),
 ) -> Dict[str, List[dict]]:
     """Queue history for every backend in one request."""
-    backends = db.query(BackendModel.backend_id).all()
+    backends = fleet_backends_query(db).with_entities(BackendModel.backend_id).all()
     out: Dict[str, List[dict]] = {}
     for (bid,) in backends:
         records = (
@@ -116,10 +117,10 @@ def get_all_queue_history_bulk(
 
 @router.get("/{backend_id}", response_model=QueueStatusResponse)
 def get_backend_queue_status(backend_id: str, db: Session = Depends(get_db)):
-    b = db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
+    b = visible_backend(db, backend_id)
     if not b:
         raise HTTPException(status_code=404, detail="Backend not found")
-        
+
     latest = (
         db.query(BackendTelemetryModel)
         .filter(BackendTelemetryModel.backend_id == backend_id)
@@ -145,6 +146,8 @@ def get_backend_queue_status(backend_id: str, db: Session = Depends(get_db)):
 
 @router.get("/{backend_id}/history", response_model=List[QueueHistoryPoint])
 def get_queue_history(backend_id: str, limit: int = Query(50, ge=1, le=500), db: Session = Depends(get_db)):
+    if not visible_backend(db, backend_id):
+        raise HTTPException(status_code=404, detail="Backend not found")
     records = (
         db.query(BackendTelemetryModel)
         .filter(BackendTelemetryModel.backend_id == backend_id)
@@ -168,7 +171,7 @@ def get_queue_history(backend_id: str, limit: int = Query(50, ge=1, le=500), db:
 @router.get("/analytics/summary")
 def get_queue_analytics_summary(db: Session = Depends(get_db)):
     """Pending and wait-time stats from stored backend telemetry (not vendor queue API depth)."""
-    backends = db.query(BackendModel).all()
+    backends = fleet_backends_query(db).all()
     rows_out = []
     for b in backends:
         history = (
@@ -218,7 +221,6 @@ def get_queue_submit_heatmap(
     from app.analytics.queue_heatmap import build_submit_heatmap
 
     if backend_id:
-        backend = db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
-        if not backend:
+        if not visible_backend(db, backend_id):
             raise HTTPException(status_code=404, detail="Backend not found")
     return build_submit_heatmap(db, backend_id=backend_id, days=days)

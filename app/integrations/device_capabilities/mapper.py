@@ -9,7 +9,7 @@ from app.integrations.device_capabilities.vocabulary import DEVICE_STATUS, JOB_S
 
 def map_operational_status(
     operational_status: Optional[str],
-    pending_jobs: int = 0,
+    pending_jobs: Optional[int] = None,
     freshness_status: Optional[str] = None,
 ) -> str:
     raw = (operational_status or "").strip().upper()
@@ -24,7 +24,7 @@ def map_operational_status(
     if raw in ("CALIBRATION", "CALIBRATING") or fresh == "CALIBRATING":
         return "CALIBRATION"
     if raw in ("ONLINE", "UP", "AVAILABLE", "IDLE", "BUSY"):
-        if pending_jobs and pending_jobs > 0:
+        if pending_jobs is not None and pending_jobs > 0:
             return "BUSY"
         return "IDLE"
     if not raw:
@@ -80,7 +80,7 @@ def map_backend_to_device_sheet(
     configuration_version: Optional[str] = None,
     qubit_count: int = 0,
     operational_status: Optional[str] = None,
-    pending_jobs: int = 0,
+    pending_jobs: Optional[int] = None,
     estimated_wait_time: Optional[float] = None,
     freshness_status: Optional[str] = None,
     basis_gates: Optional[Sequence[str]] = None,
@@ -163,7 +163,7 @@ def map_backend_to_device_sheet(
             "status": status,
             "status_code": DEVICE_STATUS.get(status),
             "qubit_count": int(qubit_count or 0),
-            "queue_depth": int(pending_jobs or 0),
+            "queue_depth": int(pending_jobs) if pending_jobs is not None else None,
             "coupling_map": coupling,
             "duration_unit": "us",
             "duration_scale": 1.0,

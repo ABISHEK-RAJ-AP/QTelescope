@@ -33,6 +33,7 @@ class BackendModel(Base):
     clops = Column(Integer, nullable=True)
     basis_gates = Column(JSON, nullable=True)
     modality_extensions = Column(JSON, nullable=True) # Vendor-specific hardware parameters
+    is_hidden = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime, default=utcnow)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -68,7 +69,7 @@ class BackendTelemetryModel(Base):
     timestamp = Column(DateTime, default=utcnow, index=True)
     backend_id = Column(String, ForeignKey("backends.backend_id"), nullable=False, index=True)
     operational = Column(Boolean, nullable=False)
-    pending_jobs = Column(Integer, default=0)
+    pending_jobs = Column(Integer, nullable=True)
     estimated_wait_time = Column(Float, nullable=True) # seconds
     telemetry_source = Column(String, default="api")
     data_quality = Column(String, default="VALID")

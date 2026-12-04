@@ -1,0 +1,14 @@
+item,discovered,independently_rechecked,status,gap
+catalog providers,18,catalog.py counted 4 live 14 stub,VERIFIED_FROM_CODE,stub vendors have no adapter behavior
+local DB backends,4,sqlite read-only,VERIFIED_WITH_RUNTIME_EVIDENCE,not a production fleet
+registry metrics,12,registry.py,VERIFIED_FROM_CODE,t2_echo not ingested
+extended qubit fields,6 plus,manifest and normalizer,PARTIALLY_VERIFIED,units for anharmonicity unverified
+thresholds in registry csv,48 rows,spot-checked health modality anomaly drift alert defaults,VERIFIED_FROM_CODE,DB alert_rules overrides not dumped
+formulas,8 primary,health_vector.py re-read,VERIFIED_FROM_CODE,placement ESP not independently executed
+API decorators,266 under app/api plus 3 app routes,grep count,VERIFIED_FROM_CODE,request/response schemas not fully extracted
+SQLAlchemy tables,17 entity plus development set,entities.py via explore plus sqlite 37 tables,PARTIALLY_VERIFIED,37 includes alembic and extras not all described column-by-column
+frontend console destinations,30 plus public,console routes and App.jsx via explore,VERIFIED_FROM_CODE,no browser pass
+visualizations,ECharts pages listed,no screenshot,PARTIALLY_VERIFIED,BLOCKED visual QA
+tests run,46 passed in focused set,pytest this session,VERIFIED_WITH_RUNTIME_EVIDENCE,not full suite; not vendor-doc validation
+raw provider HTTP bodies,0 retained,no raw column; no HTTP this session,BLOCKED,cannot reproduce Rigetti numbers from stored payload
+secrets in dossier,none intended,aggregates only,VERIFIED_FROM_CODE,credentials files not opened

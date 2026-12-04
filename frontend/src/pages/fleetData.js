@@ -19,6 +19,13 @@ export function isSimulatorBackend(b) {
   return bt === 'simulator' || mod === 'simulator' || id.includes('simulator');
 }
 
+/** Simulated lineage is not live fleet health, even when backend_type is hardware. */
+export function excludedFromLiveFleet(b) {
+  if (isSimulatorBackend(b)) return true;
+  const origin = String(b?.data_lineage || b?.lineage || '').toLowerCase();
+  return origin === 'simulated' || origin.startsWith('simulated');
+}
+
 export const ageMinutes = (iso) => {
   if (!iso) return null;
   const s = /[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`;

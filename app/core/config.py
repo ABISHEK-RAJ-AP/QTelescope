@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     SECRET_KEY: str = ""
     
     # Primary database (PostgreSQL). Set sqlite:///./data/qtelescope.db only for lightweight local tests.
-    DATABASE_URL: str = "postgresql+psycopg2://postgres:postgrespassword@localhost:5432/quantum_telemetry"
+    DATABASE_URL: str = "sqlite:///./data/qtelescope.db"
 
     REDIS_URL: str = ""
     CACHE_ENABLED: bool = True

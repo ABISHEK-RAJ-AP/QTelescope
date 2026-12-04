@@ -19,11 +19,11 @@ METRIC_REGISTRY: Dict[str, Dict[str, Any]] = {
         "description": "Energy relaxation time T1",
     },
     "t2_us": {
-        "name": "T2 coherence (Ramsey)",
+        "name": "T2 coherence",
         "unit": "µs",
         "scope": "qubit",
         "group": "coherence",
-        "description": "Dephasing time T2",
+        "description": "Provider coherence time. Protocol is not assumed. IBM's published T2 is cited as Hahn echo; Rigetti FreeInductionDecay is not an echo.",
     },
     "t2_echo_us": {
         "name": "T2 echo",

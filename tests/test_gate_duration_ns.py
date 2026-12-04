@@ -13,8 +13,9 @@ def test_clamp_gate_duration_ns_accepts_ibm_nanoseconds():
     assert clamp_gate_duration_ns(35.0) == 35.0
 
 
-def test_clamp_gate_duration_legacy_microseconds():
-    assert clamp_gate_duration_ns(0.22) == 220.0
+def test_sub_nanosecond_duration_is_not_rescaled():
+    assert clamp_gate_duration_ns(0.5) == 0.5
+    assert clamp_gate_duration_ns(0.22) == 0.22
 
 
 def test_normalize_gate_stores_nanoseconds():

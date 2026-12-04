@@ -64,33 +64,69 @@ _SHARED = [
         "threshold_value": 50.0,
         "severity": "WARNING",
         "enabled": False,
-        "description": "Qubit frequency drift from fleet median (MHz)",
+        "description": "Same-qubit frequency change versus earlier samples (MHz). Disabled until a history is stored.",
     },
 ]
+
+
+def _superconducting_extras() -> List[Dict[str, Any]]:
+    return [
+        {
+            "metric_name": "GATE_ERROR_CZ",
+            "operator": ">",
+            "threshold_value": 0.02,
+            "severity": "WARNING",
+            "enabled": True,
+            "description": "Native 2Q (CZ) gate error above limit",
+        },
+        {
+            "metric_name": "QUBIT_COHERENCE_MISSING",
+            "operator": "<",
+            "threshold_value": 1.0,
+            "severity": "WARNING",
+            "enabled": True,
+            "description": "Qubit row missing both T1 and T2 (dead / absent telemetry)",
+        },
+        {
+            "metric_name": "COUPLING_CZ_MISSING",
+            "operator": "<",
+            "threshold_value": 1.0,
+            "severity": "WARNING",
+            "enabled": True,
+            "description": "Topology edge without CZ/native 2Q gate error telemetry",
+        },
+    ]
 
 
 def default_rules_for_modality(modality: str | None) -> List[Dict[str, Any]]:
     prof = modality_profile(modality)
     mod = normalize_modality(modality)
-    return [
-        {
-            "metric_name": "T1",
-            "operator": "<",
-            "threshold_value": float(prof["t1_crit_us"]),
-            "severity": "CRITICAL",
-            "enabled": True,
-            "description": f"{mod}: T1 below limit (µs)",
-        },
-        {
-            "metric_name": "T2",
-            "operator": "<",
-            "threshold_value": float(prof["t2_crit_us"]),
-            "severity": "CRITICAL",
-            "enabled": True,
-            "description": f"{mod}: T2 below limit (µs)",
-        },
-        *_SHARED,
-    ]
+    base: List[Dict[str, Any]] = []
+    if prof is not None:
+        base.extend(
+            [
+                {
+                    "metric_name": "T1",
+                    "operator": "<",
+                    "threshold_value": float(prof["t1_crit_us"]),
+                    "severity": "CRITICAL",
+                    "enabled": True,
+                    "description": f"{mod}: T1 below limit (µs)",
+                },
+                {
+                    "metric_name": "T2",
+                    "operator": "<",
+                    "threshold_value": float(prof["t2_crit_us"]),
+                    "severity": "CRITICAL",
+                    "enabled": True,
+                    "description": f"{mod}: T2 below limit (µs)",
+                },
+            ]
+        )
+    base.extend(_SHARED)
+    if mod == "superconducting":
+        base.extend(_superconducting_extras())
+    return base
 
 
 def rule_id_for(backend_id: str, metric_name: str) -> str:

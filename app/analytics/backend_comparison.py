@@ -17,8 +17,8 @@ ROUTING_GATES = {
     "eta_yellow_max": ETA_YELLOW,
     "c_exec_min": C_EXEC_MIN,
     "delta_cal_yellow_min": DELTA_TH,
-    "t_gate_us": T_GATE_US,
-    "t_gate_note": "Reference 50 ns when gate telemetry missing; otherwise mean 1Q duration from latest gates",
+    "t_gate_scenario_us": T_GATE_US,
+    "t_gate_note": "50 ns is a labeled scenario assumption. Missing gate telemetry is not replaced with it.",
     "t1_crit_source": "per-backend alert rules (Admin → Alert rules)",
 }
 

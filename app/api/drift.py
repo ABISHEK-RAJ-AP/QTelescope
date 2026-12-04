@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from app.core.database import get_db
-from app.models.entities import QubitTelemetryModel, BackendModel
+from app.models.entities import QubitTelemetryModel
+from app.services.fleet_visibility import fleet_backends_query, visible_backend
 from app.analytics.drift_analyzer import DriftAnalyzer
 from app.schemas.schemas import MetricDriftSummary
 
@@ -10,7 +11,7 @@ router = APIRouter(prefix="/drift", tags=["Drift Analysis"])
 
 @router.get("", response_model=List[MetricDriftSummary])
 def get_all_drift_summaries(metric: str = Query("t1", pattern="^(t1|t2|readout_error)$"), db: Session = Depends(get_db)):
-    backends = db.query(BackendModel).all()
+    backends = fleet_backends_query(db).all()
     summaries = []
     
     for b in backends:
@@ -40,6 +41,8 @@ def get_all_drift_summaries(metric: str = Query("t1", pattern="^(t1|t2|readout_e
 
 @router.get("/{backend_id}", response_model=MetricDriftSummary)
 def get_backend_drift_summary(backend_id: str, metric: str = Query("t1", pattern="^(t1|t2|readout_error)$"), db: Session = Depends(get_db)):
+    if not visible_backend(db, backend_id):
+        raise HTTPException(status_code=404, detail="Backend not found")
     records = (
         db.query(QubitTelemetryModel)
         .filter(QubitTelemetryModel.backend_id == backend_id, QubitTelemetryModel.qubit_index == 0)
@@ -70,6 +73,8 @@ def get_qubit_drift_detail(
     limit: int = Query(100, ge=10, le=500),
     db: Session = Depends(get_db),
 ):
+    if not visible_backend(db, backend_id):
+        raise HTTPException(status_code=404, detail="Backend not found")
     records = (
         db.query(QubitTelemetryModel)
         .filter(QubitTelemetryModel.backend_id == backend_id, QubitTelemetryModel.qubit_index == qubit_index)

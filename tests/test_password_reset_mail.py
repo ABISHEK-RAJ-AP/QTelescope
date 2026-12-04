@@ -31,16 +31,20 @@ def test_prod_forgot_sends_smtp_no_dev_token(monkeypatch):
     app.include_router(auth_router, prefix=settings.API_V1_STR)
     client = TestClient(app)
 
+    from app.api.auth import _hash_password
+    from app.core import user_store
+
     uname = f"mail_{uuid.uuid4().hex[:8]}"
     email = f"{uname}@example.com"
-    client.post(
-        "/api/v1/auth/register",
-        json={
+    user_store.upsert_user(
+        uname,
+        {
             "username": uname,
-            "password": "passw0rd",
             "email": email,
-            "captcha_id": "cap",
-            "captcha_code": "ABCD",
+            "password_hash": _hash_password("passw0rd"),
+            "role": "OrgAdmin",
+            "account_status": "active",
+            "org": "C-DAC",
         },
     )
 

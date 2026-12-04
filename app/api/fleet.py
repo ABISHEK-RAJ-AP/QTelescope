@@ -38,11 +38,8 @@ def _build_fleet_summary(db: Session) -> FleetSummaryResponse:
     )
     alert_sum = _build_alerts_summary(db)
     tel_map = _latest_telemetry_map(db)
-    pending_telemetry = sum(
-        int(r.pending_jobs)
-        for r in tel_map.values()
-        if r.pending_jobs is not None
-    )
+    known_pending = [int(r.pending_jobs) for r in tel_map.values() if r.pending_jobs is not None]
+    pending_telemetry = sum(known_pending) if known_pending else None
     queued = int(
         db.query(func.count())
         .filter(JobRecordModel.status == "QUEUED")

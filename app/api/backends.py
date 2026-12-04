@@ -6,10 +6,9 @@ from app.core.database import get_db
 from app.models.entities import BackendModel, BackendTelemetryModel, ConnectivityEdgeModel
 from app.schemas.schemas import BackendResponse, BackendStatusResponse, ConnectivityEdgeResponse
 
-from app.core.config import settings
-from app.core.provenance import MOCK_BACKEND_IDS
 from app.discovery.hardware_discovery import bootstrap_catalog_if_empty
 from app.services.backend_catalog import get_catalog_entry
+from app.services.fleet_visibility import fleet_backends_query, KNOWN_PROVIDER_IDS
 
 router = APIRouter(prefix="/backends", tags=["Backends"])
 
@@ -19,26 +18,8 @@ def _backend_response(backend: BackendModel) -> BackendResponse:
     meta = get_catalog_entry(backend.backend_id, provider_id=backend.provider_id)
     return base.model_copy(update=meta)
 
-KNOWN_PROVIDER_IDS = frozenset(
-    {"ibm_quantum", "rigetti_quantum", "ionq_quantum", "cdac_quantum"}
-)
-
-
 def _fleet_query(db: Session):
-    q = db.query(BackendModel).filter(BackendModel.provider_id.in_(KNOWN_PROVIDER_IDS))
-    if settings.ENABLE_MOCK_DATA:
-        hardware_ids = {
-            row[0]
-            for row in db.query(BackendModel.backend_id).filter(
-                BackendModel.provider_id.in_(KNOWN_PROVIDER_IDS),
-                BackendModel.backend_type != "simulator",
-            ).all()
-        }
-        allowed = set(MOCK_BACKEND_IDS) | hardware_ids
-        q = q.filter(BackendModel.backend_id.in_(allowed))
-    else:
-        q = q.filter(~BackendModel.backend_id.in_(MOCK_BACKEND_IDS))
-    return q
+    return fleet_backends_query(db)
 
 
 @router.get("", response_model=List[BackendResponse])
@@ -111,8 +92,8 @@ def _build_all_backend_status(db: Session) -> List[BackendStatusResponse]:
                 backend_name=b.backend_name,
                 operational_status=b.operational_status,
                 status_message=b.status_message,
-                pending_jobs=lt.pending_jobs if lt else 0,
-                estimated_wait_time=lt.estimated_wait_time if lt else 0.0,
+                pending_jobs=lt.pending_jobs if lt else None,
+                estimated_wait_time=lt.estimated_wait_time if lt else None,
                 updated_at=lt.timestamp if lt else b.updated_at,
             )
         )
@@ -121,14 +102,14 @@ def _build_all_backend_status(db: Session) -> List[BackendStatusResponse]:
 
 @router.get("/{backend_id}", response_model=BackendResponse)
 def get_backend_detail(backend_id: str, db: Session = Depends(get_db)):
-    backend = db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
+    backend = _fleet_query(db).filter(BackendModel.backend_id == backend_id).first()
     if not backend:
         raise HTTPException(status_code=404, detail="Backend not found")
     return _backend_response(backend)
 
 @router.get("/{backend_id}/status", response_model=BackendStatusResponse)
 def get_backend_status(backend_id: str, db: Session = Depends(get_db)):
-    backend = db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
+    backend = _fleet_query(db).filter(BackendModel.backend_id == backend_id).first()
     if not backend:
         raise HTTPException(status_code=404, detail="Backend not found")
     
@@ -144,8 +125,8 @@ def get_backend_status(backend_id: str, db: Session = Depends(get_db)):
         backend_name=backend.backend_name,
         operational_status=backend.operational_status,
         status_message=backend.status_message,
-        pending_jobs=latest_telemetry.pending_jobs if latest_telemetry else 0,
-        estimated_wait_time=latest_telemetry.estimated_wait_time if latest_telemetry else 0.0,
+        pending_jobs=latest_telemetry.pending_jobs if latest_telemetry else None,
+        estimated_wait_time=latest_telemetry.estimated_wait_time if latest_telemetry else None,
         updated_at=latest_telemetry.timestamp if latest_telemetry else backend.updated_at
     )
 

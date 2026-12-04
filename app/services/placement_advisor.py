@@ -6,8 +6,11 @@ from statistics import fmean
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.analytics.topology_eligibility import coupling_block_reason
+from app.models.entities import BackendModel, BackendTelemetryModel, ConnectivityEdgeModel
 from app.services.health_vector_builder import cached_health_vector
 
 
@@ -53,20 +56,42 @@ def _esp_estimate(
     n1: int,
     n2: int,
     shots: int,
-) -> float:
-    e1 = e1q if e1q is not None else 0.01
-    e2 = e2q if e2q is not None else 0.02
-    ero = e_ro if e_ro is not None else 0.02
-    base = (1.0 - e1) ** max(n1, 1) * (1.0 - e2) ** max(n2, 0) * (1.0 - ero)
-    # Shots affect sampling variance, not unitary success — light penalty only
-    shot_factor = min(1.0, math.sqrt(shots) / math.sqrt(1024))
-    return max(0.0, min(1.0, base * (0.85 + 0.15 * shot_factor)))
+) -> Optional[float]:
+    """Advisory product of (1-error). Shot count is not a success multiplier.
+
+    Missing error rates stay missing. `shots` is accepted so callers keep a
+    stable signature; it does not change the returned probability.
+    """
+    del shots
+    if e1q is None or e2q is None or e_ro is None:
+        return None
+    base = (1.0 - float(e1q)) ** max(n1, 1) * (1.0 - float(e2q)) ** max(n2, 0) * (1.0 - float(e_ro))
+    if not math.isfinite(base):
+        return None
+    return max(0.0, min(1.0, base))
 
 
 def advise_placement(db: Session, body: PlacementRequest) -> Dict[str, Any]:
     hv = cached_health_vector(db)
     rankings: List[Dict[str, Any]] = []
     exclusions: List[Dict[str, Any]] = []
+    meta = {b.backend_id: b for b in db.query(BackendModel).all()}
+    edges_by: Dict[str, List[dict]] = {}
+    for edge in db.query(ConnectivityEdgeModel).all():
+        edges_by.setdefault(edge.backend_id, []).append(
+            {"source_qubit": edge.source_qubit, "target_qubit": edge.target_qubit}
+        )
+    pending_by: Dict[str, Optional[int]] = {}
+    latest_ids = [
+        row[0]
+        for row in db.query(func.max(BackendTelemetryModel.id))
+        .group_by(BackendTelemetryModel.backend_id)
+        .all()
+        if row[0] is not None
+    ]
+    if latest_ids:
+        for row in db.query(BackendTelemetryModel).filter(BackendTelemetryModel.id.in_(latest_ids)).all():
+            pending_by[row.backend_id] = row.pending_jobs
 
     for backend in hv.get("backends") or []:
         bid = backend["backend_id"]
@@ -88,6 +113,21 @@ def advise_placement(db: Session, body: PlacementRequest) -> Dict[str, Any]:
 
         if backend.get("router") == "RED" and not greens:
             reasons.append("BACKEND_ADVISORY_RED")
+
+        row = meta.get(bid)
+        block = coupling_block_reason(
+            n_qubits=body.n_qubits,
+            n_two_qubit_gates=body.n_two_qubit_gates,
+            qubit_count=row.qubit_count if row is not None else None,
+            topology_type=row.topology_type if row is not None else None,
+            edges=edges_by.get(bid, []),
+        )
+        if block:
+            exclusions.append(
+                {"backend_id": bid, "reason": "COUPLING_INELIGIBLE", "detail": block}
+            )
+            continue
+        pending = pending_by.get(bid)
 
         e1q = (
             _median_gate_error(q_rows, "gate_error_1q")
@@ -115,9 +155,11 @@ def advise_placement(db: Session, body: PlacementRequest) -> Dict[str, Any]:
                 "backend_id": bid,
                 "backend_name": backend.get("backend_name"),
                 "provider_id": backend.get("provider_id"),
-                "estimated_success_probability": round(esp, 4),
+                "estimated_success_probability": None if esp is None else round(esp, 4),
+                "shots_requested": body.shots,
                 "eligible_qubit_count": len(eligible),
                 "green_qubit_count": len(greens),
+                "pending_jobs": pending,
                 "advisory_backend_state": backend.get("router"),
                 "confidence": confidence,
                 "cautions": reasons,
@@ -126,7 +168,15 @@ def advise_placement(db: Session, body: PlacementRequest) -> Dict[str, Any]:
             }
         )
 
-    rankings.sort(key=lambda r: (-r["estimated_success_probability"], -r["green_qubit_count"]))
+    rankings.sort(
+        key=lambda r: (
+            r["estimated_success_probability"] is None,
+            -(r["estimated_success_probability"] or 0),
+            r["pending_jobs"] is None,
+            r["pending_jobs"] if r["pending_jobs"] is not None else 0,
+            -r["green_qubit_count"],
+        )
+    )
 
     return {
         "advisory": True,
@@ -134,5 +184,8 @@ def advise_placement(db: Session, body: PlacementRequest) -> Dict[str, Any]:
         "request": body.model_dump(),
         "ranked_backends": rankings,
         "exclusions": exclusions,
-        "disclaimer": "Honors QUARANTINED and RED qubits. Does not compare modalities as a league table.",
+        "disclaimer": (
+            "Advisory only. Shot count is recorded separately and does not raise the probability. "
+            "Missing gate or readout errors are not filled with defaults."
+        ),
     }

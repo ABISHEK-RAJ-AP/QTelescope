@@ -59,12 +59,21 @@ def analyze_architecture(isa: Dict[str, Any], *, expected_nodes: Optional[int] =
     intra = len(edge_pairs) - inter
     chiplet_assignments = {nid: chiplet_index(nid) for nid in node_ids}
     chiplets_seen = len(set(chiplet_assignments.values()))
-    complete = expected is None or (len(present) == expected and not missing)
+    # Homepage lists 107 qubits; the product name is still the 108-qubit architecture.
+    # Only the absent final nominal id is that published count. An interior hole stays incomplete.
+    published_variant = (
+        expected == CEPHEUS_EXPECTED_NODES
+        and len(present) == 107
+        and missing == [CEPHEUS_EXPECTED_NODES - 1]
+    )
+    complete = expected is None or (len(present) == expected and not missing) or published_variant
     return {
         "node_count": len(present),
         "node_ids": node_ids,
         "expected_nodes": expected,
+        "nominal_nodes": expected,
         "missing_node_ids": missing,
+        "published_node_variant": published_variant,
         "topology_complete": complete,
         "edge_count": len(edge_pairs),
         "intra_module_edges": intra,
@@ -96,7 +105,7 @@ def operational_status_for_isa(
     *,
     isa_stale: bool = False,
 ) -> Tuple[str, str]:
-    """ONLINE only when topology complete and nodes present; never ONLINE with 0 nodes."""
+    """ISA reachability is not job acceptance. Never ONLINE from the catalog alone."""
     n = int(arch.get("node_count") or 0)
     if n == 0:
         return "UNKNOWN", "ISA has zero nodes — not ONLINE"
@@ -106,9 +115,17 @@ def operational_status_for_isa(
             "UNKNOWN",
             f"Incomplete ISA: {n} nodes, missing {missing[:8]}{'…' if len(missing) > 8 else ''}",
         )
+    nominal = arch.get("nominal_nodes") or arch.get("expected_nodes")
+    msg = (
+        f"ISA catalog reachable; job acceptance is not published on this API. Reported nodes: {n}."
+    )
+    if nominal and int(nominal) != n:
+        msg += f" Nominal architecture: {nominal}."
+    if arch.get("published_node_variant"):
+        msg += " Reported count matches the public 107-qubit listing."
     if isa_stale:
-        return "ONLINE", "Serving stale ISA cache — timestamp marked in extensions"
-    return "ONLINE", f"QCS public ISA — {n} nodes (queue not in OpenAPI)"
+        msg = "Serving stale ISA cache. " + msg
+    return "UNKNOWN", msg
 
 
 def processor_family_label(isa: Dict[str, Any], proc_id: str) -> str:

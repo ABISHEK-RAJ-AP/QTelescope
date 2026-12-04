@@ -7,8 +7,6 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
-from app.core.provenance import MOCK_BACKEND_IDS
 from app.discovery.hardware_discovery import ensure_discovered
 from app.integrations.device_capabilities.mapper import map_backend_to_device_sheet
 from app.integrations.device_capabilities.vocabulary import COVERAGE, SCHEMA_VERSION
@@ -22,15 +20,11 @@ from app.models.entities import (
     QubitTelemetryModel,
 )
 
-KNOWN_PROVIDER_IDS = frozenset(
-    {"ibm_quantum", "rigetti_quantum", "ionq_quantum", "cdac_quantum"}
-)
+from app.services.fleet_visibility import fleet_backends_query
 
 
 def _fleet_backends(db: Session, backend_id: Optional[str] = None) -> List[BackendModel]:
-    q = db.query(BackendModel).filter(BackendModel.provider_id.in_(KNOWN_PROVIDER_IDS))
-    if settings.ENABLE_MOCK_DATA:
-        q = q.filter(BackendModel.backend_id.in_(MOCK_BACKEND_IDS))
+    q = fleet_backends_query(db)
     if backend_id:
         q = q.filter(BackendModel.backend_id == backend_id)
     return q.all()
@@ -175,7 +169,7 @@ def build_device_sheets(
     out: List[Dict[str, Any]] = []
     for b in backends:
         lt = tel_map.get(b.backend_id)
-        pending = int(lt.pending_jobs) if lt and lt.pending_jobs is not None else 0
+        pending = int(lt.pending_jobs) if lt and lt.pending_jobs is not None else None
         wait = lt.estimated_wait_time if lt else None
         qubits = _latest_qubit_tel(db, b.backend_id) if include_qubits else []
         gates = _latest_gate_tel(db, b.backend_id) if include_gates else []

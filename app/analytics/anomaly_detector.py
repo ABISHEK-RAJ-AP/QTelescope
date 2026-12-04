@@ -20,13 +20,14 @@ def _ewma_series(values: Sequence[float], alpha: float = EWMA_ALPHA) -> List[flo
 
 
 def _ewma_sigma(values: Sequence[float], ewma: Sequence[float]) -> List[float]:
-    """ponytail: rolling RMS residual vs EWMA — O(n), not full GARCH."""
+    """Prior-point spread. The current sample is not part of its own sigma."""
+    del ewma
     sigs: List[float] = []
-    for i, v in enumerate(values):
+    for i in range(len(values)):
         if i == 0:
             sigs.append(0.0)
             continue
-        window = values[: i + 1]
+        window = values[:i]
         mean = sum(window) / len(window)
         var = sum((float(x) - mean) ** 2 for x in window) / len(window)
         sigs.append(math.sqrt(var) if var > 0 else 0.0)
@@ -72,6 +73,10 @@ def analyze_metric_series(
             "latest_anomaly": None,
             "change_point_index": None,
             "flags": [],
+            "methodology": (
+                "Heuristic EWMA residual plus a mean-shift screen. "
+                "Not a calibrated control chart and not a vendor calibration verdict."
+            ),
         }
 
     values = [float(p[metric_key]) for p in points]
@@ -81,8 +86,14 @@ def analyze_metric_series(
     latest_severity = "NORMAL"
 
     for i, v in enumerate(values):
-        sigma = sigs[i] if sigs[i] > 1e-12 else (abs(v - ewma[i]) or 1e-6)
-        z = abs(v - ewma[i]) / sigma if sigma > 0 else 0.0
+        residual = abs(v - ewma[i])
+        sigma = sigs[i]
+        if sigma > 1e-12:
+            z = residual / sigma
+        elif residual <= 1e-12:
+            z = 0.0
+        else:
+            z = math.inf
         sev = "NORMAL"
         reason = None
         if z >= Z_CRITICAL:
@@ -100,7 +111,7 @@ def analyze_metric_series(
                     "timestamp": ts.isoformat() if hasattr(ts, "isoformat") else ts,
                     "value": v,
                     "ewma": round(ewma[i], 4),
-                    "z_score": round(z, 3),
+                    "z_score": None if math.isinf(z) else round(z, 3),
                     "severity": sev,
                     "reason": reason,
                 }
@@ -112,8 +123,14 @@ def analyze_metric_series(
         status = "CHANGE_POINT"
 
     i = len(values) - 1
-    sigma = sigs[i] if sigs[i] > 1e-12 else (abs(values[i] - ewma[i]) or 1e-6)
-    latest_z = round(abs(values[i] - ewma[i]) / sigma, 3) if sigma > 0 else 0.0
+    residual = abs(values[i] - ewma[i])
+    sigma = sigs[i]
+    if sigma > 1e-12:
+        latest_z = round(residual / sigma, 3)
+    elif residual <= 1e-12:
+        latest_z = 0.0
+    else:
+        latest_z = None
 
     return {
         "metric": metric_key,
@@ -129,5 +146,9 @@ def analyze_metric_series(
             else None
         ),
         "flags": flags[-10:],
-        "methodology": "EWMA control chart + mean-shift change-point; advisory only.",
+        "methodology": (
+            "Heuristic EWMA residual plus a mean-shift screen. "
+            "Sigma uses only earlier points. "
+            "Not a calibrated control chart and not a vendor calibration verdict."
+        ),
     }

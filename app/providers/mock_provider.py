@@ -49,6 +49,9 @@ class MockProviderAdapter(BaseProviderAdapter):
     """
     IBM Quantum Provider Adapter Fallback using centralized mock data repository.
     """
+
+    provider_id = "ibm_quantum"
+
     def authenticate(self) -> bool:
         return True
 
