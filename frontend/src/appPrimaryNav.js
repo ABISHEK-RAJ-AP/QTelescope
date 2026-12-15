@@ -1,8 +1,6 @@
 /** Sidebar ordering helpers and nested nav targets (see App.jsx nav list). */
 import {
   TELEMETRY_NAV,
-  EXECUTION_NAV,
-  RESOURCES_NAV,
   ALERTS_NAV,
   NAV_HELP,
 } from './appSidebarNav.js';

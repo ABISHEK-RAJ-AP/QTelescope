@@ -376,6 +376,8 @@ export const api = {
     const q = limit != null ? `?limit=${encodeURIComponent(limit)}` : '';
     return fetchApi(`/backends/${id}/telemetry${q}`);
   },
+  getBackendAvailability: (id, days = 7) => fetchApi(`/backends/${id}/availability?days=${encodeURIComponent(days)}`),
+  getBackendCalibrationCadence: (id, days = 30) => fetchApi(`/backends/${id}/calibration-cadence?days=${encodeURIComponent(days)}`),
   getBackendConnectivity: (id) => fetchApi(`/backends/${id}/connectivity`),
   getBackendTopology: (id) => fetchApi(`/backends/${id}/topology`),
 

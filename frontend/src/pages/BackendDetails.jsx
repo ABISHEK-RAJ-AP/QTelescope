@@ -128,7 +128,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
     }
     if (forId !== backendId) return;
     if (!backend) { setState('notfound'); return; }
-    const names = ['status', 'qubits', 'calibration', 'calibration history', 'connectivity', 'jobs', 'queue', 'telemetry', 'qubit health', 'alerts'];
+    const names = ['status', 'qubits', 'calibration', 'calibration history', 'connectivity', 'jobs', 'queue', 'telemetry', 'qubit health', 'alerts', 'availability', 'calibration cadence'];
     const res = await Promise.allSettled([
       api.getBackendStatus(backendId),
       api.getBackendQubits(backendId),
@@ -140,10 +140,12 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
       api.getBackendTelemetry(backendId),
       api.getHealthVector(),
       fetchApi('/alerts?limit=500'), // API cannot filter by backend; filter client-side
+      api.getBackendAvailability(backendId),
+      api.getBackendCalibrationCadence(backendId),
     ]);
     const failed = [];
     const v = (i) => { if (res[i].status === 'fulfilled') return res[i].value; failed.push(names[i]); return null; };
-    const [status, qubits, calibration, calHist, conn, jobs, queue, telemetry, hvAll, alerts] = names.map((_, i) => v(i));
+    const [status, qubits, calibration, calHist, conn, jobs, queue, telemetry, hvAll, alerts, availability, cadence] = names.map((_, i) => v(i));
     if (forId !== backendId) return;
     const hv = (hvAll?.backends || []).find((b) => b.backend_id === forId) || null;
     const infra = backend.provider_id === 'cdac_quantum'
@@ -155,6 +157,8 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
       queue, telemetry: telemetry || [], hv, infra, failed,
       alerts: (alerts || []).filter((a) => a.backend_id === forId),
       alertsOk: !!alerts,
+      availability,
+      cadence,
       ingestionQuality,
     });
     if (forId !== backendId) return;
@@ -408,6 +412,27 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                 <div className="bk-kpi__label">Active alerts</div>
                 <div className="bk-kpi__value">{d.alertsOk ? activeAlerts.length : '—'}</div>
                 <div className="bk-kpi__sub">{d.alertsOk ? 'This backend' : 'Alerts unavailable'}</div>
+              </div>
+              <div className={`bk-kpi${d.availability?.current_state === 'DOWN' ? ' bk-kpi--warn' : ''}`}>
+                <div className="bk-kpi__label">Availability (7 d)</div>
+                <div className="bk-kpi__value">{d.availability?.availability_pct != null ? `${num(d.availability.availability_pct, 2)}%` : '—'}</div>
+                <div className="bk-kpi__sub">
+                  {d.availability
+                    ? (d.availability.status === 'NO_DATA' ? 'No samples in window'
+                      : `${d.availability.outage_count} outage${d.availability.outage_count === 1 ? '' : 's'} · ${num(d.availability.coverage_pct, 0)}% of window sampled`)
+                    : unableToLoadLabel('availability')}
+                </div>
+              </div>
+              <div className={`bk-kpi${d.cadence?.status === 'OVERDUE' ? ' bk-kpi--warn' : ''}`}>
+                <div className="bk-kpi__label">Calibration cadence</div>
+                <div className="bk-kpi__value">{d.cadence?.median_interval_hours != null ? `every ${num(d.cadence.median_interval_hours, 1)} h` : '—'}</div>
+                <div className="bk-kpi__sub">
+                  {d.cadence
+                    ? (d.cadence.status === 'OVERDUE' ? `Overdue by ${num(d.cadence.overdue_hours, 1)} h`
+                      : d.cadence.status === 'REGULAR' ? 'On schedule'
+                        : 'Not enough history yet')
+                    : unableToLoadLabel('calibration cadence')}
+                </div>
               </div>
             </section>
 

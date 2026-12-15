@@ -74,6 +74,13 @@ seed_initial_telemetry = execute_startup_hardware_discovery
 
 def _log_prod_security_warnings() -> None:
     if not is_production_profile():
+        from app.core.rbac import rbac_enforced
+
+        if not rbac_enforced():
+            _startup_log.warning(
+                "ENFORCE_RBAC is off: admin endpoints accept any X-User-Role header. "
+                "Fine on a laptop; set ENFORCE_RBAC=true and REQUIRE_API_AUTH=true on any shared or reachable host."
+            )
         return
     from app.core.rbac import rbac_enforced
     from app.core.sessions import require_api_auth
@@ -237,6 +244,15 @@ app.add_middleware(
 app.add_middleware(RequestIdMiddleware)
 app.add_middleware(SlowRequestMiddleware)
 
+from app.api import prometheus as prometheus_api
+
+app.include_router(prometheus_api.router)
+from app.api import reliability as reliability_api
+
+app.include_router(reliability_api.router, prefix=settings.API_V1_STR)
+from app.api import notification_channels as notification_channels_api
+
+app.include_router(notification_channels_api.router, prefix=settings.API_V1_STR)
 app.include_router(backends.router, prefix=settings.API_V1_STR)
 app.include_router(device_capabilities.router, prefix=settings.API_V1_STR)
 app.include_router(topology.router, prefix=settings.API_V1_STR)

@@ -7,8 +7,7 @@ from sqlalchemy.orm import relationship
 from app.core.database import Base
 
 
-def _utcnow():
-    return datetime.datetime.now(datetime.timezone.utc)
+from app.core.timeutil import utcnow as _utcnow
 
 
 class DevProjectModel(Base):

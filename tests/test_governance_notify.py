@@ -25,7 +25,8 @@ def test_webhook_ssrf_blocks_public_host():
     assert "allowlist" in out["error"]
 
 
-def test_email_stub_when_enabled(monkeypatch):
+def test_email_not_sent_without_smtp(monkeypatch):
+    monkeypatch.setattr("app.core.mail_delivery.smtp_configured", lambda: False)
     monkeypatch.setattr(
         "app.services.governance_notify._load_config",
         lambda: {
@@ -35,7 +36,7 @@ def test_email_stub_when_enabled(monkeypatch):
     )
     out = emit_governance_notify("submission.entered_review", {"workload_id": "w1"})
     assert out["queued"] is True
-    assert out["delivery"]["email"]["ok"] is True
+    assert out["delivery"]["email"]["ok"] is False
     assert out["delivery"]["email"]["stub"] is True
 
 

@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Eye,
   EyeOff,
   Loader2,
-  Check,
   Landmark,
   GraduationCap,
   Building2,
@@ -29,6 +28,8 @@ import { Field, fieldClass } from '@/components/AuthShell'
 import { CaptchaField } from '@/components/CaptchaField'
 import { AuthShell } from '@/components/AuthShell'
 import { Button } from '@/components/ui/Button'
+import QuartoOtpField from '@/components/ui/quarto-otp-input'
+import { useTheme } from '@/components/ui/ThemeProvider'
 import { ConfirmDialog } from '@/components/observability/ConfirmDialog'
 import { api } from '@/services/api'
 import { markOnboardingPending } from '@/lib/onboardingState'
@@ -61,65 +62,11 @@ function normOrg(s) {
   return (s || '').trim().toLowerCase();
 }
 
-function OtpInput({ value, onChange, disabled, invalid, matched, showMatchHint }) {
-  const raw = value || '';
-  const len = raw.length;
-  const complete = len >= 6;
-  const digits = raw.padEnd(6, ' ').split('').slice(0, 6);
-  const rowClass = [
-    'auth-otp-row',
-    'reg-otp-input-row',
-    invalid ? 'auth-otp-row--invalid' : '',
-    complete ? 'auth-otp-row--complete' : '',
-    matched && complete ? 'auth-otp-row--match' : '',
-    showMatchHint && complete && !matched ? 'auth-otp-row--mismatch' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
-  return (
-    <div className={rowClass}>
-      {digits.map((ch, i) => {
-        const filled = Boolean(ch.trim());
-        const active = !complete && i === len;
-        const cellClass = [
-          'auth-otp-cell',
-          filled ? 'auth-otp-cell--filled' : '',
-          active ? 'auth-otp-cell--active' : '',
-        ]
-          .filter(Boolean)
-          .join(' ');
-        return (
-          <span key={i} className={cellClass} aria-hidden>
-            {filled ? ch : active ? '' : '·'}
-          </span>
-        );
-      })}
-      {matched && complete ? (
-        <span className="reg-otp-input-row__tick" aria-hidden>
-          <Check className="reg-otp-input-row__tick-icon" strokeWidth={2.75} />
-        </span>
-      ) : null}
-      <input
-        id="reg-otp"
-        type="text"
-        inputMode="numeric"
-        pattern="[0-9]*"
-        autoComplete="one-time-code"
-        maxLength={6}
-        className="auth-otp-input"
-        value={value}
-        disabled={disabled}
-        aria-label="Verification code"
-        aria-invalid={invalid || undefined}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
-      />
-    </div>
-  );
-}
-
 export function RegisterPage() {
   const navigate = useNavigate()
+  const { resolved: themeResolved } = useTheme()
+  const quartoTheme = themeResolved === 'dark' ? 'dark' : 'light'
+  const registrationResultRef = useRef(null)
   const [flowStep, setFlowStep] = useState('type')
   const [selectedTypeId, setSelectedTypeId] = useState('')
   const [orgDetail, setOrgDetail] = useState({})
@@ -141,16 +88,31 @@ export function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [registeredOrgs, setRegisteredOrgs] = useState([])
   const [otpSessionId, setOtpSessionId] = useState('')
-  const [otpCode, setOtpCode] = useState('')
   const [otpDelivery, setOtpDelivery] = useState('email')
   const [screenOtp, setScreenOtp] = useState('')
   const [orgDialog, setOrgDialog] = useState(null)
 
-  const otpComplete = otpCode.trim().length >= 6;
-  const otpMatchesScreen = Boolean(
-    screenOtp && otpComplete && otpCode.trim() === String(screenOtp).replace(/\s/g, ''),
-  );
-  const otpShowMatchHint = otpDelivery === 'screen' && Boolean(screenOtp);
+  const finishRegistration = useCallback((res) => {
+    dismissRegistrationOtpToast()
+    const name = username.trim()
+    if (res.pending_admin_approval) {
+      markOnboardingPending(name)
+      setSuccess(res?.message || 'Registration submitted for approval.')
+      setTimeout(() => navigate('/login'), 2200)
+      return
+    }
+    markOnboardingPending(name)
+    const sessionUser = res?.session?.user || res?.user
+    if (sessionUser?.token) {
+      try {
+        localStorage.setItem('quantum_user', JSON.stringify(sessionUser))
+      } catch { /* ignore */ }
+      navigate('/app/onboarding', { replace: true })
+      return
+    }
+    setSuccess(res?.message || 'Account created.')
+    setTimeout(() => navigate('/login'), 1200)
+  }, [navigate, username])
 
   useEffect(() => {
     document.body.classList.add('qt-auth-route');
@@ -232,19 +194,6 @@ export function RegisterPage() {
     setFieldErrors((f) => ({ ...f, [fieldId]: undefined, org: undefined, _org: undefined }));
   };
 
-  const checkFacilityDuplicate = (fullOrg) => {
-    const full = (fullOrg || '').trim();
-    if (full && registeredSet.has(normOrg(full))) {
-      setOrgDialog({
-        title: 'Organisation already on Q-TeleScope',
-        body: `“${full}” already has console accounts. Contact that organisation’s administrator for an invitation — do not self-register again for this branch.`,
-        confirm: 'Understood',
-      });
-      return true;
-    }
-    return false;
-  };
-
   const validateOrgStep = () => {
     const next = {};
     if (!selectedTypeId) next.org = 'Choose an organisation type.';
@@ -307,7 +256,6 @@ export function RegisterPage() {
       setOtpSessionId(res.otp_session_id || '')
       setOtpDelivery(res.delivery || 'email')
       setFlowStep('otp')
-      setOtpCode('')
       if (res.screen_otp) {
         const code = String(res.screen_otp).replace(/\s/g, '');
         setScreenOtp(code);
@@ -327,47 +275,6 @@ export function RegisterPage() {
       setError(err?.message || 'Registration failed.')
       setCaptchaKey((k) => k + 1)
       setCaptchaCode('')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const handleConfirmOtp = async (e) => {
-    e.preventDefault()
-    setError('')
-    if (otpCode.trim().length < 6) {
-      setFieldErrors({ otp: 'Enter all 6 digits.' })
-      return
-    }
-    setBusy(true)
-    try {
-      const res = await api.registerConfirm({
-        otp_session_id: otpSessionId,
-        otp_code: otpCode.trim(),
-      })
-      if (res?.status === 'SUCCESS') {
-        dismissRegistrationOtpToast()
-        const name = username.trim()
-        if (res.pending_admin_approval) {
-          markOnboardingPending(name)
-          setSuccess(res?.message || 'Registration submitted for approval.')
-          setTimeout(() => navigate('/login'), 2200)
-          return
-        }
-        markOnboardingPending(name)
-        const sessionUser = res?.session?.user || res?.user
-        if (sessionUser?.token) {
-          try {
-            localStorage.setItem('quantum_user', JSON.stringify(sessionUser))
-          } catch { /* ignore */ }
-          navigate('/app/onboarding', { replace: true })
-          return
-        }
-        setSuccess(res?.message || 'Account created.')
-        setTimeout(() => navigate('/login'), 1200)
-      }
-    } catch (err) {
-      setError(err?.message || 'Verification failed.')
     } finally {
       setBusy(false)
     }
@@ -595,63 +502,70 @@ export function RegisterPage() {
             ) : null}
 
             {flowStep === 'otp' ? (
-              <form onSubmit={handleConfirmOtp} className="reg-form-stack reg-otp-step" noValidate>
-                <div className="auth-otp-panel reg-otp-panel">
-                  <p className="auth-otp-panel__lead">
-                    {otpDelivery === 'screen'
-                      ? COPY.auth.registerOtpHintScreen
-                      : (
-                        <>
-                          {COPY.auth.registerOtpHintEmail}
-                          {' '}
-                          <span className="reg-otp-panel__email">{email.trim()}</span>
-                        </>
-                      )}
+              <div className="reg-form-stack reg-otp-step">
+                {otpDelivery === 'screen' && screenOtp ? (
+                  <button
+                    type="button"
+                    className="reg-otp-toast-again btn btn-ghost btn--sm"
+                    onClick={() => notifyRegistrationOtp(screenOtp)}
+                  >
+                    {COPY.auth.registerOtpToastAgain}
+                  </button>
+                ) : null}
+                <QuartoOtpField
+                  embedded
+                  length={6}
+                  theme={quartoTheme}
+                  successUi="compact"
+                  showDemoHint={false}
+                  disabled={busy}
+                  destination={
+                    otpDelivery === 'screen'
+                      ? 'the on-screen notification'
+                      : email.trim() || 'your email address'
+                  }
+                  checkMs={480}
+                  onVerify={async (code) => {
+                    setError('')
+                    setFieldErrors((f) => ({ ...f, otp: undefined }))
+                    setBusy(true)
+                    try {
+                      const res = await api.registerConfirm({
+                        otp_session_id: otpSessionId,
+                        otp_code: code,
+                      })
+                      if (res?.status !== 'SUCCESS') {
+                        throw new Error(res?.message || 'Invalid code.')
+                      }
+                      registrationResultRef.current = res
+                    } finally {
+                      setBusy(false)
+                    }
+                  }}
+                  onVerified={() => {
+                    const res = registrationResultRef.current
+                    if (res) finishRegistration(res)
+                  }}
+                />
+                {error ? (
+                  <p className="auth-inline-alert auth-inline-alert--error reg-otp-inline-alert" role="alert">
+                    {error}
                   </p>
-                  {otpDelivery === 'screen' && screenOtp ? (
-                    <button
-                      type="button"
-                      className="reg-otp-toast-again btn btn-ghost btn--sm"
-                      onClick={() => notifyRegistrationOtp(screenOtp)}
-                    >
-                      {COPY.auth.registerOtpToastAgain}
-                    </button>
-                  ) : null}
-                  <Field label="Verification code" forId="reg-otp" hint={fieldErrors.otp}>
-                    <OtpInput
-                      value={otpCode}
-                      onChange={(v) => { setOtpCode(v); setFieldErrors((f) => ({ ...f, otp: undefined })); }}
-                      disabled={busy}
-                      invalid={Boolean(fieldErrors.otp)}
-                      matched={otpMatchesScreen}
-                      showMatchHint={otpShowMatchHint}
-                    />
-                  </Field>
-                  {fieldErrors.otp ? (
-                    <p className="auth-inline-alert auth-inline-alert--error reg-otp-inline-alert" role="alert">
-                      {fieldErrors.otp}
-                    </p>
-                  ) : null}
-                  {!fieldErrors.otp && !error && otpShowMatchHint && otpComplete && !otpMatchesScreen ? (
-                    <p className="auth-inline-alert auth-inline-alert--error reg-otp-inline-alert" role="status">
-                      Digits do not match the code in the notification.
-                    </p>
-                  ) : null}
-                  {otpComplete && otpMatchesScreen ? (
-                    <p className="sr-only" role="status">Verification code accepted.</p>
-                  ) : null}
-                </div>
-                {error ? <p className="auth-inline-alert auth-inline-alert--error reg-otp-inline-alert" role="alert">{error}</p> : null}
+                ) : null}
                 <div className="reg-flow-nav">
-                  <button type="button" className="reg-flow-nav__back" disabled={busy} onClick={() => { setFlowStep('account'); setError(''); }}>
+                  <button
+                    type="button"
+                    className="reg-flow-nav__back"
+                    disabled={busy}
+                    onClick={() => {
+                      setFlowStep('account')
+                      setError('')
+                    }}
+                  >
                     Back
                   </button>
-                  <Button type="submit" className="auth-cta reg-flow-nav__next" disabled={busy}>
-                    {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-                    Confirm code
-                  </Button>
                 </div>
-              </form>
+              </div>
             ) : null}
           </div>
           )}

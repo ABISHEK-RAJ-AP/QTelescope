@@ -354,7 +354,7 @@ export const OpsTimeline = () => {
                       <td className="ot-nowrap">{formatIST(e.at, false)}</td>
                       <td>{kindLabel(e.kind)}</td>
                       <td><SevBadge severity={e.severity} /></td>
-                      <td className="ot-title-cell">{timelineEventHeadline(e, backends)}</td>
+                      <td className="ot-title-cell">{timelineEventHeadline(e)}</td>
                       <td>{backendNameForId(e.backend_id, backends)}</td>
                       <td>{e.status ? <StatusBadge status={e.status} /> : 'N/A'}</td>
                       <td><button type="button" className="btn btn-secondary btn--xs" onClick={() => setSelected(key)}>Details</button></td>
@@ -389,7 +389,7 @@ export const OpsTimeline = () => {
                   return (
                     <li key={`${e.kind}-${e.id}`}>
                       <div className="ot-list__head"><SevBadge severity={e.severity} />{e.status && <StatusBadge status={e.status} />}</div>
-                      <div>{timelineEventHeadline(e, backends)}</div>
+                      <div>{timelineEventHeadline(e)}</div>
                       <div className="ot-list__id">{e.id}</div>
                       {l && <button type="button" className="fs-link" onClick={() => nav(l.to)}>{l.label}</button>}
                     </li>

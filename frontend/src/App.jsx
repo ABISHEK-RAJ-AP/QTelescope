@@ -22,7 +22,6 @@ import {
   defaultBranchGoState,
 } from './appPrimaryNav.js';
 import { buildDriftInvestigationLocation } from './lib/investigationLinks.js';
-import { parseScopeSearch } from './lib/appScopeQuery.js';
 import { QtTeleScopeMark } from './components/brand/QtTeleScopeMark.jsx';
 import { IstClock } from './components/shell/IstClock.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
@@ -579,7 +578,6 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
         return (
           <AdministrationPage
             section={section}
-            onNavigateSection={(next) => go({ mainTopic: 'admin', adminSubTab: next })}
           />
         );
       }

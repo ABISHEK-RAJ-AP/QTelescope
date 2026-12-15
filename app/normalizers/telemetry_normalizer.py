@@ -1,8 +1,7 @@
 import datetime
 from typing import Dict, Any, Tuple
 
-def utcnow():
-    return datetime.datetime.now(datetime.timezone.utc)
+from app.core.timeutil import utcnow
 
 class TelemetryNormalizer:
     """

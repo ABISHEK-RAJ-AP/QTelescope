@@ -1,8 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Save, RefreshCw, CheckCircle2, Cpu, AlertTriangle, Key, Eye, EyeOff, Plus, Trash2, X,
-  Compass, Pencil, ShieldCheck, Copy, RotateCcw, Gauge,
+  Save,
+  RefreshCw,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Plus,
+  Trash2,
+  X,
+  Compass,
+  Pencil,
+  ShieldCheck,
+  Copy,
+  RotateCcw,
+  Gauge,
 } from 'lucide-react';
 import { markOnboardingPending } from '../lib/onboardingState';
 import { api } from '../services/api';
@@ -68,12 +80,6 @@ function adminToast(note) {
   if (!note?.text) return;
   if (note.type === 'error') notifyError(note.text);
   else notifySuccess(note.text);
-}
-
-function mqttBadgeClass(status) {
-  if (status === 'LIVE' || status === 'CONNECTING') return 'badge-online';
-  if (status === 'DISABLED' || status === 'NEEDS_CLIENT') return 'badge-info';
-  return 'badge-warning';
 }
 
 /* --------------------------- Integrations --------------------------- */
@@ -381,7 +387,7 @@ function Modal({ title, children, footer, onClose }) {
 }
 
 /* ----------------------------- Collectors ----------------------------- */
-function Collectors({ schedules, health, dlq, mqtt, scheduler, canEdit, reload }) {
+function Collectors({ schedules, health, dlq, scheduler, canEdit, reload }) {
   const [dlqDetail, setDlqDetail] = useState(null);
   const [edits, setEdits] = useState({}); // category -> {interval, enabled}
   const [running, setRunning] = useState(false);
@@ -1300,11 +1306,10 @@ function AdminAuditLog() {
 }
 
 /* ------------------------------- Page ------------------------------- */
-export const AdministrationPage = ({ section = 'integrations', onNavigateSection }) => {
+export const AdministrationPage = ({ section = 'integrations' }) => {
   const navigate = useNavigate();
   const knownSection = new Set([...ADMIN_SECTIONS.map((s) => s.id), 'logs']);
   const active = section === 'hub' ? 'integrations' : (knownSection.has(section) ? section : 'integrations');
-  const go = useCallback((id) => (onNavigateSection ? onNavigateSection(id) : navigate(`/app/admin/${id === 'hub' ? 'integrations' : id}`)), [onNavigateSection, navigate]);
   const me = sessionUser();
   const canEditPlatform = canEditPlatformAdminSections(me);
   const canEditUsers = canManageUserAccess(me);

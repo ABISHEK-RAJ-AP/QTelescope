@@ -9,7 +9,7 @@ from app.providers.truth import (
     truth_status_title,
 )
 from app.providers.live_harness import run_live_verification
-from app.facility.mqtt_boundary import NotBuiltFacilityMqtt, mqtt_ingest_status
+from app.facility.mqtt_boundary import mqtt_ingest_status
 from app.services.circuit_breaker import is_open, record_outcome
 from app.services.collector_dlq import record_failure, list_failures
 import pytest
@@ -53,8 +53,6 @@ def test_live_harness_skips_without_secrets(monkeypatch):
 def test_mqtt_disabled_without_broker(monkeypatch):
     monkeypatch.delenv("FACILITY_MQTT_BROKER", raising=False)
     assert mqtt_ingest_status()["status"] == "DISABLED"
-    with pytest.raises(NotImplementedError):
-        NotBuiltFacilityMqtt().connect("")
 
 
 def test_circuit_breaker_and_dlq(tmp_path, monkeypatch):

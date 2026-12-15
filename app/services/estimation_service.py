@@ -7,8 +7,7 @@ from app.connectors.compile_qiskit import compile_circuit
 from app.schemas.epistemic import EpistemicValue
 
 
-def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+from app.core.timeutil import utcnow as _utcnow
 
 
 def _ep(

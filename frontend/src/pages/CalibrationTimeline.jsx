@@ -12,7 +12,7 @@ import { ChartPanel } from '../components/observability/ChartPanel.jsx';
 import { RefreshButton } from '../components/ui/RefreshButton.jsx';
 import { usePageActions } from '../context/PageActionsContext.jsx';
 import { baseTooltip, getChartTheme, getChartSemanticColors } from '../components/observability/chartTheme.js';
-import { buildBackendDetailsPath, buildDriftInvestigationLocation } from '../lib/investigationLinks.js';
+import { buildBackendDetailsPath } from '../lib/investigationLinks.js';
 import { modalityOf } from './telemetryPageUtils.js';
 import { DataPanelToolbar } from '../components/observability/DataViewToolbar.jsx';
 import { COPY } from '../copy/operator.js';

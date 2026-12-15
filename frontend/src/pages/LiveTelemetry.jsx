@@ -25,12 +25,6 @@ const fmtT1 = (v) => {
   return `${n.toFixed(1)} µs`;
 };
 
-const fmtT1Seconds = (microUs) => {
-  const n = Number(microUs);
-  if (!Number.isFinite(n)) return 'N/A';
-  return `${(n / 1e6).toFixed(3)} s`;
-};
-
 /** Parse ISO; tolerate naive UTC from API. */
 function tsMs(iso) {
   if (!iso) return null;

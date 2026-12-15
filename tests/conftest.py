@@ -7,6 +7,7 @@ from typing import Any
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ["CACHE_ENABLED"] = "false"
+os.environ.setdefault("PASSWORD_PBKDF2_ROUNDS", "1000")
 os.environ["REDIS_URL"] = ""
 os.environ["VALKEY_URL"] = ""
 

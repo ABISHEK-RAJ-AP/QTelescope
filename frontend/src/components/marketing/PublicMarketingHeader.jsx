@@ -15,7 +15,6 @@ export function PublicMarketingHeader({ className = '' }) {
   const { allowed: registrationOpen } = usePublicRegistration()
   const isDark = resolved === 'dark'
   const onLogin = pathname.startsWith('/login')
-  const onRegister = pathname.startsWith('/register')
   const brandHome = consoleHomePath()
 
   const navLinks = [

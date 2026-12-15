@@ -87,7 +87,7 @@ const PHYSICS_FLAG_HELP = {
   T1_NON_POSITIVE: 'T1 is non-positive — invalid sample.',
 };
 
-function QubitDrawerBody({ backend, qubit, explain, history, qubitRecord }) {
+function QubitDrawerBody({ qubit, explain, history, qubitRecord }) {
   const { resolved } = useTheme();
   const t = getChartTheme(resolved === 'dark');
   const hist = useMemo(() => (history || []).toReversed(), [history]);
@@ -551,7 +551,7 @@ export const ResourceHealth = () => {
         )}
       >
         {selectedQubit && (
-          <QubitDrawerBody backend={active} qubit={selectedQubit} explain={detail.explain} history={detail.history} qubitRecord={detail.qubitRecord} />
+          <QubitDrawerBody qubit={selectedQubit} explain={detail.explain} history={detail.history} qubitRecord={detail.qubitRecord} />
         )}
       </InsightModal>
 

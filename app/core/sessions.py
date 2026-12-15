@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import secrets
 import threading
 import time
 import uuid
 from typing import Any, Dict, Optional
+
+logger = logging.getLogger(__name__)
 
 _LOCK = threading.Lock()
 _SESSIONS: Dict[str, Dict[str, Any]] = {}
@@ -32,26 +35,39 @@ def _persist_enabled() -> bool:
     return os.getenv("PERSIST_API_SESSIONS", "false").lower() in ("1", "true", "yes")
 
 
+_loaded_mtime: float = 0.0
+
+
 def _load_file() -> None:
+    """Mirror the shared file into memory. The file is the truth, so revokes made by another worker apply here."""
+    global _loaded_mtime
     if not _persist_enabled() or not os.path.isfile(_SESSIONS_PATH):
         return
     try:
+        mtime = os.path.getmtime(_SESSIONS_PATH)
+        if mtime == _loaded_mtime:
+            return
         with open(_SESSIONS_PATH, "r", encoding="utf-8") as fh:
             blob = json.load(fh)
         if isinstance(blob, dict):
+            _SESSIONS.clear()
             _SESSIONS.update(blob)
+            _loaded_mtime = mtime
     except (OSError, json.JSONDecodeError):
-        pass
+        logger.warning("Could not read persisted sessions file", exc_info=True)
 
 
 def _save_file() -> None:
     if not _persist_enabled():
         return
     os.makedirs(_DATA_DIR, exist_ok=True)
+    global _loaded_mtime
     tmp = _SESSIONS_PATH + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # bearer tokens: owner-only
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
         json.dump(_SESSIONS, fh)
     os.replace(tmp, _SESSIONS_PATH)
+    _loaded_mtime = os.path.getmtime(_SESSIONS_PATH)
 
 
 def _purge_expired() -> None:

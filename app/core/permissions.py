@@ -1,7 +1,11 @@
 """Capability-based permissions mapped to platform roles (deny-by-default when ENFORCE_RBAC)."""
 from __future__ import annotations
 
+import logging
+
 from typing import Dict, FrozenSet, List
+
+logger = logging.getLogger(__name__)
 
 # resource:action
 PERMS = frozenset({
@@ -149,7 +153,7 @@ def permissions_for_role(role: str) -> FrozenSet[str]:
         if key in extra:
             return extra[key]
     except Exception:
-        pass
+        logger.warning("Custom role permission lookup failed; falling back to Viewer", exc_info=True)
     return ROLE_PERMISSIONS["Viewer"]
 
 
@@ -204,5 +208,5 @@ def list_assignable_roles() -> List[dict]:
                 "builtin": False,
             })
     except Exception:
-        pass
+        logger.warning("Custom role listing failed", exc_info=True)
     return out

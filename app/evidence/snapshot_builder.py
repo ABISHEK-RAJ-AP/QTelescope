@@ -33,8 +33,7 @@ EVIDENCE_DIR = os.path.join(
 )
 
 
-def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+from app.core.timeutil import utcnow as _utcnow
 
 
 def _sha256(data: bytes) -> str:

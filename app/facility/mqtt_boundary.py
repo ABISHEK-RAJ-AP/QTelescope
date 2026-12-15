@@ -1,38 +1,7 @@
 """Facility MQTT ingest boundary."""
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from typing import Callable
-
-from app.facility.mqtt_subscriber import mqtt_runtime_status, start_mqtt_subscriber
-
-
-class FacilityMqttAdapter(ABC):
-    """Subscribe-only facility telemetry; implementations must not fabricate readings."""
-
-    @abstractmethod
-    def connect(self, broker_url: str) -> None:
-        raise NotImplementedError("Use FACILITY_MQTT_BROKER env + app lifespan subscriber")
-
-    @abstractmethod
-    def subscribe(self, topic: str, on_message: Callable[[bytes], None]) -> None:
-        raise NotImplementedError("Use FACILITY_MQTT_TOPIC env + app lifespan subscriber")
-
-
-class NotBuiltFacilityMqtt(FacilityMqttAdapter):
-    """Legacy placeholder — prefer env-driven subscriber via start_mqtt_subscriber()."""
-
-    def connect(self, broker_url: str) -> None:
-        if not broker_url:
-            raise NotImplementedError(
-                "Configure FACILITY_MQTT_BROKER or use POST /environment/ingest / inbox scan."
-            )
-        start_mqtt_subscriber()
-
-    def subscribe(self, topic: str, on_message: Callable[[bytes], None]) -> None:
-        raise NotImplementedError(
-            "MQTT uses the app subscriber; set FACILITY_MQTT_TOPIC or POST /environment/ingest."
-        )
+from app.facility.mqtt_subscriber import mqtt_runtime_status
 
 
 def mqtt_ingest_status() -> dict:

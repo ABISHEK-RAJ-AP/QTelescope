@@ -17,8 +17,7 @@ _LAST_SYNC_MONO = 0.0
 SYNC_THROTTLE_SEC = 45
 
 
-def _utcnow() -> datetime.datetime:
-    return datetime.datetime.now(datetime.timezone.utc)
+from app.core.timeutil import utcnow as _utcnow
 
 
 def backend_id_from_alert(alert: AlertModel) -> str:

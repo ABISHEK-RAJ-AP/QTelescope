@@ -44,7 +44,7 @@ export function DotFieldDrops({
       ctx.clearRect(0, 0, w, h);
       const cols = Math.ceil(w / spacing) + 1;
       const rows = Math.ceil(h / spacing) + 1;
-      const [cx, cy] = loopCircle(t, 180, 0.35);
+      const [cx] = loopCircle(t, 180, 0.35);
       const scanY = variant === 'scan' ? ((t % 180) / 180) * (h + spacing) - spacing * 0.5 : -9999;
       const scanBand = spacing * 3.2;
 

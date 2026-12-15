@@ -3,6 +3,6 @@ overview fleet percent,simulated lineage excluded,code only
 compare infidelity chart,fixed yMax removed,code only
 placement advisor,shot factor and default errors removed,unit test
 ibm property ingest,unit and date parser,constructed payload
-ionq characterization,not implemented,blocked
+ionq characterization,implemented (parser + adapter call),unit test only; no live account
 routing eligibility,unchanged,not retested
 anomaly scan coverage,unchanged,not redesigned

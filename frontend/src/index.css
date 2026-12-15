@@ -13,6 +13,7 @@
 @import "./styles/surface-rhythm.css";
 @import "./styles/responsive-global.css";
 @import "./components/ui/item.css";
+@import "./styles/quarto-otp.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

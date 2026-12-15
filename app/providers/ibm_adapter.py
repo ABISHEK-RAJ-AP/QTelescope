@@ -14,8 +14,7 @@ logger = logging.getLogger("IBMProviderAdapter")
 UA = ADAPTER_USER_AGENT
 
 
-def utcnow():
-    return datetime.datetime.now(datetime.timezone.utc)
+from app.core.timeutil import utcnow
 
 
 def ibm_topology_type(cfg: Dict[str, Any]) -> str:

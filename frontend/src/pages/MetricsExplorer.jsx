@@ -13,7 +13,6 @@ import { baseTooltip, getChartTheme, getChartSemanticColors } from '../component
 import { readTelemetryWindowHours, telemetryLimitForHours, writeTelemetryWindowHours } from '../utils/telemetryWindow';
 import {
   EXPLORER_METRICS,
-  deleteSavedQuery,
   listSavedQueries,
   saveQuery,
 } from '../lib/metricsExplorerQueries.js';

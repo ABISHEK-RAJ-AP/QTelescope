@@ -4,7 +4,7 @@ import { InfoTooltip } from '../components/observability/InfoTooltip.jsx';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
 import { useTheme } from '../components/ui/ThemeProvider';
 import { getChartTheme } from '../components/observability/chartTheme.js';
-import { STATES, STATE_GLYPH, STATE_TIER } from './backendUtils.js';
+import { STATES, STATE_TIER } from './backendUtils.js';
 import { formatEnumLabel, formatOperationalStatus, isOperatorHiddenLineage } from '../lib/displayLabels.js';
 import { COPY } from '../copy/operator.js';
 import './BackendInventory.css';
@@ -25,15 +25,14 @@ const LINEAGE_COPY = {
   unknown: { short: 'Source pending', title: 'Collector lineage not recorded yet — refresh or run collectors' },
 };
 
-export function LineageTag({ lineage, compact = false, showDemo = false }) {
+export function LineageTag({ lineage, compact = false }) {
   const l = (lineage || 'unknown').toLowerCase();
   if (isOperatorHiddenLineage(l)) return null;
   const copy = LINEAGE_COPY[l] || LINEAGE_COPY.unknown;
-  const text = compact ? copy.short : copy.short;
   return (
     <span className={`bk-lineage bk-lineage--${l}${compact ? ' bk-lineage--compact' : ''}`} title={copy.title}>
       <span className="bk-lineage__dot" aria-hidden />
-      {text}
+      {copy.short}
     </span>
   );
 }
@@ -47,7 +46,6 @@ export function StateBar({ counts, total, label, emptyLabel = 'No qubit health',
     tier: STATE_TIER[s],
     phrase: `${counts[s]} ${STATE_TIER[s].toLowerCase()}`,
   }));
-  const text = parts.map((p) => p.phrase).join(', ');
   const ariaText = parts.map((p) => `${p.n} qubits ${p.tier.toLowerCase()}`).join(', ');
   return (
     <div className="bk-statebar" title={label ? `${label} — ${ariaText}` : ariaText}>

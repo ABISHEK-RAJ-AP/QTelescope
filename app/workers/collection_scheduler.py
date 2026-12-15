@@ -16,8 +16,7 @@ logger = logging.getLogger("CollectionScheduler")
 TICK_SECONDS = 15
 
 
-def _utcnow() -> datetime.datetime:
-    return datetime.datetime.now(datetime.timezone.utc)
+from app.core.timeutil import utcnow as _utcnow
 
 
 def _aware(dt: datetime.datetime) -> datetime.datetime:

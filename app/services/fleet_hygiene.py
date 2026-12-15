@@ -11,8 +11,7 @@ from app.services.backend_purge import purge_backend
 from app.services.incident_service import backend_id_from_alert
 
 
-def _utcnow() -> datetime.datetime:
-    return datetime.datetime.now(datetime.timezone.utc)
+from app.core.timeutil import utcnow as _utcnow
 
 
 def resolve_orphan_backend_alerts(db: Session) -> int:

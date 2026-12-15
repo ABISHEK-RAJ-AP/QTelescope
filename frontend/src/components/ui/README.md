@@ -25,8 +25,6 @@ npx shadcn@latest add button
 
 ## Landing integrations
 
-- `kinetic-matrix.tsx` — lattice hero animation (hex node labels on hover)
-- `path-drawing-portfolio-hero.tsx` — SVG path-drawn brand title (motion)
 - `quantum-hub-hero.tsx` + `quantum-hub.css` — provider hub SVG (onboarding welcome)
 - `particle-field.tsx` — linked constellation canvas background
 - `dot-field-drops.tsx` + `dot-field-noise.ts` — seeded simplex dot lattice (Discover step scan)

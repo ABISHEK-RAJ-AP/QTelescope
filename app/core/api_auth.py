@@ -27,7 +27,7 @@ _PUBLIC_SUFFIXES = (
 
 
 def _is_public_path(path: str) -> bool:
-    if path in ("/", "/docs", "/redoc", "/openapi.json", "/healthz", "/readyz"):
+    if path in ("/", "/docs", "/redoc", "/openapi.json", "/healthz", "/readyz", "/metrics"):
         return True
     prefix = settings.API_V1_STR
     if not path.startswith(prefix):

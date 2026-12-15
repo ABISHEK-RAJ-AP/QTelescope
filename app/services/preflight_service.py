@@ -12,8 +12,7 @@ from app.models.entities import BackendModel
 from app.schemas.epistemic import EpistemicValue
 
 
-def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+from app.core.timeutil import utcnow as _utcnow
 
 
 def _ep_exact(value: Any, method: str, tool_version: Optional[str] = None) -> Dict[str, Any]:

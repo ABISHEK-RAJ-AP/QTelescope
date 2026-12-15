@@ -1,7 +1,7 @@
 provider_id,adapter,state,queue,jobs,calibration_timestamp,per_qubit_t1,notes
 ibm_quantum,live,IMPLEMENTED_UNVERIFIED,passed through when length_queue or pending_jobs is present,unsupported empty list,only when last_update_date is present,when unit is present,No live payload this pass
 rigetti_quantum,live,IMPLEMENTED_UNVERIFIED,unsupported null,unsupported,not published by ISA parser,when ISA benchmark parses,107-node published variant accepted; status UNKNOWN
-ionq_quantum,live,PARTIALLY_SUPPORTED,unsupported null,unsupported,not ingested,not ingested,Characterization API not called
+ionq_quantum,live,PARTIALLY_SUPPORTED,unsupported null,unsupported,from characterization when present,from characterization when present,Characterization wired via /characterizations/backends/{name}/current; unverified against a live account
 cdac_quantum,live,AUTHENTICATION_REQUIRED,not ingested,not ingested,not ingested,not ingested,Empty properties when mock is off
 aws_braket,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added
 azure_quantum,stub,CATALOG_ONLY,n/a,n/a,n/a,n/a,No client added

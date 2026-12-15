@@ -1,3 +1,4 @@
+import logging
 import datetime
 from typing import Optional
 
@@ -20,8 +21,9 @@ from app.models.entities import (
 )
 from app.services.backend_purge import purge_backend
 
-def utcnow():
-    return datetime.datetime.now(datetime.timezone.utc)
+from app.core.timeutil import utcnow
+
+logger = logging.getLogger(__name__)
 
 class TelemetryCollector:
     """
@@ -143,6 +145,7 @@ class TelemetryCollector:
             self.db.commit()
 
         # 3. Collect Telemetry for discovered Backends
+        cycle_new_alerts: list = []
         for b in backends:
             backend_id = b["backend_id"]
             status_raw = self.adapter.get_backend_status(backend_id)
@@ -304,6 +307,7 @@ class TelemetryCollector:
             )
             for new_alt in triggered:
                 self.db.add(new_alt)
+                cycle_new_alerts.append(new_alt)
 
             AlertEngine.resolve_recovered_alerts(
                 backend_id=backend_id,
@@ -331,6 +335,10 @@ class TelemetryCollector:
             deduped = 0
 
         self.db.commit()
+        # Only after commit, so a rolled-back cycle never notifies about alerts that do not exist.
+        from app.services.alert_notifier import dispatch_async
+
+        dispatch_async([x for x in cycle_new_alerts if getattr(x, "status", "ACTIVE") == "ACTIVE"])
         self._last_cycle_stats = {
             "backends_processed": len(backends),
             "backend_telemetry_rows": len(backends),
@@ -343,9 +351,9 @@ class TelemetryCollector:
 
             invalidate_operational_cache()
         except Exception:
-            pass
+            logger.warning("Operational cache invalidation failed after collection", exc_info=True)
         try:
             from app.services.incident_service import sync_incidents_from_alerts
             sync_incidents_from_alerts(self.db)
         except Exception:
-            pass
+            logger.warning("Incident sync from alerts failed after collection", exc_info=True)

@@ -1,6 +1,7 @@
 """TOTP MFA secrets (file store; encrypt at rest in production deployments)."""
 from __future__ import annotations
 
+import logging
 import base64
 import hashlib
 import json
@@ -9,6 +10,8 @@ import secrets
 import threading
 import time
 from typing import Any, Dict, Optional, Tuple
+
+logger = logging.getLogger(__name__)
 
 _LOCK = threading.Lock()
 _PATH = os.path.join(os.path.dirname(__file__), "..", "..", "data", "user_mfa.json")
@@ -54,6 +57,7 @@ def _secret_from_rec(rec: Dict[str, Any]) -> Optional[str]:
         try:
             return secret_box.open_ciphertext(str(rec[enc_key]))
         except Exception:
+            logger.error("MFA secret decryption failed", exc_info=True)
             return None
     plain = rec.get("secret")
     return str(plain) if plain else None

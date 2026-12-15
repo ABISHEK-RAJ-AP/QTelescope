@@ -12,7 +12,7 @@ When `FACILITY_MQTT_BROKER` is set, the API starts a background subscriber (`pah
 
 ## MQTT stub
 
-- Code: `app/facility/mqtt_boundary.py` (`NotBuiltFacilityMqtt`)
+- Code: `app/facility/mqtt_boundary.py` (`mqtt_ingest_status`)
 - Admin probe: `GET /api/v1/admin/facility/mqtt-status`
 
 Any call to connect/subscribe **must fail** — no synthetic MQTT samples in UI or DB.

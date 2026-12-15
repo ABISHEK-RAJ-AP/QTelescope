@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import io
 import json
+import logging
 import os
 import random
 import secrets
@@ -22,12 +23,15 @@ from app.core.bootstrap_security import bootstrap_security_report, reject_if_def
 from app.core import user_store
 from app.core.identity import bound_password, normalize_email, normalize_username
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/auth", tags=["Authentication & Security"])
 
 _LOCK = threading.Lock()
 _CAPTCHA_STORE: Dict[str, Dict[str, Any]] = {}
 _MFA_LOGIN_PENDING: Dict[str, Dict[str, Any]] = {}
 MFA_LOGIN_TTL_SECONDS = 300
+MFA_MAX_CODE_ATTEMPTS = 5
 CAPTCHA_TTL_SECONDS = 300
 CAPTCHA_LEN = 6
 # Unambiguous glyphs only (no 0/O, 1/I/l)
@@ -171,13 +175,36 @@ def _consume_captcha(captcha_id: str, captcha_code: str) -> None:
         raise HTTPException(status_code=400, detail="Characters do not match the image. Try a new one.")
 
 
+def _pbkdf2_rounds() -> int:
+    return max(1000, int(os.getenv("PASSWORD_PBKDF2_ROUNDS", "600000")))
+
+
 def _hash_password(password: str) -> str:
+    """Salted PBKDF2: ``pbkdf2$rounds$salt_hex$hash_hex`` (random salt per password)."""
+    rounds = _pbkdf2_rounds()
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, rounds)
+    return f"pbkdf2${rounds}${salt.hex()}${digest.hex()}"
+
+
+def _legacy_hash_password(password: str) -> str:
+    # Pre-salt format: SECRET_KEY as the shared salt. Verified only to upgrade on login.
     return hashlib.pbkdf2_hmac(
-        "sha256",
-        password.encode("utf-8"),
-        settings.SECRET_KEY.encode("utf-8"),
-        120_000,
+        "sha256", password.encode("utf-8"), settings.SECRET_KEY.encode("utf-8"), 120_000
     ).hex()
+
+
+def _verify_password(password: str, stored: str) -> bool:
+    if not stored:
+        return False
+    if not stored.startswith("pbkdf2$"):
+        return hmac.compare_digest(stored, _legacy_hash_password(password))
+    try:
+        _, rounds, salt_hex, hash_hex = stored.split("$")
+        digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), int(rounds))
+    except ValueError:
+        return False
+    return hmac.compare_digest(digest.hex(), hash_hex)
 
 
 class CaptchaResponse(BaseModel):
@@ -304,7 +331,7 @@ def get_registration_options():
 
 @router.get("/captcha", response_model=CaptchaResponse)
 def get_new_captcha():
-    code = "".join(random.choices(CAPTCHA_CHARS, k=CAPTCHA_LEN))
+    code = "".join(secrets.choice(CAPTCHA_CHARS) for _ in range(CAPTCHA_LEN))
     captcha_id = f"cap_{secrets.token_urlsafe(12)}"
     with _LOCK:
         _cleanup_expired_captchas()
@@ -571,14 +598,15 @@ def authenticate_user(req: LoginRequest, request: Request):
     with _LOCK:
         users = user_store.load_all_users()
         record = users.get(username)
-    candidate = _hash_password(password)
     stored = str((record or {}).get("password_hash") or "")
-    if record and stored and hmac.compare_digest(stored, candidate):
+    if record and _verify_password(password, stored):
         from app.core.registration_flow import account_status_login_message
 
         login_block = account_status_login_message(record.get("account_status"))
         if login_block:
             raise HTTPException(status_code=403, detail=login_block)
+        if not stored.startswith("pbkdf2$"):
+            user_store.upsert_user(username, {**record, "password_hash": _hash_password(password)})
         return _maybe_mfa_or_session(
             username,
             record.get("role") or "Operator",
@@ -613,9 +641,12 @@ def complete_mfa_login(req: MfaLoginRequest, request: Request):
     from app.core.user_mfa import verify_login_code
 
     if not verify_login_code(pending["username"], req.code):
-        with _LOCK:
-            _MFA_LOGIN_PENDING[req.mfa_token] = pending
-        raise HTTPException(status_code=401, detail="Invalid authenticator code.")
+        pending["attempts"] = pending.get("attempts", 0) + 1
+        if pending["attempts"] < MFA_MAX_CODE_ATTEMPTS:
+            with _LOCK:
+                _MFA_LOGIN_PENDING[req.mfa_token] = pending
+            raise HTTPException(status_code=401, detail="Invalid authenticator code.")
+        raise HTTPException(status_code=401, detail="Too many invalid codes. Sign in again.")
     return _issue_session(pending["username"], pending["role"], pending.get("extra"))
 
 
@@ -791,17 +822,5 @@ def logout_user(authorization: Optional[str] = Header(None, alias="Authorization
         if authorization and authorization.lower().startswith("bearer "):
             revoke_session(authorization[7:].strip())
     except Exception:
-        pass
+        logger.warning("Session revoke failed during logout", exc_info=True)
     return {"status": "SUCCESS", "message": "Signed out."}
-
-
-def _self_check():
-    code = "A3K7P2"
-    uri = generate_captcha_image(code)
-    assert uri.startswith("data:image/"), uri[:40]
-    assert len(code) == CAPTCHA_LEN
-
-
-if __name__ == "__main__":
-    _self_check()
-    print("captcha image ok")

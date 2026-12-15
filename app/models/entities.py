@@ -3,8 +3,7 @@ from sqlalchemy import Column, String, Integer, Float, Boolean, DateTime, Foreig
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 
-def utcnow():
-    return datetime.datetime.now(datetime.timezone.utc)
+from app.core.timeutil import utcnow
 
 class ProviderModel(Base):
     __tablename__ = "providers"

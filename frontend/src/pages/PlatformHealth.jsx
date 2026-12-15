@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { buildBackendDetailsPath } from '../lib/investigationLinks.js';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
 import { api } from '../services/api';
 import { BoneyardSkeleton } from '../components/ui/Skeleton';

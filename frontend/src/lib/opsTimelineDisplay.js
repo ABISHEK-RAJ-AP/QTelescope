@@ -30,7 +30,7 @@ export function resourceHeadline(event) {
 }
 
 /** Short operator-facing title (not the full alert sentence). */
-export function timelineEventHeadline(event, backends) {
+export function timelineEventHeadline(event) {
   if (event.kind === 'incident') return event.title || 'Incident';
   if (event.kind === 'collector_failure') return 'Collector run failed';
   if (event.alert_type) {

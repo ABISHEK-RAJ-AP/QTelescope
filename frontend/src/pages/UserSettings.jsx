@@ -154,7 +154,7 @@ export function UserSettings({ currentUser, onUserUpdate }) {
       const names = (res.backends || []).join(', ') || 'none';
       notifySuccess(`Rigetti credible demo applied. Fleet: ${names}`);
       if (!res.backends?.length) {
-        notifyError('No Rigetti backends after prep — check QCS network and run bash scripts/rigetti_demo_prep.sh on the VM.');
+        notifyError('No Rigetti backends found after setup. Check the QCS connection, then ask your administrator to re-run the Rigetti demo preparation.');
       }
     } catch (e) {
       notifyError(e?.message || 'Could not apply Rigetti demo profile.');
@@ -176,12 +176,12 @@ export function UserSettings({ currentUser, onUserUpdate }) {
       );
       if (res.fleet_apply && res.fleet_apply.ok === false) {
         const step = res.fleet_apply.failed_step || 'fleet script';
-        notifyError(`Fleet refresh failed (${step}) — see .backend.log or run: bash scripts/ensure_demo_fleet.sh`);
+        notifyError(`Fleet refresh failed (${step}). Check the server log or ask your administrator to reseed the demo fleet.`);
       } else if (mode === 'demo' && res.fleet && !res.fleet.mock_catalog_complete) {
         const missing = (res.fleet.mock_backend_ids_missing || []).join(', ');
         notifyError(missing
-          ? `Demo seed incomplete — missing: ${missing}. Run: bash scripts/ensure_demo_fleet.sh`
-          : 'Demo seed incomplete — run bash scripts/ensure_demo_fleet.sh on the server.');
+          ? `Demo seed incomplete — missing: ${missing}. Ask your administrator to reseed the demo fleet.`
+          : 'Demo seed incomplete — ask your administrator to reseed the demo fleet.');
       }
     } catch (e) {
       notifyError(e?.message || 'Could not update platform data mode.');

@@ -434,7 +434,7 @@ def change_password(
         raise HTTPException(status_code=401, detail="Authentication required.")
     if body.new_password != body.confirm_password:
         raise HTTPException(status_code=400, detail="Password confirmation does not match.")
-    from app.api.auth import _hash_password
+    from app.api.auth import _hash_password, _verify_password
     from app.core.config import settings
     from app.core.sessions import revoke_other_sessions
 
@@ -446,7 +446,7 @@ def change_password(
     if username == settings.USER_USERNAME and body.current_password == settings.USER_PASSWORD:
         current_ok = True
     stored = rec.get("password_hash") or ""
-    if stored and stored == _hash_password(body.current_password):
+    if _verify_password(body.current_password, stored):
         current_ok = True
     if not current_ok:
         raise HTTPException(status_code=401, detail="Current password is incorrect.")

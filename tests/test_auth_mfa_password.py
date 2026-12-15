@@ -181,4 +181,4 @@ def test_change_password_requires_current(monkeypatch):
     )
     assert ok.status_code == 200
     rec = user_store.load_all_users()[uname]
-    assert rec["password_hash"] == auth_mod._hash_password("newpass1")
+    assert auth_mod._verify_password("newpass1", rec["password_hash"])

@@ -1,3 +1,4 @@
+import logging
 import os
 import random
 import datetime
@@ -5,8 +6,9 @@ from typing import List, Dict, Any, Optional
 
 from app.core.metric_bounds import clamp_positive_time_us, clamp_probability
 
-def utcnow():
-    return datetime.datetime.now(datetime.timezone.utc)
+from app.core.timeutil import utcnow
+
+logger = logging.getLogger(__name__)
 
 
 def _jitter_rate(base: float, spread: float = 0.12) -> float:
@@ -212,14 +214,19 @@ def get_mock_backend_status(backend_id: str) -> Dict[str, Any]:
         "timestamp": utcnow().isoformat()
     }
 
+_MOCK_SEEDED = False
+
+
 def get_mock_backend_properties(backend_id: str) -> Dict[str, Any]:
     """Generates physical qubit coherence times, gate fidelities, and environmental metrics."""
+    global _MOCK_SEEDED
     seed_raw = os.environ.get("DEMO_MOCK_RANDOM_SEED")
-    if seed_raw:
+    if seed_raw and not _MOCK_SEEDED:  # seed once; reseeding every call froze all mock values
         try:
             random.seed(int(seed_raw))
+            _MOCK_SEEDED = True
         except ValueError:
-            pass
+            logger.warning("DEMO_MOCK_RANDOM_SEED is not an integer; ignoring")
     b = MOCK_HARDWARE_BACKENDS.get(backend_id, MOCK_HARDWARE_BACKENDS["ibm_brisbane"])
     metrics = b["base_metrics"]
     n_qubits = b["qubit_count"]

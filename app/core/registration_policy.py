@@ -12,6 +12,9 @@ def registration_screen_otp_exposed() -> bool:
     """Whether register/send-otp may include screen_otp in JSON when not emailing."""
     if env_flag("REGISTRATION_HIDE_SCREEN_OTP", default=False):
         return False
+    # Production never shows the code on screen unless REGISTRATION_SCREEN_OTP=true is set explicitly.
+    if is_production_profile():
+        return env_flag("REGISTRATION_SCREEN_OTP", default=False)
     if settings.ENABLE_MOCK_DATA:
         return True
     raw = os.getenv("REGISTRATION_OTP_DELIVERY") or ""

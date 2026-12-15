@@ -115,6 +115,3 @@ export function writeDashboardWidgets(_layoutId, widgets) {
   }
 }
 
-export function widgetSupported(widgetId) {
-  return true;
-}

@@ -8,7 +8,7 @@ import { PageRefreshCluster } from '../components/ui/PageRefreshCluster.jsx';
 import { OpsMonthCalendar } from '../components/observability/OpsMonthCalendar.jsx';
 import { usePageActions } from '../context/PageActionsContext.jsx';
 import { useAlertsSummary } from '../context/AlertsSummaryContext.jsx';
-import { api, fetchApi } from '../services/api';
+import { api } from '../services/api';
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber.jsx';
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js';

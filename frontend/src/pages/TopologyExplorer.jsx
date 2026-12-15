@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
 import {
-  X, ArrowUpDown, Clock, Activity,
-  Zap, AlertTriangle, ChevronDown, GitCompare, Network, Table2, BarChart2,
+  X,
+  Network,
+  Table2,
+  BarChart2,
 } from 'lucide-react';
 import { api } from '../services/api';
 import { RefreshButton } from '../components/ui/RefreshButton.jsx';
@@ -174,17 +176,6 @@ function CalibrationScaleLegend({ title, metricLabel, stats, tip }) {
 }
 
 /** Freshness badge */
-function FreshnessBadge({ asOf, staleMinutes = 60 }) {
-  if (!asOf) return <span className="topo-fresh topo-fresh--missing">No timestamp</span>;
-  const ageMin = (Date.now() - new Date(asOf.endsWith('Z') ? asOf : `${asOf}Z`).getTime()) / 60000;
-  const isStale = ageMin > staleMinutes;
-  return (
-    <span className={`topo-fresh ${isStale ? 'topo-fresh--stale' : 'topo-fresh--ok'}`}>
-      {ageMin < 1 ? 'just now' : ageMin < 90 ? `${Math.round(ageMin)} min ago` : `${Math.round(ageMin / 60)} h ago`}
-    </span>
-  );
-}
-
 /** Qubit history mini-chart */
 function QubitHistoryChart({ history, metric, isDark }) {
   const th = getChartTheme(isDark);

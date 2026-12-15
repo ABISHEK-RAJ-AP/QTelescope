@@ -1,12 +1,16 @@
 """Optional live adapter verification (CI / ops — secrets required) (IMP-P5)."""
 from __future__ import annotations
 
+import logging
+
 from typing import Any, Dict, List, Optional
 
 from app.providers.catalog import BY_ID
 from app.providers.credential_live import build_live_adapter, env_token_for, normalize_provider_id
 from app.providers.sdk.contract import run_adapter_contract
 from app.providers.truth import provider_truth_label, truth_status_title
+
+logger = logging.getLogger(__name__)
 
 _LIVE_PROVIDER_IDS = ("ibm_quantum", "rigetti_quantum", "ionq_quantum")
 
@@ -19,7 +23,7 @@ def _probe_backend_id(adapter, fallback: Optional[str] = None) -> str:
             if bid:
                 return bid
     except Exception:
-        pass
+        logger.warning("Backend id lookup failed; using fallback", exc_info=True)
     return fallback or "unknown"
 
 

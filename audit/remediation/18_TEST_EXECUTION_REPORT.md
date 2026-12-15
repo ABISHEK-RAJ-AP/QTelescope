@@ -36,4 +36,20 @@ npx vitest run src/lib/queueWaitDisplay.test.js
 
 4 passed. Unknown queue depth sorts after every reported depth.
 
-The full `tests/` tree was not run as one process. Browser and a production frontend build were not run.
+## 2026-12-04 full gate
+
+```
+python3 -m pytest tests -q --tb=line
+```
+
+447 passed, 86 warnings, ~620 s.
+
+```
+cd frontend && npx vitest run
+```
+
+79 passed (26 files).
+
+`tests/test_public_registration.py::test_register_endpoint_403_when_disabled` — passes after removing invalid `TestClient(lifespan="off")`; production + `ALLOW_PUBLIC_REGISTRATION=false` returns HTTP 403 on legacy `/register`.
+
+Browser UAT and production frontend build were not run in this pass.

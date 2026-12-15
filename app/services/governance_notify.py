@@ -84,11 +84,24 @@ def _post_webhook(url: str, record: Dict[str, Any], cfg: Dict[str, Any], timeout
         return {"ok": False, "error": str(e)}
 
 
-def _send_email_stub(channel_cfg: Dict[str, Any], record: Dict[str, Any]) -> Dict[str, Any]:
+def _send_email(channel_cfg: Dict[str, Any], record: Dict[str, Any]) -> Dict[str, Any]:
+    """Send through SMTP when configured. Otherwise report ok=False: nothing was sent, so never claim success."""
+    from email.message import EmailMessage
+
+    from app.core.mail_delivery import _send_smtp_message, smtp_configured
+
     to_addr = channel_cfg.get("default_to") or channel_cfg.get("to") or "governance@local"
     frm = channel_cfg.get("from") or "qre-platform@local"
-    logger.info("governance_email_stub from=%s to=%s event=%s", frm, to_addr, record.get("event"))
-    return {"ok": True, "stub": True, "to": to_addr, "from": frm}
+    if not smtp_configured():
+        logger.info("governance email not sent (SMTP not configured) to=%s event=%s", to_addr, record.get("event"))
+        return {"ok": False, "stub": True, "to": to_addr, "from": frm, "error": "SMTP not configured"}
+    msg = EmailMessage()
+    msg["Subject"] = f"Q-TeleScope governance: {record.get('event')}"
+    msg["From"] = frm
+    msg["To"] = to_addr
+    msg.set_content(json.dumps(record.get("payload") or {}, indent=2, default=str))
+    ok, err = _send_smtp_message(msg)
+    return {"ok": ok, "stub": False, "to": to_addr, "from": frm, **({"error": err} if err else {})}
 
 
 def emit_governance_notify(
@@ -115,7 +128,7 @@ def emit_governance_notify(
 
     if "email" in channels:
         em = (cfg.get("channels") or {}).get("email") or {}
-        delivery["email"] = _send_email_stub(em, record)
+        delivery["email"] = _send_email(em, record)
 
     wh_ok = (delivery.get("webhook") or {}).get("ok") is True
     result: Dict[str, Any] = {
