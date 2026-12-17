@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Accessibility, Bell, Monitor, Moon, Shield, SlidersHorizontal, Sun, User,
+  Accessibility, Bell, Database, Download, Monitor, Moon, RotateCcw, Send, Shield, SlidersHorizontal, Sun, User,
 } from 'lucide-react';
 import { api } from '../services/api';
 import { notifyError, notifySuccess } from '../lib/toast.js';
@@ -15,6 +15,7 @@ import { Toggle } from '../components/ui/Toggle.jsx';
 import { ConfirmDialog } from '../components/observability/ConfirmDialog.jsx';
 import { MfaTotpEnrollModal } from '../components/settings/MfaTotpEnrollModal.jsx';
 import { SettingsPasswordField } from '../components/settings/SettingsPasswordField.jsx';
+import { AlertChannelsPanel } from '../components/settings/AlertChannelsPanel.jsx';
 import { A11yPanel } from '../components/shell/A11yPanel.jsx';
 import { loadA11yPrefs } from '../lib/accessibilityPrefs.js';
 import { cacheWorkspacePrefs } from '../lib/userLandingPrefs.js';
@@ -43,7 +44,18 @@ const NAV_GROUPS = [
       { id: 'accessibility', label: 'Accessibility', icon: Accessibility },
     ],
   },
+  {
+    title: 'Data',
+    items: [
+      { id: 'privacy', label: 'Data & privacy', icon: Database },
+    ],
+  },
 ];
+
+const PREF_DEFAULTS = {
+  timezone: 'Asia/Kolkata', date_format: 'ist', display_density: 'comfortable', landing_page: 'overview', default_alerts_view: 'alerts',
+  notify_critical: true, notify_warning: true, notify_incidents: true, notify_comments: true,
+};
 
 const NOTIFY_GROUPS = [
   {
@@ -114,6 +126,27 @@ export function UserSettings({ currentUser, onUserUpdate }) {
   const [dataModeBusy, setDataModeBusy] = useState(false);
 
   const canManagePlatformData = can(currentUser, 'platform:manage');
+  const isAdmin = ['Admin', 'SuperAdmin', 'PlatformAdmin'].includes(currentUser?.role);
+  const [resetOpen, setResetOpen] = useState(false);
+
+  const exportMyData = () => {
+    const { token: _t, ...safeProfile } = profile || {};
+    const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), profile: safeProfile, preferences: prefs, sessions: sessions.map(({ id: _i, ...rest }) => rest) }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href: url, download: `qtelescope-account-${profile?.username || 'me'}.json` });
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const resetPrefs = async () => {
+    try {
+      const p = await api.patchUserPreferences({ ...PREF_DEFAULTS, theme: 'light' });
+      setPrefs(p); setPrefsBaseline(prefsSnapshot(p, p.theme)); cacheWorkspacePrefs(p);
+      if (p.display_density) writeDensity(p.display_density);
+      setTheme('light');
+      notifySuccess('Preferences reset to defaults.');
+    } catch (e) { notifyError(e?.message || 'Reset failed.'); } finally { setResetOpen(false); }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -347,7 +380,9 @@ export function UserSettings({ currentUser, onUserUpdate }) {
             <span className="us-role" title={displayRole}>{displayRole}</span>
           </div>
           <nav className="us-nav" aria-label="Settings sections">
-            {NAV_GROUPS.map((group) => (
+            {NAV_GROUPS.map((g) => (isAdmin && g.title === 'Personalization'
+              ? { ...g, items: [g.items[0], { id: 'delivery', label: 'Alert delivery', icon: Send }, ...g.items.slice(1)] }
+              : g)).map((group) => (
               <div key={group.title} className="us-nav__group">
                 <p className="us-nav__group-title">{group.title}</p>
                 {group.items.map(({ id, label, icon: Icon }) => (
@@ -791,6 +826,33 @@ export function UserSettings({ currentUser, onUserUpdate }) {
             </section>
           )}
 
+          {tab === 'delivery' && isAdmin && <AlertChannelsPanel />}
+
+          {tab === 'privacy' && (
+            <section className="us-card">
+              <header className="us-card__head">
+                <h2 className="us-card__title">Data &amp; privacy</h2>
+                <p className="us-card__desc">What Q-TeleScope stores about your account, and how to take a copy or start over.</p>
+              </header>
+              <div className="us-card__body">
+                <ul className="us-toggle-list">
+                  <li className="us-toggle-row">
+                    <div className="us-toggle-row__copy"><strong>Download my account data</strong><p>Profile, preferences and active session list as a JSON file. Passwords and tokens are never included.</p></div>
+                    <button type="button" className="btn btn-secondary btn--sm" onClick={exportMyData}><Download size={14} aria-hidden /> Download</button>
+                  </li>
+                  <li className="us-toggle-row">
+                    <div className="us-toggle-row__copy"><strong>Reset preferences</strong><p>Restores theme, density, time zone, landing page and notification toggles to defaults. Your profile is not changed.</p></div>
+                    <button type="button" className="btn btn-secondary btn--sm" onClick={() => setResetOpen(true)}><RotateCcw size={14} aria-hidden /> Reset</button>
+                  </li>
+                </ul>
+                <dl className="us-meta">
+                  <div><dt>Account created</dt><dd>{profile.created_at ? formatIST(profile.created_at) : 'Not recorded'}</dd></div>
+                  <div><dt>Active sessions</dt><dd>{sessions.length}</dd></div>
+                </dl>
+              </div>
+            </section>
+          )}
+
           {tab === 'accessibility' && (
             <section className="us-card us-a11y-embed">
               <header className="us-card__head">
@@ -806,6 +868,10 @@ export function UserSettings({ currentUser, onUserUpdate }) {
           )}
         </div>
       </div>
+
+      {resetOpen && (
+        <ConfirmDialog danger dlg={{ title: 'Reset all preferences?', body: 'Theme, density, time zone, landing page and notification toggles return to defaults. Your profile and security settings stay as they are.', confirm: 'Reset preferences', onConfirm: resetPrefs }} onCancel={() => setResetOpen(false)} />
+      )}
 
       {enroll ? (
         <MfaTotpEnrollModal
