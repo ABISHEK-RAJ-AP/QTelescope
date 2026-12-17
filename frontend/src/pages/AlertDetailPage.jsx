@@ -117,6 +117,8 @@ export function AlertDetailPage({
   const comments = alert?.comments || [];
   const timeline = useMemo(() => buildAlertTimeline(alert, comments), [alert, comments]);
 
+  const num = (v) => Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
   const metricStats = useMemo(() => {
     if (!alert || !isMetricThresholdAlert(alert)) return null;
     const thr = Number(alert.threshold_value);
