@@ -227,3 +227,5 @@
   font-size: var(--font-size-micro-label, 0.75rem);
   font-family: ui-monospace, monospace; background: var(--bg-dark);
 }
+/* Preview rows: one line per row; long text is cut and shown in full on hover. */
+.rp-preview .custom-table td { white-space: nowrap; max-width: 22rem; overflow: hidden; text-overflow: ellipsis; }

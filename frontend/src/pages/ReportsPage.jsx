@@ -234,7 +234,7 @@ export const ReportsPage = () => {
               : (
                 <div className="table-container">
                   <table className="custom-table"><thead><tr>{previewCols.map((c) => <th key={c}>{reportColumnLabel(c)}</th>)}</tr></thead>
-                    <tbody>{rows.slice(0, 5).map((r, i) => <tr key={i}>{previewCols.map((c) => <td key={c}>{String(r[c] ?? '—')}</td>)}</tr>)}</tbody></table>
+                    <tbody>{rows.slice(0, 5).map((r, i) => <tr key={i}>{previewCols.map((c) => <td key={c} title={String(r[c] ?? "")}>{String(r[c] ?? "—")}</td>)}</tr>)}</tbody></table>
                 </div>
               )}
         </div>

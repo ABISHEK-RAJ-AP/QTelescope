@@ -320,11 +320,20 @@ export function UserSettings({ currentUser, onUserUpdate }) {
 
   return (
     <div className="page-stack us-page">
-      <header className="us-page-head">
-        <p className="us-page-head__desc">
-          Manage your identity, security, and personal workspace experience.
-        </p>
-      </header>
+      <section className="us-status" aria-label="Account at a glance">
+        <div className="us-status__tile"><span className="us-status__label">Role</span><strong className="us-status__value">{displayRole}</strong></div>
+        <div className="us-status__tile"><span className="us-status__label">Organization</span><strong className="us-status__value">{profile.org || 'Not set'}</strong></div>
+        <button type="button" className={`us-status__tile us-status__tile--btn${mfa?.enabled ? ' is-ok' : ' is-warn'}`} onClick={() => setTab('security')}>
+          <span className="us-status__label">Two-factor</span>
+          <strong className="us-status__value">{mfa?.enabled ? 'On' : 'Off'}</strong>
+          <span className="us-status__sub">{mfa?.enabled ? 'Authenticator app active' : 'Set up in Security'}</span>
+        </button>
+        <button type="button" className="us-status__tile us-status__tile--btn" onClick={() => setTab('security')}>
+          <span className="us-status__label">Other sessions</span>
+          <strong className="us-status__value">{otherSessionCount}</strong>
+          <span className="us-status__sub">{otherSessionCount ? "Review in Security" : "Only this device"}</span>
+        </button>
+      </section>
 
       <div className="us-shell">
         <aside className="us-sidebar">
@@ -432,17 +441,6 @@ export function UserSettings({ currentUser, onUserUpdate }) {
 
           {tab === 'security' && (
             <>
-              <div className="us-security-summary" role="status">
-                <div className={`us-security-pill${mfa.enabled ? ' is-on' : ''}`}>
-                  <span>Two-factor</span>
-                  <strong>{mfa.enabled ? 'Enabled' : 'Off'}</strong>
-                </div>
-                <div className="us-security-pill">
-                  <span>Other sessions</span>
-                  <strong>{otherSessionCount === 0 ? 'None' : otherSessionCount}</strong>
-                </div>
-              </div>
-
               <section className="us-card">
                 <header className="us-card__head">
                   <h2 className="us-card__title">Change password</h2>

@@ -744,7 +744,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
         title={calTitle}
         help="Grouped by day — open a day to inspect alerts and incidents."
         className="card al-cal-embed al-card al-cal-compact"
-        defaultOpen
+        defaultOpen={false}
       >
         <div className="al-pad al-cal-compact__body">
           <OpsMonthCalendar

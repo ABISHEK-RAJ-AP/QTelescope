@@ -51,7 +51,8 @@ export const OpsTimeline = () => {
   const [sev, setSev] = useState('ALL');
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 300);
-  const [selected, setSelected] = useState(null); // lane|at bucket key
+  const [selected, setSelected] = useState(null); // lane|at bucket key (chart)
+  const [picked, setPicked] = useState(null); // grouped table row opened in the drawer
   const [page, setPage] = useState(1);
   const [layout, setLayout] = useState('table');
   const [sort, setSort] = useState({ key: 'at', dir: 'desc' });
@@ -131,6 +132,36 @@ export const OpsTimeline = () => {
   const eventPage = Math.min(page, eventPages);
   const pageEvents = sorted.slice((eventPage - 1) * ROWS, eventPage * ROWS);
 
+  // A collector run raises one alert per qubit. Show each burst once instead of 100 identical rows.
+  const groups = useMemo(() => {
+    const map = new Map();
+    sorted.forEach((e) => {
+      const tpl = String(timelineEventHeadline(e)).replace(/(?<![A-Za-z])\d+/g, '#');
+      const key = `${e.kind}|${e.backend_id}|${e.severity}|${e.status}|${tpl}|${Math.floor((toMs(e.at) ?? 0) / 3_600_000)}`;
+      if (!map.has(key)) map.set(key, { key, tpl, first: e, items: [] });
+      map.get(key).items.push(e);
+    });
+    return [...map.values()];
+  }, [sorted]);
+  const groupPages = Math.max(1, Math.ceil(groups.length / ROWS));
+  const groupPage = Math.min(page, groupPages);
+  const pageGroups = groups.slice((groupPage - 1) * ROWS, groupPage * ROWS);
+
+  const stats = useMemo(() => {
+    const ms = filtered.map((e) => toMs(e.at)).filter((m) => m != null);
+    const byBackend = new Map();
+    filtered.forEach((e) => byBackend.set(e.backend_id, (byBackend.get(e.backend_id) || 0) + 1));
+    const top = [...byBackend.entries()].sort((a, b) => b[1] - a[1])[0];
+    return {
+      critical: filtered.filter((e) => e.severity === 'CRITICAL').length,
+      warning: filtered.filter((e) => e.severity === 'WARNING').length,
+      open: filtered.filter((e) => e.status === 'ACTIVE').length,
+      from: ms.length ? Math.min(...ms) : null,
+      to: ms.length ? Math.max(...ms) : null,
+      top,
+    };
+  }, [filtered]);
+
   const laneForEvent = useCallback((e) => `${backendNameForId(e.backend_id, backends)} · ${kindLabel(e.kind)}`, [backends]);
 
   // lanes = backend · kind; events at identical timestamp share a bucket (batch detections)
@@ -155,7 +186,8 @@ export const OpsTimeline = () => {
   }, [lanes]);
 
   const bucketByKey = useMemo(() => new Map(buckets.map((b) => [b.key, b])), [buckets]);
-  const sel = selected ? bucketByKey.get(selected) : null;
+  const sel = picked || (selected ? bucketByKey.get(selected) : null);
+  const closeDrawer = () => { setSelected(null); setPicked(null); };
   const atMs = toMs(at);
 
   const span = useMemo(() => {
@@ -196,11 +228,12 @@ export const OpsTimeline = () => {
     },
     series: [{
       type: 'scatter',
+      label: { show: true, color: '#fff', fontSize: 11, fontWeight: 700, formatter: (p) => (p.data.bucket.items.length > 1 ? String(p.data.bucket.items.length) : '') },
       data: buckets.map((b) => ({
         value: [b.ms, b.lane],
         bucket: b,
         symbol: KIND_SYMBOL[b.kind] || 'circle',
-        symbolSize: Math.min(36, 12 + Math.sqrt(b.items.length) * 4),
+        symbolSize: Math.min(44, 14 + Math.sqrt(b.items.length) * 5),
         itemStyle: { color: sevColor[b.worst] || sevColor.INFO, borderColor: b.key === selected ? t.tooltipText : 'transparent', borderWidth: 2, opacity: 0.9 },
       })),
       markLine: atMs ? { silent: true, symbol: 'none', lineStyle: { color: sem.info, type: 'dashed' }, label: { formatter: 'focus', color: t.textColor }, data: [{ xAxis: atMs }] } : undefined,
@@ -223,16 +256,26 @@ export const OpsTimeline = () => {
 
   const state = events.length === 0 ? 'empty' : filtered.length === 0 ? 'empty' : 'ready';
   const kindCounts = KINDS.map((k) => [k, events.filter((e) => e.kind === k).length]);
+  const pagesNow = layout === 'grid' ? eventPages : groupPages;
+  const pageNow = layout === 'grid' ? eventPage : groupPage;
   const countLabel = [
     `${filtered.length} matching`,
+    ...(groups.length !== filtered.length ? [`${groups.length} groups`] : []),
     `${events.length} loaded`,
-    ...(eventPages > 1 ? [`page ${eventPage} of ${eventPages}`] : []),
+    ...(pagesNow > 1 ? [`page ${pageNow} of ${pagesNow}`] : []),
   ].join(' · ');
   const chartProvenance = `Swim-lane plots all ${filtered.length} matching events in the loaded window (up to ${LIMIT}). The list below shows ${ROWS} events per page. Event-type counts are for the loaded window, not the current filter.`;
 
   return (
     <div className="page-stack ops-tl">
       {error && <p className="ot-note ot-note--warn" role="alert">Refresh failed: {error}. Showing previous data.</p>}
+
+      <section className="ot-stats" aria-label="Summary of matching events">
+        <div className="ot-stat"><span className="ot-stat__label">Events</span><strong className="ot-stat__value">{filtered.length}</strong><span className="ot-stat__sub">{groups.length} distinct{stats.from != null ? ` · ${formatIST(stats.from, false)}${stats.to !== stats.from ? ` → ${formatIST(stats.to, false)}` : ''}` : ''}</span></div>
+        <div className="ot-stat ot-stat--crit"><span className="ot-stat__label">Critical</span><strong className="ot-stat__value">{stats.critical}</strong><span className="ot-stat__sub">{stats.warning} warning</span></div>
+        <div className="ot-stat"><span className="ot-stat__label">Still active</span><strong className="ot-stat__value">{stats.open}</strong><span className="ot-stat__sub">not yet resolved</span></div>
+        <div className="ot-stat"><span className="ot-stat__label">Busiest backend</span><strong className="ot-stat__value ot-stat__value--text">{stats.top ? backendNameForId(stats.top[0], backends) : 'N/A'}</strong><span className="ot-stat__sub">{stats.top ? `${stats.top[1]} events` : 'No events'}</span></div>
+      </section>
 
       <FilterBar
         className="card ot-filter-bar filter-bar--inline"
@@ -304,7 +347,7 @@ export const OpsTimeline = () => {
             option={option}
             style={{ height: Math.min(CHART_MAX_HEIGHT, Math.max(220, lanes.length * 52 + 90)) }}
             lazyUpdate
-            onEvents={{ click: (p) => p?.data?.bucket && setSelected(p.data.bucket.key) }}
+            onEvents={{ click: (p) => { if (p?.data?.bucket) { setPicked(null); setSelected(p.data.bucket.key); } } }}
           />
         ) : (
           <div className="ot-chart-placeholder" role="status" aria-live="polite">Loading chart…</div>
@@ -324,7 +367,7 @@ export const OpsTimeline = () => {
                   backends={backends}
                   flipped={flippedIds.has(flipKey(e))}
                   onFlip={() => toggleFlip(e)}
-                  onDetails={() => setSelected(key)}
+                  onDetails={() => { setPicked(null); setSelected(key); }}
                   selected={selected === key}
                 />
               );
@@ -347,17 +390,24 @@ export const OpsTimeline = () => {
               <tbody>
                 {sorted.length === 0 ? (
                   <TableEmpty colSpan={7} title={events.length === 0 ? 'Timeline empty' : 'No matching events'} message={events.length === 0 ? 'Nothing recorded yet.' : 'Adjust filters.'} />
-                ) : pageEvents.map((e) => {
-                  const key = `${laneForEvent(e)}|${e.at}`;
+                ) : pageGroups.map((g) => {
+                  const e = g.first;
+                  const many = g.items.length > 1;
+                  const open = () => {
+                    setSelected(null);
+                    setPicked({ key: g.key, lane: laneForEvent(e), at: e.at, items: g.items });
+                  };
                   return (
-                    <tr key={`${e.kind}-${e.id}`} className={selected === key ? 'ot-row--sel' : undefined}>
+                    <tr key={g.key} className={picked?.key === g.key ? 'ot-row--sel' : undefined}>
                       <td className="ot-nowrap">{formatIST(e.at, false)}</td>
                       <td>{kindLabel(e.kind)}</td>
                       <td><SevBadge severity={e.severity} /></td>
-                      <td className="ot-title-cell">{timelineEventHeadline(e)}</td>
+                      <td className="ot-title-cell">
+                        {many ? <><span className="ot-count">{g.items.length}×</span> {g.tpl}</> : timelineEventHeadline(e)}
+                      </td>
                       <td>{backendNameForId(e.backend_id, backends)}</td>
                       <td>{e.status ? <StatusBadge status={e.status} /> : 'N/A'}</td>
-                      <td><button type="button" className="btn btn-secondary btn--xs" onClick={() => setSelected(key)}>Details</button></td>
+                      <td><button type="button" className="btn btn-secondary btn--xs" onClick={open}>{many ? `View ${g.items.length}` : 'Details'}</button></td>
                     </tr>
                   );
                 })}
@@ -366,16 +416,16 @@ export const OpsTimeline = () => {
           </div>
         )}
         <div className="ot-pager-wrap">
-          {sorted.length > ROWS ? (
-            <p className="ot-pager-hint">{`Showing ${(eventPage - 1) * ROWS + 1}–${Math.min(eventPage * ROWS, sorted.length)} of ${sorted.length} matching events`}</p>
+          {(layout === 'grid' ? sorted.length : groups.length) > ROWS ? (
+            <p className="ot-pager-hint">{`Showing ${(pageNow - 1) * ROWS + 1}–${Math.min(pageNow * ROWS, layout === 'grid' ? sorted.length : groups.length)} of ${layout === 'grid' ? sorted.length : groups.length} ${layout === 'grid' ? 'matching events' : 'groups'}`}</p>
           ) : null}
-          <ListPager page={eventPage} pages={eventPages} onPage={setPage} />
+          <ListPager page={pageNow} pages={pagesNow} onPage={setPage} />
         </div>
       </section>
 
       <DetailDrawer
         open={!!sel}
-        onClose={() => setSelected(null)}
+        onClose={closeDrawer}
         title={sel ? `${sel.items.length} event${sel.items.length === 1 ? '' : 's'}` : 'Events'}
         subtitle={sel ? `${sel.lane} · ${formatIST(sel.at)}` : undefined}
         size="lg"

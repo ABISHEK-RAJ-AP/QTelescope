@@ -598,3 +598,7 @@ button.bk-chip:focus-visible, .bk-link:focus-visible, .bk-th:focus-visible { out
   color: var(--text-muted);
   padding: 4px;
 }
+
+/* Backend name was squeezed to three lines by the wider metric columns. */
+.bk-table thead th:first-child, .bk-table tbody td:first-child { min-width: 13rem; }
+.bk-table .bk-name-cell .bk-link { white-space: nowrap; }
