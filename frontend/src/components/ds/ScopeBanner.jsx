@@ -10,12 +10,15 @@ export function ScopeBanner({ title = 'Data scope', items = [], variant = 'info'
     <div className={`scope-banner scope-banner--${variant} ${className}`.trim()} role="note" aria-label={title}>
       {items.length > 0 ? (
         <dl className="scope-banner__dl">
-          {items.map((item) => (
-            <div key={item.term} className="scope-banner__row">
-              <dt>{item.term}</dt>
-              <dd>{item.detail}</dd>
-            </div>
-          ))}
+          {items.map((item) => {
+            const { term, detail } = typeof item === 'string' ? { detail: item } : item;
+            return (
+              <div key={term || detail} className="scope-banner__row">
+                {term ? <dt>{term}</dt> : null}
+                <dd>{detail}</dd>
+              </div>
+            );
+          })}
         </dl>
       ) : null}
       {action ? <div className="scope-banner__action">{action}</div> : null}

@@ -74,7 +74,7 @@ function FleetFlipCard({ r }) {
               <StatusText status={r.operational_status || 'UNKNOWN'} />
             </header>
             <div className="fo-fleet-card__health">
-              <StateBar counts={r.counts} label={`${title} qubit health`} emptyLabel="Health data not available yet" compact />
+              <StateBar counts={r.counts} label={`${title} qubit health`} emptyLabel="Health data not available yet" />
             </div>
           </div>
 

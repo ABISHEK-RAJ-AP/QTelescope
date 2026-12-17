@@ -85,7 +85,7 @@ export default function Overview({ onOpen, role: roleProp, permissions: permissi
       : lens === 'researcher'
         ? `Your submissions and review status — policy ${data?.policy_id}.`
         : lens === 'governance_ops'
-          ? `Fleet posture and meter-backed capacity — ${data?.providers_active ?? 0} active providers.`
+          ? `Fleet posture — ${data?.providers_active ?? 0} active providers.`
         : lens === 'auditor' || lens === 'security'
           ? `Governance decision volume and audit trail — policy ${data?.policy_id}.`
         : lens === 'reviewer'

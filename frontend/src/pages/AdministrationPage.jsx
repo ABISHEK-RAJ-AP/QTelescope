@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useRef, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Save,
@@ -33,6 +33,7 @@ import {
 import { ListPager } from '../components/observability/ListPager.jsx';
 import { summarizeOperatorError } from '../utils/operatorFault.js';
 import { notifyError, notifySuccess } from '../lib/toast.js';
+import { formatIST } from '../utils/time.js';
 import './AdministrationPage.css';
 
 const TEST_RULE_ID = /^e2e_rule_/i;
@@ -62,7 +63,7 @@ function sessionUser() {
     return null;
   }
 }
-const fmtTime = (t) => (t ? new Date(t).toLocaleString() : '—');
+const fmtTime = (t) => (t ? formatIST(t) : '—');
 const errText = (e) => String(e?.message || e).replace(/^Error:\s*/, '');
 
 function Stage({ ok, label, title }) {
@@ -93,9 +94,10 @@ function Integrations({ providers, health, verification, setVerification, canEdi
   const [confirm, setConfirm] = useState(null); // provider id awaiting confirm
   const [editProvider, setEditProvider] = useState(null);
   const [ldap, setLdap] = useState(null);
+  const [mockData, setMockData] = useState(false);
 
   useEffect(() => {
-    api.getConfigStatus().then((s) => setLdap(s?.ldap || { enabled: false })).catch(() => setLdap({ enabled: false }));
+    api.getConfigStatus().then((s) => { setLdap(s?.ldap || { enabled: false }); setMockData(!!s?.enable_mock_data); }).catch(() => setLdap({ enabled: false }));
   }, []);
 
   const healthBy = useMemo(() => Object.fromEntries((health || []).map((h) => [h.provider_id, h])), [health]);
@@ -281,7 +283,7 @@ function Integrations({ providers, health, verification, setVerification, canEdi
                         />
                       </td>
                       <td>
-                        <Stage ok={flowing} label={flowing ? 'Flowing' : h ? 'Stale / failing' : 'No runs'} title={h ? `Last run ${fmtTime(h.last_run_at)} · last success ${fmtTime(h.last_success_at)}` : 'No collector run recorded'} />
+                        <Stage ok={flowing} label={flowing ? (mockData ? 'Flowing (mock mode)' : 'Flowing') : h ? 'Stale / failing' : 'No runs'} title={h ? `Last run ${fmtTime(h.last_run_at)} · last success ${fmtTime(h.last_success_at)}` : 'No collector run recorded'} />
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <button type="button" className="btn btn-secondary btn--xs" onClick={() => setEditProvider(p)} disabled={!canEdit} title={reason}>
@@ -372,9 +374,15 @@ function Modal({ title, children, footer, onClose }) {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
+  const card = useRef(null);
+  useEffect(() => {
+    const before = document.activeElement;
+    card.current?.focus();
+    return () => before?.focus?.();
+  }, []);
   return (
     <div className="admin-modal-backdrop" onClick={onClose}>
-      <div className="admin-modal-card" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div ref={card} tabIndex={-1} className="admin-modal-card" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="admin-modal-header">
           <div className="admin-modal-title">{title}</div>
           <button type="button" className="admin-modal-close" aria-label="Close" onClick={onClose}><X size={18} /></button>
@@ -1000,10 +1008,11 @@ function Rules({ canEdit }) {
             {visibleRules.map((r) => (
               <li key={r.rule_id} className="admin-rule-card">
                 <div className="admin-rule-card__identity">
-                  <strong className="admin-mono admin-rule-card__id">{r.rule_id}</strong>
+                  <strong className="admin-rule-card__name">{metricByName[r.metric_name]?.label || r.metric_name}</strong>
                   {r.description ? <p className="admin-sub admin-rule-card__desc">{r.description}</p> : null}
+                  <span className="admin-mono admin-rule-card__id">{r.rule_id}</span>
                 </div>
-                <code className="admin-mono admin-rule-card__cond">{r.metric_name} {r.operator} {r.threshold_value}</code>
+                <code className="admin-mono admin-rule-card__cond">{r.operator} {r.threshold_value} {metricByName[r.metric_name]?.unit || ''}</code>
                 <span className={`badge ${r.severity === 'CRITICAL' ? 'badge-critical' : r.severity === 'WARNING' ? 'badge-warning' : 'badge-info'}`}>{r.severity}</span>
                 <div className="admin-rule-card__toggle">
                   <Toggle checked={!!r.enabled} disabled={!canEdit} label={r.enabled ? 'On' : 'Off'} onChange={() => toggle(r)} />

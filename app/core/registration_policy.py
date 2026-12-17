@@ -63,8 +63,11 @@ def org_has_console_accounts(org: str) -> bool:
     name = (org or "").strip()
     if not name:
         return False
-    key = name.casefold()
-    return any(existing.casefold() == key for existing in registered_organisation_names())
+    from app.core.tenant import _slug_tenant
+
+    # Compare tenant ids, not spellings: "Acme Inc." and "acme-inc" are the same tenant.
+    key = _slug_tenant(name)
+    return any(_slug_tenant(existing) == key for existing in registered_organisation_names())
 
 
 def registered_organisation_names() -> List[str]:

@@ -85,8 +85,8 @@ const BENTO = [
   },
   {
     icon: <Gauge size={20} strokeWidth={1.75} />,
-    title: 'Usage & capacity',
-    desc: 'Shot ledger, quotas, and connector meter rollups.',
+    title: 'Usage & quotas',
+    desc: 'Shot ledger and quotas.',
     span: false,
   },
   {
@@ -121,7 +121,7 @@ const FAQ = [
   },
   {
     q: 'Where are quota and holds?',
-    a: 'Usage & capacity covers the shot ledger and meter rollups. Holds & reservations manages hold windows on registered resources. Both are tenant-scoped Govern APIs.',
+    a: 'Usage & quotas covers the shot ledger. Holds & reservations manages hold windows on registered resources. Both are tenant-scoped Govern APIs.',
   },
   {
     q: 'How does Govern relate to Q-Forge?',

@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from pydantic import BaseModel, ConfigDict, Field
 from app.core.database import get_db
 from app.models.entities import BackendModel, AlertModel, CalibrationSnapshotModel, AlertRuleModel
+from app.services.incident_service import backend_id_from_alert
 from app.reports.report_generator import ReportGenerator
 from app.providers.catalog import CATALOG, stored_configured
 from app.facility.env_store import load_rows as load_env_rows
@@ -48,14 +49,7 @@ _ALERT_COLS = load_only(
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 
 
-def _alert_backend_id(alert: AlertModel) -> str:
-    res_id = alert.resource_id or ""
-    rtype = (alert.resource_type or "").upper()
-    if rtype == "BACKEND":
-        return res_id
-    if "_Q" in res_id:
-        return res_id.rsplit("_Q", 1)[0]
-    return res_id
+_alert_backend_id = backend_id_from_alert
 
 
 def _format_ist(dt: Optional[datetime.datetime]) -> str:

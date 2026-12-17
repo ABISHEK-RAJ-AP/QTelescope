@@ -19,7 +19,7 @@ export function kindLabel(kind) {
 export function resourceHeadline(event) {
   const rid = String(event.resource_id || '').trim();
   if (event.resource_type === 'QUBIT' || /\bq\d+\b/i.test(rid)) {
-    const m = rid.match(/(\d+)/);
+    const m = rid.match(/(?:^|_)q?(\d+)$/i); // backend ids contain digits too
     if (m) return `Qubit ${m[1]}`;
   }
   if (event.resource_type === 'BACKEND' && event.backend_id) {

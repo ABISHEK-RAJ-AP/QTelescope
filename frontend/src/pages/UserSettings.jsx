@@ -7,6 +7,7 @@ import { notifyError, notifySuccess } from '../lib/toast.js';
 import { unableToLoad } from '../constants/messages.js';
 import { formatIST } from '../utils/time';
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
+import { ErrorState } from '../components/observability/ErrorState.jsx';
 import { useTheme } from '../components/ui/ThemeProvider';
 import { writeDensity } from '../utils/uiPreferences.js';
 import { can, roleLabel } from '../lib/permissions.js';
@@ -312,12 +313,14 @@ export function UserSettings({ currentUser, onUserUpdate }) {
 
   const createdLabel = profile?.created_at ? formatIST(profile.created_at) : null;
 
-  if (loading || !profile) return <BoneyardSkeleton layout="settings" />;
+  if (loading) return <BoneyardSkeleton layout="settings" />;
+  if (!profile) {
+    return <ErrorState variant="panel" message={unableToLoad('account settings')} onRetry={load} />;
+  }
 
   return (
     <div className="page-stack us-page">
       <header className="us-page-head">
-        <h1 className="us-page-head__title">Account settings</h1>
         <p className="us-page-head__desc">
           Manage your identity, security, and personal workspace experience.
         </p>
@@ -364,8 +367,7 @@ export function UserSettings({ currentUser, onUserUpdate }) {
                   Your profile identifies you in operational activity, comments, and audit records.
                 </p>
               </header>
-              <div className="us-profile-layout">
-                <div className="us-card__body">
+              <div className="us-card__body">
                   <div className="us-grid us-grid--profile">
                     <div className="us-field us-field--readonly">
                       <span className="us-field__label">Username</span>
@@ -395,11 +397,12 @@ export function UserSettings({ currentUser, onUserUpdate }) {
                       <input
                         id="us-org"
                         value={profile.org || ''}
+                        readOnly={!['Admin', 'SuperAdmin', 'PlatformAdmin'].includes(profile.role)}
                         onChange={(e) => setProfile({ ...profile, org: e.target.value })}
                         placeholder="Institution or team"
                       />
                     </div>
-                    <div className="us-field us-field--span2">
+                    <div className="us-field">
                       <label htmlFor="us-designation">Designation</label>
                       <input
                         id="us-designation"
@@ -408,32 +411,12 @@ export function UserSettings({ currentUser, onUserUpdate }) {
                         placeholder="Operations engineer"
                       />
                     </div>
+                    <div className="us-field us-field--readonly">
+                      <span className="us-field__label">Account created</span>
+                      <p className="us-readonly-value">{createdLabel || 'Not recorded'}</p>
+                    </div>
                   </div>
                 </div>
-                <aside className="us-meta-panel" aria-label="Account information">
-                  <h3 className="us-meta-panel__title">Account information</h3>
-                  <dl className="us-meta-panel__list">
-                    <div>
-                      <dt>Assigned role</dt>
-                      <dd>{displayRole}</dd>
-                    </div>
-                    <div>
-                      <dt>Email address</dt>
-                      <dd>{profile.email || 'Not provided'}</dd>
-                    </div>
-                    {createdLabel ? (
-                      <div>
-                        <dt>Account created</dt>
-                        <dd>{createdLabel}</dd>
-                      </div>
-                    ) : null}
-                    <div>
-                      <dt>Two-factor authentication</dt>
-                      <dd>{mfa.enabled ? 'Enabled' : 'Not enabled'}</dd>
-                    </div>
-                  </dl>
-                </aside>
-              </div>
               <div className="us-actions us-actions--inset">
                 {profileDirty ? (
                   <p className="us-actions__hint" role="status">Unsaved changes</p>

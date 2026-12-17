@@ -6,7 +6,7 @@ export default function GovernSignIn({ onDevContinue, onSignedIn, onHome, onSign
     <QreAuthMarketingPage
       activeAuth="sign-in"
       title="Sign in to Govern"
-      subtitle="Use your Quantum Resource Engine credentials. The portal opens approvals, inventory, metering, and audit for your tenant."
+      subtitle="Use your Quantum Resource Engine credentials. The portal opens approvals, inventory, and audit for your tenant."
       onHome={onHome}
       onSignIn={onSignIn}
       onRegister={onRegister}

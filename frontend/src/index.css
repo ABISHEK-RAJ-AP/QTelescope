@@ -812,6 +812,9 @@ pre,
 }
 
 @media (max-width: 899px) {
+  /* Grow with wrapped actions; a fixed height let them cover the page. */
+  .app-page-head { height: auto; padding-block: 8px; }
+
   .app-page-head .page-header__actions {
     width: 100%;
     flex-wrap: wrap;
@@ -1878,7 +1881,7 @@ label.outline-field.outline-field input[type='number'] {
 }
 
 .landing-hero__lead {
-  margin: 0;
+  margin: 2.5rem auto 0;
   font-size: clamp(1.1875rem, 2vw + 0.65rem, 1.625rem);
   line-height: 1.6;
   color: var(--text-secondary);
@@ -1917,7 +1920,8 @@ label.outline-field.outline-field input[type='number'] {
 .route-status {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  text-align: center;
   gap: var(--ds-space-sm);
   max-width: 36rem;
   margin: var(--ds-space-xl) auto;
@@ -1938,8 +1942,12 @@ label.outline-field.outline-field input[type='number'] {
   background: var(--bg-dark);
 }
 
-.route-status svg {
-  color: var(--accent);
+.route-status > svg {
+  box-sizing: content-box;
+  padding: 12px;
+  border-radius: 999px;
+  background: var(--bg-card-hover);
+  color: var(--accent-cyan);
 }
 
 .route-status h1 {
@@ -1961,6 +1969,12 @@ label.outline-field.outline-field input[type='number'] {
 .route-status__actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--ds-space-xs);
   margin-top: var(--ds-space-xs);
 }
+/* Dark accent is light: white text on it was 2.1:1. */
+.dark .btn-primary { color: #04121f; }
+.dark .btn-primary:hover { background: var(--accent-cyan); filter: brightness(1.1); }
+/* Wide data tables behind charts must scroll, not be cut off on phones. */
+.chart-panel__table-alt { overflow-x: auto; }

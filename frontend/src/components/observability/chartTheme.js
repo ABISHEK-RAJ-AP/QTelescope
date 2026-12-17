@@ -193,6 +193,10 @@ export function axisChrome(axis, isDark, role = 'y') {
     nameTextStyle: {
       color: t.textColor,
       fontSize: scaledFont(10),
+      // A y-axis title is centred on the axis line by default and clips off the left edge.
+      ...(role === 'y' && axis.position !== 'right' && (axis.nameLocation ?? 'end') === 'end'
+        ? { align: 'left' }
+        : {}),
       ...(axis.nameTextStyle || {}),
     },
     nameGap: axis.nameGap ?? (role === 'x' ? scaledFont(30) : scaledFont(24)),

@@ -1260,14 +1260,10 @@
 .admin-rules-copy {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   align-items: flex-end;
   flex: 1 1 200px;
   min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: var(--bg-card-hover);
 }
 .admin-rules-copy__select {
   flex: 1 1 140px;
@@ -1321,7 +1317,8 @@
   border-radius: 8px;
   background: var(--bg-card);
 }
-.admin-rule-card__id { font-size: 0.8125rem; word-break: break-all; }
+.admin-rule-card__name { font-size: 0.875rem; }
+.admin-rule-card__id { display: block; font-size: 0.75rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .admin-rule-card__desc { margin: 4px 0 0; }
 .admin-rule-card__cond {
   font-size: 0.8125rem;

@@ -123,6 +123,14 @@ export function dismissOperatorNotice(id) {
   write(list);
 }
 
+/** The condition behind a notice is gone: drop it so it can be raised again later. */
+export function removeOperatorNotice(id) {
+  const list = readRaw();
+  if (!list.some((n) => n.id === id)) return;
+  clearOperatorToastGate(id);
+  write(list.filter((n) => n.id !== id));
+}
+
 export function snoozeOperatorNotice(id, untilMs) {
   const list = readRaw().map((n) => (
     n.id === id ? { ...n, snoozeUntil: untilMs, seen: true } : n

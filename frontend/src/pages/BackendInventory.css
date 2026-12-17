@@ -404,7 +404,7 @@ button.bk-chip:focus-visible, .bk-link:focus-visible, .bk-th:focus-visible { out
 .bk-legend-dot--GREEN { background: var(--accent-emerald); }
 .bk-legend-dot--YELLOW { background: var(--accent-amber); }
 .bk-legend-dot--RED { background: var(--accent-rose); }
-.bk-legend-dot--UNKNOWN { background: var(--text-muted); }
+.bk-legend-dot--UNKNOWN { background: repeating-linear-gradient(45deg, var(--text-muted), var(--text-muted) 2px, transparent 2px, transparent 4px); }
 
 .bk-stale {
   display: inline-flex;

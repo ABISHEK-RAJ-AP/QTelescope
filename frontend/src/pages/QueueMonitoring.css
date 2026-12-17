@@ -9,7 +9,8 @@
 .qm-banner--info { border-left-color: var(--accent-cyan); }
 
 .qm-hint { margin: 0 0 4px; grid-column: 1 / -1; }
-.qm-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.qm-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.qm-chart-panel--history { grid-column: 1 / -1; }
 @media (max-width: 1000px) { .qm-charts { grid-template-columns: 1fr; } }
 .qm-charts .chart-panel { margin: 0; }
 .qm-charts .chart-panel__body:has(.chart-panel__stage) {

@@ -17,6 +17,7 @@ from app.discovery.status_store import get_discovery_status
 from sqlalchemy import text
 
 from app.models.entities import AlertModel, BackendModel, BackendTelemetryModel, IncidentModel
+from app.services.incident_service import backend_id_from_alert
 from app.services.collector_health import list_provider_health, scope_providers_for_fleet
 from app.services.collector_dlq import list_failures as list_collector_dlq
 from app.services.circuit_breaker import snapshot as circuit_snapshot
@@ -48,12 +49,7 @@ def _collection_scheduler_health() -> Dict[str, Any]:
 
 
 def _alert_backend_id(alert: AlertModel) -> str | None:
-    res_id = alert.resource_id or ""
-    if not res_id:
-        return None
-    if "_Q" in res_id:
-        return res_id.rsplit("_Q", 1)[0]
-    return res_id
+    return backend_id_from_alert(alert) or None
 
 
 @router.get("/centre")

@@ -119,7 +119,7 @@ export const QRP_NAV_GROUPS = [
       },
       {
         key: 'usage',
-        label: 'Usage & capacity',
+        label: 'Usage & quotas',
         route: '#/usage',
         icon: BarChart3,
         implemented: true,

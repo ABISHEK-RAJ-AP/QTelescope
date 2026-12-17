@@ -146,6 +146,7 @@
   width: 100%;
   box-sizing: border-box;
   justify-content: start;
+  overflow-x: auto;
 }
 .hv-cell { position: relative; aspect-ratio: 1; min-height: 44px; border-radius: 6px; border: 1px solid transparent; cursor: pointer;
   font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ds-chart-ink); display: flex; align-items: center; justify-content: center; padding: 0; }
@@ -221,3 +222,5 @@
 .hv-model-tip p { margin: 0 0 6px; }
 .hv-model-tip ul { margin: 0 0 8px; padding-left: 1.1rem; }
 .hv-model-tip__note { font-size: 0.6875rem; color: var(--text-muted); margin: 0; }
+
+.dark .hv-cell:is([data-state='GREEN'], [data-state='YELLOW'], [data-state='RED']) { color: #04121f; }

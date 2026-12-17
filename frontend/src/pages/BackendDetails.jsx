@@ -36,6 +36,9 @@ import { CouplingGraphPreview } from '../components/backends/CouplingGraphPrevie
 import { ScopeBanner } from '../components/ds/ScopeBanner.jsx';
 import './BackendDetails.css';
 
+// Below this, an availability percentage describes too little of the window to be shown.
+const MIN_COVERAGE_PCT = 10;
+
 const TAB_LABEL = { overview: 'Overview', qubits: 'Qubits', calibration: 'Calibration', connectivity: 'Connectivity', execution: 'Execution' };
 const PAGE_SIZE = 25;
 const JOB_PAGE_SIZE = 15;
@@ -287,7 +290,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                 </PageRelatedLink>
               </nav>
             ) : null}
-            <h1 className="bd-title">{formatBackendTitle(backend)}</h1>
+            <h2 className="bd-title">{formatBackendTitle(backend)}</h2>
             <p
               className="bd-meta"
               title={backendRegistryHoverTitle(formatBackendTitle(backend), backend.backend_id)}
@@ -347,7 +350,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
             <dt>Active alerts</dt>
             <dd>
               {activeAlerts.length ? (
-                <Link className="bd-facts__link" to={link('/app/alerts/events')}>{activeAlerts.length} open</Link>
+                <Link className="bd-facts__link" to={link('/app/alerts')}>{activeAlerts.length} open</Link>
               ) : (
                 'None'
               )}
@@ -415,11 +418,13 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
               </div>
               <div className={`bk-kpi${d.availability?.current_state === 'DOWN' ? ' bk-kpi--warn' : ''}`}>
                 <div className="bk-kpi__label">Availability (7 d)</div>
-                <div className="bk-kpi__value">{d.availability?.availability_pct != null ? `${num(d.availability.availability_pct, 2)}%` : '—'}</div>
+                <div className="bk-kpi__value">{d.availability?.availability_pct != null && d.availability.coverage_pct >= MIN_COVERAGE_PCT ? `${num(d.availability.availability_pct, 2)}%` : '—'}</div>
                 <div className="bk-kpi__sub">
                   {d.availability
                     ? (d.availability.status === 'NO_DATA' ? 'No samples in window'
-                      : `${d.availability.outage_count} outage${d.availability.outage_count === 1 ? '' : 's'} · ${num(d.availability.coverage_pct, 0)}% of window sampled`)
+                      : d.availability.coverage_pct < MIN_COVERAGE_PCT
+                        ? `Too little data: ${num(d.availability.coverage_pct, 1)}% of window sampled`
+                        : `${d.availability.outage_count} outage${d.availability.outage_count === 1 ? '' : 's'} · ${num(d.availability.coverage_pct, 0)}% of window sampled`)
                     : unableToLoadLabel('availability')}
                 </div>
               </div>

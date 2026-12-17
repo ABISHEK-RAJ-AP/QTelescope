@@ -156,3 +156,6 @@ Thumbs.db
 # RPH / GTIA hunt kit
 reports/cache/
 .venv-hunt/
+
+# Markdown stays out of the repo (docs live outside git)
+*.md

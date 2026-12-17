@@ -979,7 +979,7 @@ export const TopologyExplorer = () => {
                 ? `Per-qubit calibration graph${backendName ? ` — ${backendName}` : ''}`
                 : `QPU coupling graph${backendName ? ` — ${backendName}` : ''}`
           }
-          titleTo={backendId ? buildBackendDetailsPath(backendId, 'qubits') : '/app/backends/qubits'}
+          titleTo={backendId ? buildBackendDetailsPath(backendId, 'qubits') : '/app/backends/inventory'}
           question={
             viewMode === 'table'
               ? 'Fleet medians and per-qubit properties from the latest topology and health vector. Click a row to inspect.'

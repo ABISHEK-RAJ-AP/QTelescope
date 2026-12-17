@@ -719,7 +719,7 @@ label.outline-field.context-bar__backend-field {
 .obs-empty__title,
 .obs-error__title {
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--font-size-card-title, 1.0625rem);
   color: var(--text-primary);
   margin-top: 8px;
 }
@@ -1593,3 +1593,36 @@ label.outline-field.context-bar__backend-field {
   padding: 6px 8px !important;
   font-size: 12px;
 }
+
+/* state copy: consistent spacing and measure for every empty and error panel */
+.obs-empty__message,
+.obs-empty__hint,
+.obs-error__message,
+.obs-error__meta {
+  margin: 4px 0 0;
+  max-width: 52ch;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.obs-empty__action,
+.obs-error__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.obs-error__actions:empty { display: none; }
+
+.obs-empty:not(.obs-empty--inline, .obs-empty--compact) .obs-empty__icon,
+.obs-error:not(.obs-error--inline, .obs-error--compact) .obs-error__icon {
+  box-sizing: content-box;
+  padding: 10px;
+  border-radius: 999px;
+  background: var(--bg-card-hover);
+}
+
+.obs-error__icon { color: var(--accent-rose); flex-shrink: 0; }

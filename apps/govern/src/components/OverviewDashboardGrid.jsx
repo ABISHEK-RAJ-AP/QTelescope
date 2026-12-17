@@ -268,7 +268,7 @@ export default function OverviewDashboardGrid({
       className="govern-overview-grid"
       items={widgetItems}
       maxColumns={4}
-      cellSize={220}
+      cellSize={window.matchMedia('(max-width: 640px)').matches ? 340 : 220}
       gap={12}
       radius={12}
       editable

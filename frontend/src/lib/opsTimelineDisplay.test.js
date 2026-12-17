@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  resourceHeadline,
   backendNameForId,
   timelineEventHeadline,
   timelineMetricTriplet,
@@ -38,5 +39,11 @@ describe('opsTimelineDisplay', () => {
     expect(t.threshold).toMatch(/8/);
     expect(t.delta).toMatch(/\+2\.40 pp/);
     expect(t.deltaLabel).toBe('Above threshold');
+  });
+});
+describe('resourceHeadline qubit number', () => {
+  it('reads the qubit suffix, not digits inside the backend id', () => {
+    expect(resourceHeadline({ resource_type: 'QUBIT', resource_id: 'rigetti_cepheus_1_108q_Q107' })).toBe('Qubit 107');
+    expect(resourceHeadline({ resource_type: 'QUBIT', resource_id: 'q3' })).toBe('Qubit 3');
   });
 });

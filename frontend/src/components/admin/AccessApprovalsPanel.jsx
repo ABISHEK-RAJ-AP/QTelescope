@@ -173,6 +173,12 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
   const [confirm, setConfirm] = useState(null);
   const [tab, setTab] = useState('queue');
   const [inviteOpen, setInviteOpen] = useState(false);
+  useEffect(() => {
+    if (!inviteOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setInviteOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [inviteOpen]);
   const [inviteOrgPick, setInviteOrgPick] = useState('');
   const [invite, setInvite] = useState({
     username: '',

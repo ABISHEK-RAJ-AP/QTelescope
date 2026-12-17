@@ -39,6 +39,24 @@ import {
   queueTelemetryLabel,
 } from '../lib/queueMetricCopy.js';
 import './DashboardHome.css';
+import { ErrorState } from '../components/observability/ErrorState.jsx';
+
+// Which API results each headline number is computed from.
+const KPI_SOURCES = {
+  crit: ['alertsSummary'],
+  active: ['alertsSummary'],
+  inc: ['centre'],
+  red: ['backends', 'health'],
+  yellow: ['backends', 'health'],
+  backends: ['backends'],
+  jobs: ['backends'],
+  green: ['health'],
+};
+const SOURCE_LABELS = {
+  backends: 'backends', alertsSummary: 'alerts', fleetSummary: 'fleet summary', queues: 'queues',
+  calibrations: 'calibration', coherence: 'coherence', platform: 'platform health',
+  health: 'qubit health', centre: 'incidents', timeline: 'timeline',
+};
 
 const HEALTH_PATH = '/app/resources/health';
 const STATES = ['GREEN', 'YELLOW', 'RED', 'UNKNOWN'];
@@ -329,7 +347,7 @@ function DashboardHomeInner() {
     };
   }, [rows, alertSummary, d.centre, collectorBad, totalPending, greenPct]);
 
-  const heroCards = useMemo(() => {
+  const heroCardsRaw = useMemo(() => {
     const redBackends = rows.filter((r) => r.router === 'RED').length;
     const yellowBackends = rows.filter((r) => r.router === 'YELLOW').length;
     return [
@@ -352,6 +370,13 @@ function DashboardHomeInner() {
       { id: 'green', label: 'Green qubits', value: kpiSnap.greenPct, suffix: '%', hint: 'Excludes simulators', to: '/app/resources/health', tone: kpiSnap.greenPct >= 50 ? 'ok' : 'warn' },
     ];
   }, [kpiSnap, rows, d.fleetSummary?.as_of]);
+
+  // A source that never loaded must not read as zero: "0 critical alerts" during an outage looks healthy.
+  const heroCards = useMemo(() => heroCardsRaw.map((c) => (
+    (KPI_SOURCES[c.id] || []).some((k) => d[k] == null)
+      ? { ...c, value: '—', suffix: undefined, tone: 'neutral', hint: 'Not loaded' }
+      : c
+  )), [heroCardsRaw, d]);
 
   /** Actionable: where alert load concentrates (replaces the duplicate count tiles). */
   const alertPressureRows = useMemo(
@@ -788,13 +813,24 @@ function DashboardHomeInner() {
     const msg = noData
       ? `Backend unreachable — no current data.${when}`
       : failed.length
-        ? `Partial load: ${failed.join(', ')} failed; affected panels may be empty or stale.${when}`
+        ? `Some panels did not load (${failed.map((k) => SOURCE_LABELS[k] || k).join(', ')}). They may be empty or stale.${when}`
         : `Telemetry is stale.${when}`;
     if (noData) notifyError(msg, { toastId: 'fleet-load' });
     else notifyWarn(msg, { toastId: 'fleet-load' });
   }, [loading, failed, noData, stale, lastRefresh]);
 
   if (loading) return <BoneyardSkeleton layout="dashboard" />;
+
+  if (noData && d.backends == null) {
+    return (
+      <ErrorState
+        variant="panel"
+        title="Cannot reach the Q-TeleScope service"
+        message="No fleet data has loaded. Check your network and that the backend is running."
+        onRetry={() => loadData({ force: true })}
+      />
+    );
+  }
 
   return (
     <div

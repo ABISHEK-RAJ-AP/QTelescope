@@ -33,6 +33,9 @@ def resolve_org_owner_registration_role(*, org: str) -> str:
     """New organisation → OrgAdmin (ignored client role). Existing org must be blocked earlier."""
     from app.core.registration_policy import org_has_console_accounts
 
+    if not any(c.isascii() and c.isalnum() for c in org):
+        # An org with no usable characters would fall into the default tenant.
+        raise HTTPException(status_code=422, detail="Organisation name needs at least one letter or digit (A-Z, 0-9).")
     if org_has_console_accounts(org):
         raise HTTPException(
             status_code=409,

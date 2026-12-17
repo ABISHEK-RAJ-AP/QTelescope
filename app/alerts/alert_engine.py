@@ -114,14 +114,9 @@ class AlertEngine:
 
     @staticmethod
     def _alert_backend_id(alert: AlertModel) -> str:
-        rid = alert.resource_id or ""
-        if alert.resource_type == "QUBIT" and "_Q" in rid:
-            return rid.rsplit("_Q", 1)[0]
-        if alert.resource_type == "GATE" and "_" in rid:
-            return rid.split("_", 1)[0]
-        if alert.resource_type == "EDGE" and "_E" in rid:
-            return rid.rsplit("_E", 1)[0]
-        return rid
+        from app.services.incident_service import backend_id_from_alert
+
+        return backend_id_from_alert(alert)
 
     @staticmethod
     def _qubit_index_from_alert(alert: AlertModel) -> Optional[int]:

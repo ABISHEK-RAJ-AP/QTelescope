@@ -4,7 +4,7 @@ import { clearSession, SESSION_EXPIRED_EVENT } from '../lib/sessionAuth';
 import { notifyWarn } from '../lib/toast';
 import { safePostLoginRedirect } from '../lib/safePostLoginRedirect';
 
-function saveReturnPath(pathname, search) {
+export function saveReturnPath(pathname, search) {
   const path = `${pathname || ''}${search || ''}`;
   if (path.startsWith('/app/') && !path.startsWith('/app/onboarding')) {
     sessionStorage.setItem('qre_post_login_redirect', safePostLoginRedirect(path) || '/app/overview');

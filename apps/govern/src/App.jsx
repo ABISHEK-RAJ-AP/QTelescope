@@ -23,7 +23,6 @@ import ProviderHealth from './pages/ProviderHealth.jsx';
 import Administration from './pages/Administration.jsx';
 import Audit from './pages/Audit.jsx';
 import UsageMetering from './pages/UsageMetering.jsx';
-import CapacityUtilization from './pages/CapacityUtilization.jsx';
 import Reservations from './pages/Reservations.jsx';
 import SchedulingAdmin from './pages/SchedulingAdmin.jsx';
 import PageFrame from './components/PageFrame.jsx';
@@ -197,11 +196,8 @@ export default function App() {
   } else if (path === '/audit') {
     title = 'Audit & evidence';
     body = <Audit permissions={permissions} onOpen={open} />;
-  } else if (path === '/capacity') {
-    title = 'Usage & capacity';
-    body = <CapacityUtilization onOpen={open} permissions={permissions} />;
-  } else if (path === '/usage' || path === '/quotas') {
-    title = 'Usage & capacity';
+  } else if (path === '/usage' || path === '/quotas' || path === '/capacity') {
+    title = 'Usage & quotas';
     body = <UsageMetering onOpen={open} />;
   } else if (path === '/reservations' || path === '/schedule/hold' || path === '/holds') {
     title = 'Holds & reservations';

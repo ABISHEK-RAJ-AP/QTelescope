@@ -381,6 +381,10 @@ def resolve_dynamic_rules(
 
         rule = rules_by_type.get(atype)
         if not rule:
+            # Nothing can raise or clear it any more (rule disabled, removed, or not valid for this modality).
+            alert.status = "RESOLVED"
+            alert.resolved_at = now
+            resolved += 1
             continue
         spec = get_spec(rule.metric_name)
         if not spec:

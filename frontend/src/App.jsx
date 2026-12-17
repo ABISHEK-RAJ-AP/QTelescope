@@ -56,7 +56,7 @@ import { filterConsoleTourSteps } from './lib/consoleTour.js';
 import { consumeConsoleTourPending, shouldRunOnboarding } from './lib/onboardingState.js';
 import { canManageFleet, canSeeNavItem, visibleAdminNav } from './lib/permissions.js';
 import { clearSession } from './lib/sessionAuth.js';
-import { useSessionGuard } from './hooks/useSessionGuard.js';
+import { saveReturnPath, useSessionGuard } from './hooks/useSessionGuard.js';
 import { CommandPalette, useCommandPaletteShortcut } from './components/shell/CommandPalette.jsx';
 import { COPY } from './copy/operator.js';
 import { AccessDenied, ConsoleErrorBoundary, NotFoundPage } from './components/shell/RouteStatus.jsx';
@@ -415,7 +415,8 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
     }
     switch (mainTopic) {
       case 'design':
-        return <DesignSystemGallery />;
+        // internal style guide: not a product page
+        return import.meta.env.DEV ? <DesignSystemGallery /> : <NotFoundPage variant="console" />;
 
       case 'home':
         return (
@@ -912,7 +913,7 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
           <PageHeader
             embedded
             breadcrumbs={headerBreadcrumbs}
-            title={pageContext.title}
+            title={parseAppPath(location.pathname).unmatched ? COPY.shell.notFoundTitle : pageContext.title}
             description={pageContext.description}
             backendId={pageContext.backendId}
             actions={pageActions}
@@ -1015,6 +1016,11 @@ export const App = () => {
   useEffect(() => {
     setSessionChecked(!currentUser?.token);
   }, [currentUser?.token]);
+
+  // Opened a deep link while signed out: come back to it after sign-in. Mount only, so sign-out does not set it.
+  useEffect(() => {
+    if (!currentUser) saveReturnPath(location.pathname, location.search);
+  }, []);
 
   useSessionGuard(currentUser, {
     onEnd: endSession,

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { notifyError, notifyWarn } from '../lib/toast.js';
 import { api } from '../services/api';
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
@@ -103,6 +103,7 @@ function QueueRow({ item, laneLabel, layout, showLane }) {
 
 export const OperationsCentre = () => {
   const [d, setD] = useState({});
+  const navigate = useNavigate();
   const [failed, setFailed] = useState([]);
   const [loading, setLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState(null);
@@ -239,14 +240,6 @@ export const OperationsCentre = () => {
     return out;
   }, [d, providers]);
 
-  const critCount = useMemo(
-    () => Object.values(lanes).flat().filter((i) => i.severity === 'CRITICAL').length,
-    [lanes],
-  );
-  const warnCount = useMemo(
-    () => Object.values(lanes).flat().filter((i) => i.severity === 'WARNING').length,
-    [lanes],
-  );
 
   const laneMeta = useMemo(
     () => Object.fromEntries(LANES.map(([id, title, sub]) => [id, { title, sub }])),
@@ -280,7 +273,7 @@ export const OperationsCentre = () => {
       backendId: a.backend_id,
       severity: a.severity,
       status: a.status,
-      open: () => window.location.assign(`/app/alerts?alert=${encodeURIComponent(a.alert_id)}`),
+      open: () => navigate(`/app/alerts?alert=${encodeURIComponent(a.alert_id)}`),
     }));
     const incEv = incidents.map((inc) => ({
       id: inc.incident_id,
@@ -292,7 +285,7 @@ export const OperationsCentre = () => {
       backendId: inc.backend_id,
       severity: inc.severity,
       status: inc.status,
-      open: () => window.location.assign(`/app/alerts/incidents/${encodeURIComponent(inc.incident_id)}`),
+      open: () => navigate(`/app/alerts/incidents/${encodeURIComponent(inc.incident_id)}`),
     }));
     return dropAlertsCoveredByIncidents([...alertEv, ...incEv]).filter((e) => toMs(e.at));
   }, [d]);
@@ -323,6 +316,9 @@ export const OperationsCentre = () => {
 
   if (loading) return <BoneyardSkeleton layout="ops" />;
 
+  // A queue built from data that never loaded must not read as "clear".
+  const unknown = failed.some((k) => d[k] == null);
+
   return (
     <div className="ops-page page-stack" data-tour="page-operations-centre">
       <ExceptionStrip
@@ -352,12 +348,12 @@ export const OperationsCentre = () => {
           },
           {
             id: 'info', label: 'Informational', value: lanes.info.length,
-            sub: `${critCount} crit · ${warnCount} warn`,
+            sub: `${lanes.info.filter((i) => i.severity === 'CRITICAL').length} crit · ${lanes.info.filter((i) => i.severity === 'WARNING').length} warn`,
             tone: 'ok',
             onClick: () => setLaneFilter('info'),
             help: 'Acknowledged alerts and lower-priority context.',
           },
-        ]}
+        ].map((c) => (unknown && !c.value ? { ...c, value: '—', sub: 'Not loaded', tone: 'neutral' } : c))}
       />
 
       <CollapsibleSection
@@ -377,7 +373,7 @@ export const OperationsCentre = () => {
         />
       </CollapsibleSection>
 
-      {!noData && actionable === 0 && (
+      {!unknown && actionable === 0 && (
         <EmptyState compact variant="panel" title="Action queue empty" message="No items pending acknowledgement, investigation, or remediation." />
       )}
 
@@ -435,7 +431,7 @@ export const OperationsCentre = () => {
         <div className="oc-queue__body">
           <p className="oc-queue__lane-desc">{laneFilter === 'all' ? 'All open items, critical first within each lane.' : laneMeta[laneFilter]?.sub}</p>
           {visibleItems.length === 0 ? (
-            <p className="oc-lane-empty">{laneFilter === 'all' ? 'Queue clear — nothing requires action.' : LANE_EMPTY[laneFilter]}</p>
+            <p className="oc-lane-empty">{unknown ? 'Some sources did not load, so this list may be incomplete.' : laneFilter === 'all' ? 'Queue clear — nothing requires action.' : LANE_EMPTY[laneFilter]}</p>
           ) : (
             <ul className={queueView === 'grid' ? 'oc-list oc-list--grid' : 'oc-list'}>
               {visibleItems.map(({ item, laneId }) => (

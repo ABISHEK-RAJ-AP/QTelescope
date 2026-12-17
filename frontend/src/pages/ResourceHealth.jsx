@@ -283,7 +283,7 @@ export const ResourceHealth = () => {
       .map((q) => ({ value: [q.t1, q.readout_error], qubit: q.qubit_index, state: q.state, status: q.status }));
     return {
       grid: { left: 48, right: 12, top: 36, bottom: 36, containLabel: true },
-      legend: { data: ['GREEN', 'YELLOW', 'RED'], textStyle: { color: th.textColor }, top: 0 },
+      legend: { data: ['GREEN', 'YELLOW', 'RED'], textStyle: { color: th.textColor }, top: 0, right: 0 },
       tooltip: itemTooltip(resolved === 'dark', (p) => formatQubitHealthTooltip(
         { qubit_index: p.data.qubit, state: p.data.state, value: p.value },
         [

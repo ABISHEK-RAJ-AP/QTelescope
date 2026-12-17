@@ -148,7 +148,7 @@ export function AlertDetailPage({
 
   const qubit = qubitOf(alert);
   const metric = isMetricThresholdAlert(alert);
-  const headTitle = qubit ? `Qubit ${qubit}` : alert.backend_id;
+  const headTitle = qubit ? `Qubit ${qubit.slice(1)}` : alert.backend_id;
   const headSub = qubit ? alert.backend_id : alert.alert_type.replace(/_/g, ' ');
 
   return (
@@ -164,7 +164,7 @@ export function AlertDetailPage({
         <div className="al-detail__hero-top">
           <div>
             <p className="al-detail__type">{alert.alert_type.replace(/_/g, ' ')}</p>
-            <h1 className="al-detail__title">{headTitle}</h1>
+            <h2 className="al-detail__title">{headTitle}</h2>
             <p className="page-hint" style={{ margin: '4px 0 0' }}>{headSub}{alert.resource_id ? ` · ${alert.resource_id}` : ''}</p>
           </div>
           <div className="inc-detail__badges">

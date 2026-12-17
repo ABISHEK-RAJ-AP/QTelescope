@@ -247,7 +247,7 @@ export const PlatformHealth = () => {
           />
           <Tile
             title="Scheduler"
-            tone={mode === 'on_demand' ? 'warn' : 'ok'}
+            tone={mode === 'on_demand' ? 'warn' : mode ? 'ok' : 'off'}
             value={mode === 'on_demand' ? 'On demand' : (mode || '—')}
             detail={data?.collection_scheduler?.note || 'Collection cycle control'}
             to="/app/admin/collectors"

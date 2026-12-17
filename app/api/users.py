@@ -129,7 +129,10 @@ def patch_me_profile(
         rec["full_name"] = body.full_name.strip()
     if body.email is not None:
         rec["email"] = body.email.strip()
-    if body.org is not None:
+    if body.org is not None and body.org.strip() != (rec.get("org") or ""):
+        # The tenant is derived from org at sign-in, so self-service changes would cross tenants.
+        if role not in ("Admin", "SuperAdmin", "PlatformAdmin"):
+            raise HTTPException(status_code=403, detail="Only a platform administrator can change the organisation.")
         rec["org"] = body.org.strip()
     upsert_user(username, rec)
     if body.designation is not None:

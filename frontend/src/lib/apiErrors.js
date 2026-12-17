@@ -7,7 +7,7 @@ const FRIENDLY = {
   409: 'Another change conflicted with this update. Refresh and try again.',
   422: 'Some fields are invalid. Check the form and try again.',
   429: 'Too many requests. Wait a moment and try again.',
-  502: 'An upstream provider did not respond.',
+  502: 'The service did not respond. Try again shortly.',
   503: 'The service is temporarily unavailable.',
 };
 

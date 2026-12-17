@@ -56,7 +56,7 @@
 }
 .bd-head__top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(11rem, 13.5rem);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 16px 20px;
   align-items: start;
 }
@@ -111,13 +111,10 @@
   margin-inline-start: 4px;
 }
 .bd-actions {
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  align-items: stretch;
-  justify-content: stretch;
-  width: 100%;
-  flex-wrap: nowrap;
+  justify-content: flex-end;
 }
 .bd-actions__link {
   text-decoration: none;
@@ -242,6 +239,10 @@
 .bd-tab:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: -2px; }
 
 .bd-overview-kpis { margin-bottom: 4px; }
+/* eight equal tiles: 4 x 2, no orphan row */
+.bk-kpis.bd-overview-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bk-kpis.bd-overview-kpis > .bk-kpi { grid-column: auto !important; } /* beats the 12-column spans in BackendInventory.css */
+@media (max-width: 900px) { .bk-kpis.bd-overview-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .bk-kpis--balanced {
   display: grid;

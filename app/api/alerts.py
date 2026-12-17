@@ -6,6 +6,7 @@ from typing import List, Optional
 from pydantic import BaseModel
 from app.core.database import get_db
 from app.models.entities import AlertModel, IncidentAlertModel
+from app.services.incident_service import backend_id_from_alert
 from app.schemas.schemas import (
     AlertResponse,
     AlertSummaryResponse,
@@ -24,13 +25,7 @@ ALERTS_LIST_MAX_LIMIT = 500
 
 def parse_alert_response(alert: AlertModel) -> AlertResponse:
     res_id = alert.resource_id or ""
-    rtype = (alert.resource_type or "").upper()
-    if rtype == "BACKEND":
-        b_id = res_id
-    elif "_Q" in res_id:
-        b_id = res_id.rsplit("_Q", 1)[0]
-    else:
-        b_id = res_id
+    b_id = backend_id_from_alert(alert)
 
     return AlertResponse(
         alert_id=alert.alert_id,
@@ -88,15 +83,15 @@ def _build_alerts_summary(db: Session) -> AlertSummaryResponse:
     active = int(db.query(func.count()).filter(active_filter).scalar() or 0)
     stored = int(db.query(func.count(AlertModel.alert_id)).scalar() or 0)
     stream = (
-        db.query(AlertModel.severity, AlertModel.resource_id)
+        db.query(AlertModel.severity, AlertModel.resource_id, AlertModel.resource_type)
         .filter(active_filter)
         .yield_per(512)
     )
     by_backend: dict[str, int] = defaultdict(int)
     critical_by_backend: dict[str, int] = defaultdict(int)
     warning_by_backend: dict[str, int] = defaultdict(int)
-    for severity, res_id in stream:
-        b_id = res_id.rsplit("_Q", 1)[0] if res_id and "_Q" in res_id else (res_id or "")
+    for row in stream:
+        severity, b_id = row.severity, backend_id_from_alert(row)
         if severity == "CRITICAL" and b_id:
             critical_by_backend[b_id] += 1
         elif severity == "WARNING" and b_id:

@@ -5,7 +5,6 @@ import { labelState } from '../labels.js';
  * @param {'platform_admin'|'governance_ops'|'researcher'|'reviewer'|'auditor'|'security'|'viewer'} lens
  */
 export function buildOverviewKpis({ lens, data, myCount, permissions, onOpen }) {
-  const canMeter = permissions.includes('metering:read') || permissions.includes('reports:read');
   const canDecide = permissions.includes('approvals:decide');
   const queue = data?.queue ?? 0;
   const counts = data?.counts || {};
@@ -133,15 +132,6 @@ export function buildOverviewKpis({ lens, data, myCount, permissions, onOpen }) 
           hint: 'Inventory',
           onClick: () => onOpen('#/inventory'),
         },
-        ...(canMeter
-          ? [{
-              key: 'meters',
-              label: 'Connector samples (24h)',
-              value: data?.meter_samples_24h ?? 0,
-              hint: 'Meter rollups · not shot ledger',
-              onClick: () => onOpen('#/usage'),
-            }]
-          : []),
       ];
     case 'platform_admin':
     default:
@@ -162,15 +152,6 @@ export function buildOverviewKpis({ lens, data, myCount, permissions, onOpen }) 
           hint: `${data?.providers_total ?? 0} in catalogue`,
           onClick: () => onOpen('#/providers'),
         },
-        ...(canMeter
-          ? [{
-              key: 'meters',
-              label: 'Connector samples (24h)',
-              value: data?.meter_samples_24h ?? 0,
-              hint: 'Meter rollups · not shot ledger',
-              onClick: () => onOpen('#/usage'),
-            }]
-          : []),
         ...(canDecide ? [mine] : []),
       ];
   }

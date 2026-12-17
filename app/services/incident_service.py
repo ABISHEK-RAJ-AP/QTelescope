@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime
+import re
 import time
 import uuid
 from collections import defaultdict
@@ -20,11 +21,19 @@ SYNC_THROTTLE_SEC = 45
 from app.core.timeutil import utcnow as _utcnow
 
 
+# Alert resource ids are "<backend_id><suffix>"; backend ids themselves contain "_" and digits.
+_RESOURCE_SUFFIX = {
+    "QUBIT": re.compile(r"_Q\d+$"),
+    "EDGE": re.compile(r"_E\d+_\d+$"),
+    "GATE": re.compile(r"_(?:\dq|[a-z][a-z0-9]*)(?:_\d+)*$"),  # _cz, _1q_0, _2q_3_4
+}
+
+
 def backend_id_from_alert(alert: AlertModel) -> str:
+    """The one place that maps an alert to its backend."""
     rid = alert.resource_id or ""
-    if alert.resource_type == "QUBIT" and "_Q" in rid:
-        return rid.rsplit("_Q", 1)[0]
-    return rid
+    suffix = _RESOURCE_SUFFIX.get((alert.resource_type or "").upper())
+    return suffix.sub("", rid) if suffix else rid
 
 
 def _max_severity(alerts: List[AlertModel]) -> str:

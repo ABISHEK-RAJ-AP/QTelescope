@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.js';
 import GovernPageShell from '../components/GovernPageShell.jsx';
 import { buildQrpBreadcrumbs } from '../nav/qrpNav.js';
-import UsageCapacityTabs from '../components/UsageCapacityTabs.jsx';
 import ListViewToolbar from '../components/ListViewToolbar.jsx';
 import AdaptiveListView from '../components/AdaptiveListView.jsx';
 import { SparkBars } from '../components/GovernCharts.jsx';
@@ -127,18 +126,17 @@ export default function UsageMetering({ onOpen }) {
   return (
     <GovernPageShell
       variant="band"
-      breadcrumbs={buildQrpBreadcrumbs('governance', 'Usage & capacity')}
+      breadcrumbs={buildQrpBreadcrumbs('governance', 'Usage & quotas')}
       eyebrow="Govern"
-      title="Usage & capacity"
+      title="Usage & quotas"
       subtitle="Quota ledger and connector meters. Capacity rollups share this nav item."
       loading={loading && !quota}
       error={error}
       onRetry={loadAll}
       onOpen={onOpen}
-      loadingLabel="Loading tenant metering…"
+      loadingLabel="Loading tenant quotas…"
       updatedAt={loadedAt ? relativeTime(loadedAt) : ''}
     >
-      <UsageCapacityTabs current="usage" onOpen={onOpen} />
       {quota ? (
         <>
           <KpiStrip

@@ -32,6 +32,7 @@ import { formatActivity, formatIST } from '../utils/time';
 import { SevBadge, StatusBadge } from './opsShared.jsx';
 import { dropAlertsCoveredByIncidents, sevRank, toMs, timelineTo, healthTo, qubitOf } from './opsHelpers.js';
 import { notifyError, notifyOperatorNotice, notifySuccess } from '../lib/toast.js';
+import { removeOperatorNotice } from '../lib/operatorNotices.js';
 import { sortCopy } from '../lib/sortCopy.js';
 import { ScopeBanner } from '../components/ds/ScopeBanner.jsx';
 import { usePermissions } from '../hooks/usePermissions.js';
@@ -387,7 +388,12 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
   }, [orphanBackends]);
 
   useEffect(() => {
-    if (view !== 'alerts' || !orphanNoticeBody) return;
+    if (view !== 'alerts') return;
+    if (!orphanNoticeBody) {
+      // only once data has loaded: an empty list during loading proves nothing
+      if (registryIds?.size && alerts.length) removeOperatorNotice('alerts-orphan-backend');
+      return;
+    }
     notifyOperatorNotice({
       id: 'alerts-orphan-backend',
       title: 'Registry gap',
@@ -398,7 +404,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
         { id: 'dismiss', label: 'Dismiss', dismiss: true },
       ],
     });
-  }, [view, orphanNoticeBody]);
+  }, [view, orphanNoticeBody, registryIds, alerts.length]);
 
   useEffect(() => {
     if (view !== 'alerts' || activeCount == null || !filtersActive || filtered.length === activeCount) return;
