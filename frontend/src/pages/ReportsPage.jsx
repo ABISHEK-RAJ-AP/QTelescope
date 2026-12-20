@@ -26,6 +26,7 @@ import {
   saveReportsSession,
 } from '../lib/reportsSession.js';
 import './ReportsPage.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 const storedPrefs = loadReportsSession();
 
@@ -246,7 +247,7 @@ export const ReportsPage = () => {
               <table className="custom-table">
                 <thead><tr><th>Time (IST)</th><th>Report</th><th>Scope</th><th>Format</th><th>Rows</th><th>Size</th><th>Result</th></tr></thead>
                 <tbody>{history.map((h, i) => (
-                  <tr key={i}><td>{formatIST(h.at)}</td><td>{h.report}</td><td>{h.scope}</td><td>{h.format}</td><td>{h.rows ?? '—'}</td><td>{h.size ? kb(h.size) : '—'}</td>
+                  <tr key={i}><td>{formatIST(h.at)}</td><td>{h.report}</td><td>{h.scope}</td><td>{h.format}</td><td>{h.rows ?? <Empty />}</td><td>{h.size ? kb(h.size) : '—'}</td>
                     <td>{h.state === 'ok' ? <span className="rp-result"><CheckCircle2 size={14} aria-hidden /> Done</span> : <span className="rp-result"><AlertTriangle size={14} aria-hidden /> {h.error}</span>}</td></tr>
                 ))}</tbody>
               </table>
@@ -297,10 +298,10 @@ export const ReportsPage = () => {
               ) : snapshots.map((s) => (
                 <tr key={s.snapshot_id}>
                   <td className="rp-nowrap">{formatIST(s.created_at, false)}</td>
-                  <td>{s.label || '—'}<div className="rp-mono">{s.snapshot_id}</div></td>
+                  <td>{s.label || <Empty />}<div className="rp-mono">{s.snapshot_id}</div></td>
                   <td>{s.scope_backend_id || 'Fleet'}</td>
                   <td className="rp-nowrap">{s.period_start ? `${formatIST(s.period_start, false)} → ${formatIST(s.period_end, false)}` : 'All stored data'}</td>
-                  <td>{s.created_by || '—'}</td>
+                  <td>{s.created_by || <Empty />}</td>
                   <td><span className="rp-mono" title={s.manifest_sha256}>{short(s.manifest_sha256)}</span> <button type="button" className="rp-copy" aria-label={`Copy manifest hash of ${s.snapshot_id}`} onClick={() => copy(s.manifest_sha256)}><Copy size={12} /></button></td>
                   <td><span className="rp-mono" title={s.package_sha256}>{short(s.package_sha256)}</span> <button type="button" className="rp-copy" aria-label={`Copy package hash of ${s.snapshot_id}`} onClick={() => copy(s.package_sha256)}><Copy size={12} /></button></td>
                   <td><div className="rp-btns">
@@ -326,7 +327,7 @@ export const ReportsPage = () => {
           <DetailModalBody>
             <DetailModalSection title="Details">
               <DetailModalDl className="rp-dl">
-                <DetailModalRow label="Created">{formatIST(manifest.snap.created_at)} by {manifest.snap.created_by || '—'}</DetailModalRow>
+                <DetailModalRow label="Created">{formatIST(manifest.snap.created_at)} by {manifest.snap.created_by || <Empty />}</DetailModalRow>
                 <DetailModalRow label="Scope">{manifest.snap.scope_backend_id || 'Fleet'}</DetailModalRow>
                 <DetailModalRow label="Manifest SHA-256"><span className="rp-mono rp-break">{manifest.snap.manifest_sha256}</span></DetailModalRow>
                 <DetailModalRow label="Package SHA-256"><span className="rp-mono rp-break">{manifest.snap.package_sha256}</span></DetailModalRow>

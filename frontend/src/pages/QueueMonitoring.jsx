@@ -27,6 +27,7 @@ import { DataPanelToolbar, SortableTh } from '../components/observability/DataVi
 import { ListPager } from '../components/observability/ListPager.jsx';
 import { comparePending, formatPendingJobs, formatWaitFromResolved, resolveWaitSeconds } from '../lib/queueWaitDisplay.js';
 import './QueueMonitoring.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 const POLL_MS = 15000;
 const HISTORY_PAGE_SIZE = 25;
@@ -89,8 +90,8 @@ function QueueDrawerBody({ q, an, hist, jobs, nav }) {
         <DetailModalDl>
           <DetailModalRow label="Pending now">{formatPendingJobs(q.pending_jobs)}</DetailModalRow>
           <DetailModalRow label="Est. wait now"><WaitValue q={q} an={an} className="" /></DetailModalRow>
-          <DetailModalRow label="Peak pending / wait">{an?.pending_max ?? '—'} / {fmtSecs(an?.wait_max_s)}</DetailModalRow>
-          <DetailModalRow label="Mean pending / wait">{an?.pending_mean ?? '—'} / {fmtSecs(an?.wait_mean_s)}</DetailModalRow>
+          <DetailModalRow label="Peak pending / wait">{an?.pending_max ?? <Empty />} / {fmtSecs(an?.wait_max_s)}</DetailModalRow>
+          <DetailModalRow label="Mean pending / wait">{an?.pending_mean ?? <Empty />} / {fmtSecs(an?.wait_mean_s)}</DetailModalRow>
           <DetailModalRow label="Samples">{an?.samples ?? 0}</DetailModalRow>
           <DetailModalRow label="Telemetry source"><SourceTag source={an?.telemetry_source_latest} /></DetailModalRow>
           <DetailModalRow label="Trend">{q.trend}</DetailModalRow>
@@ -495,7 +496,7 @@ export const QueueMonitoring = () => {
           question="Trend over stored telemetry samples."
           sourceKind="derived" asOf={asOf}
           provenanceDetail={COPY.queue.historyProvenance}
-          state={withHist.length ? 'ready' : 'empty'} emptyTitle="No history" emptyMessage="No stored queue samples yet." minHeight={280}
+          state={withHist.length ? 'ready' : 'empty'} emptyTitle="No history" emptyMessage="No queue history is stored yet." minHeight={280}
           actions={(
             <span className="qm-seg" role="group" aria-label="History metric">
               <button type="button" aria-pressed={metric === 'pending_jobs'} onClick={() => setMetric('pending_jobs')}>Pending jobs</button>
@@ -569,7 +570,7 @@ export const QueueMonitoring = () => {
                     <div><dt>Pending</dt><dd>{formatPendingJobs(q.pending_jobs)}</dd></div>
                     <div><dt>Wait now</dt><dd><WaitValue q={q} an={a} className="" /></dd></div>
                     <div><dt>Mean / max</dt><dd>{a?.samples ? `${fmtSecs(a.wait_mean_s)} / ${fmtSecs(a.wait_max_s)}` : '—'}</dd></div>
-                    <div><dt>Trend</dt><dd>{q.trend || '—'}</dd></div>
+                    <div><dt>Trend</dt><dd>{q.trend || <Empty />}</dd></div>
                   </dl>
                   <footer className="dvt-card__foot">
                     <SourceTag source={a?.telemetry_source_latest} />

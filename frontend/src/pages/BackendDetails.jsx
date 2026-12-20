@@ -35,6 +35,7 @@ import { formatWaitFromResolved, resolveWaitSeconds } from '../lib/queueWaitDisp
 import { CouplingGraphPreview } from '../components/backends/CouplingGraphPreview.jsx';
 import { ScopeBanner } from '../components/ds/ScopeBanner.jsx';
 import './BackendDetails.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 // Below this, an availability percentage describes too little of the window to be shown.
 const MIN_COVERAGE_PCT = 10;
@@ -206,7 +207,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
     return <EmptyState variant="panel" title="No backend selected" message="Choose a backend from the library to open its workspace." action={<Link className="btn btn-primary" to="/app/backends/inventory">Open library</Link>} />;
   }
   if (state === 'loading') return <BoneyardSkeleton layout="backend" />;
-  if (state === 'notfound') return <EmptyState variant="panel" title={`Backend “${backendId}” not found`} message="It is not in the registry." action={<Link className="btn btn-primary" to="/app/backends/inventory">Back to inventory</Link>} />;
+  if (state === 'notfound') return <EmptyState variant="panel" title={`Backend “${backendId}” not found`} message="This backend is not registered. Check the identifier or return to the registry." action={<Link className="btn btn-primary" to="/app/backends/inventory">Back to inventory</Link>} />;
   if (state === 'error' || !d) return <ErrorState variant="panel" message={unableToLoad('this backend workspace')} onRetry={load} />;
 
   const { backend, status, calibration, conn, jobs, queue, telemetry, hv, infra, alerts } = d;
@@ -387,7 +388,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
             <section className="bk-kpis bd-overview-kpis" aria-label="Key metrics">
               <div className="bk-kpi bd-spark-kpi">
                 <div className="bk-kpi__label">Pending jobs</div>
-                <div className="bk-kpi__value">{pending ?? '—'}</div>
+                <div className="bk-kpi__value">{pending ?? <Empty />}</div>
                 <Sparkline values={pendingSeries} label="Pending jobs" />
               </div>
               <div className="bk-kpi bd-spark-kpi">
@@ -491,9 +492,9 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                 <h3>Specifications</h3>
                 <dl className="bd-props">
                   <dt>Topology</dt><dd>{label(backend.topology_type || '—')}</dd>
-                  <dt>Native gates</dt><dd>{backend.basis_gates?.join(', ') || '—'}</dd>
-                  <dt>Config version</dt><dd>{backend.configuration_version || '—'}</dd>
-                  <dt>Status message</dt><dd>{status?.status_message || backend.status_message || '—'}</dd>
+                  <dt>Native gates</dt><dd>{backend.basis_gates?.join(', ') || <Empty />}</dd>
+                  <dt>Config version</dt><dd>{backend.configuration_version || <Empty />}</dd>
+                  <dt>Status message</dt><dd>{status?.status_message || backend.status_message || <Empty />}</dd>
                   {ext.map(([k, val]) => (<React.Fragment key={k}><dt>{label(k)}</dt><dd>{String(val)}</dd></React.Fragment>))}
                 </dl>
               </section>
@@ -571,15 +572,15 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                         <tr key={q.qubit_index}>
                           <td><Link className="bd-link" to={link('/app/resources/health')}>Q{q.qubit_index}</Link></td>
                           <td>{STATE_GLYPH[q.state]} {STATE_TIER[q.state]}</td>
-                          <td>{q.status || '—'}</td>
+                          <td>{q.status || <Empty />}</td>
                           <td className="bk-r">{fmtDur(q.t1)}</td>
                           <td className="bk-r">{fmtDur(q.t2)}</td>
                           <td className="bk-r">{q.readout != null ? `${(q.readout * 100).toFixed(2)}%` : '—'}</td>
                           <td className="bk-r">{q.roPrep1 != null ? `${(q.roPrep1 * 100).toFixed(2)}%` : '—'}</td>
                           <td className="bk-r">{q.roPrep0 != null ? `${(q.roPrep0 * 100).toFixed(2)}%` : '—'}</td>
-                          <td className="bk-muted">{q.physics || '—'}</td>
+                          <td className="bk-muted">{q.physics || <Empty />}</td>
                           <td className="bk-r">{q.f2q != null ? q.f2q.toFixed(4) : '—'}</td>
-                          <td className="bk-muted">{q.reasons || '—'}</td>
+                          <td className="bk-muted">{q.reasons || <Empty />}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -606,7 +607,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                   <dt>Freshness</dt><dd><span className={`badge ${calibration.freshness_status === 'Fresh' ? 'badge-fresh' : 'badge-warning'}`}>{calibration.freshness_status}</span></dd>
                   <dt>Calibrated at</dt><dd>{formatISTTime(calibration.calibration_timestamp)}</dd>
                   <dt>Age</dt><dd className="bd-num">{num(calibration.calibration_age, 2)} h</dd>
-                  <dt>Identifier</dt><dd><code>{calibration.calibration_identifier || '—'}</code></dd>
+                  <dt>Identifier</dt><dd><code>{calibration.calibration_identifier || <Empty />}</code></dd>
                   {Object.entries(calibration.metrics_summary || {}).map(([k, val]) => (<React.Fragment key={k}><dt>{label(k)}</dt><dd>{val == null ? '—' : String(val)}</dd></React.Fragment>))}
                 </dl>
               </section>
@@ -715,7 +716,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
         {activeTab === 'execution' && (
           <>
             <section className="bk-kpis bk-kpis--balanced bk-kpis--compact" aria-label="Queue">
-              <div className="bk-kpi bd-spark-kpi"><div className="bk-kpi__label">Pending jobs</div><div className="bk-kpi__value">{pending ?? '—'}</div><Sparkline values={pendingSeries} label="Pending jobs" /></div>
+              <div className="bk-kpi bd-spark-kpi"><div className="bk-kpi__label">Pending jobs</div><div className="bk-kpi__value">{pending ?? <Empty />}</div><Sparkline values={pendingSeries} label="Pending jobs" /></div>
               <div className="bk-kpi bd-spark-kpi"><div className="bk-kpi__label">Est. wait</div><div className="bk-kpi__value" title={waitFmt.title}>{waitFmt.text}</div><Sparkline values={waitSeries} label="Estimated wait" /></div>
               <div className="bk-kpi"><div className="bk-kpi__label">Queue condition</div><div className="bk-kpi__value" style={{ fontSize: 18 }}>{queue?.queue_condition ? formatEnumLabel(queue.queue_condition) : (secErr('queue') ? 'Unavailable' : '—')}</div><div className="bk-kpi__sub">Trend {queue?.trend ? formatEnumLabel(queue.trend) : '—'}</div></div>
               <div className="bk-kpi"><div className="bk-kpi__label">Recent jobs</div><div className="bk-kpi__value">{jobs.length}</div><div className="bk-kpi__sub">{Object.entries(jobCounts).map(([k, n]) => `${n} ${k.toLowerCase()}`).join(' · ') || 'None'}</div></div>
@@ -742,7 +743,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                             <td>{j.status === 'COMPLETED' ? '● ' : j.status === 'FAILED' ? '◆ ' : '▲ '}{j.status}{j.failure_reason ? <div className="bk-muted">{j.failure_reason}</div> : null}</td>
                             <td>{formatISTTime(j.submitted_at)}</td>
                             <td className="bk-r">{j.runtime != null ? `${j.runtime.toFixed(1)} s` : '—'}</td>
-                            <td className="bk-muted">{j.tags?.join(', ') || '—'}</td>
+                            <td className="bk-muted">{j.tags?.join(', ') || <Empty reason="No tags" show />}</td>
                           </tr>
                         ))}
                       </tbody>

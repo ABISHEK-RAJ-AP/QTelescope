@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, AlertCircle, Info, CheckCircle2, Eye, Siren } from 'lucide-react';
 import { roleLabel } from '../lib/permissions.js';
 import './AlertsEvents.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 const SEV_ICON = { CRITICAL: AlertTriangle, WARNING: AlertCircle, INFO: Info };
 const SEV_CLASS = { CRITICAL: 'badge-critical', WARNING: 'badge-warning', INFO: 'badge-info' };
@@ -28,7 +29,7 @@ export function StatusBadge({ status }) {
   const Icon = STATUS_ICON[status] || Info;
   return (
     <span className={`badge ${STATUS_CLASS[status] || 'badge-info'} ops-badge`}>
-      <Icon size={12} aria-hidden /> {status || '—'}
+      <Icon size={12} aria-hidden /> {status || <Empty />}
     </span>
   );
 }

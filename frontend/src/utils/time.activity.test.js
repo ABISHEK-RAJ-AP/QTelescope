@@ -7,6 +7,6 @@ describe('formatActivity', () => {
     expect(formatActivity(fresh)).toMatch(/IST$/);
     const old = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
     expect(formatActivity(old)).toBe('2.0 h ago');
-    expect(formatActivity(null)).toBe('N/A');
+    expect(formatActivity(null)).toBe('—');
   });
 });

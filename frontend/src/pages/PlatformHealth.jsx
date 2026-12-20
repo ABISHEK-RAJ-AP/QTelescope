@@ -20,6 +20,7 @@ import { COPY } from '../copy/operator.js';
 import { formatPlatformDataMode, platformDataModeScopeItems } from '../lib/displayLabels.js';
 import { ScopeBanner } from '../components/ds/ScopeBanner.jsx';
 import './PlatformHealth.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 const STALE_MIN = 30;
 
@@ -119,7 +120,7 @@ export const PlatformHealth = () => {
           const p = row.raw;
           return (
             <>
-              <span className={`badge ${p.status === 'OK' ? 'badge-healthy' : 'badge-critical'}`}>{p.status || '—'}</span>
+              <span className={`badge ${p.status === 'OK' ? 'badge-healthy' : 'badge-critical'}`}>{p.status || <Empty />}</span>
               {p.error && <div className="ph-err">{p.error}</div>}
             </>
           );
@@ -130,7 +131,7 @@ export const PlatformHealth = () => {
         label: 'Backends',
         defaultSortDir: 'desc',
         render: (row) => (
-          <span title={(row.raw.backend_names || []).join(', ')}>{row.raw.backends_detected ?? '—'}</span>
+          <span title={(row.raw.backend_names || []).join(', ')}>{row.raw.backends_detected ?? <Empty />}</span>
         ),
       },
       {
@@ -235,7 +236,7 @@ export const PlatformHealth = () => {
             title="Collectors"
             tone={failed ? 'bad' : 'ok'}
             value={failed ? `${failed} failing` : `${providers.length - failed} of ${providers.length} OK`}
-            detail={`DLQ ${coll.dlq_recent_count ?? 0} · breakers ${breakers}`}
+            detail={`Failed runs ${coll.dlq_recent_count ?? 0} · circuit breakers ${breakers}`}
             to="/app/admin/collectors"
             onOpen={nav}
           />
@@ -310,11 +311,11 @@ export const PlatformHealth = () => {
                   <article key={p.provider_id} className="dvt-card">
                     <header className="dvt-card__head">
                       <code className="dvt-card__title" style={{ fontSize: 13 }}>{p.provider_id}</code>
-                      <span className={`badge ${p.status === 'OK' ? 'badge-healthy' : 'badge-critical'}`}>{p.status || '—'}</span>
+                      <span className={`badge ${p.status === 'OK' ? 'badge-healthy' : 'badge-critical'}`}>{p.status || <Empty />}</span>
                     </header>
                     {p.error && <p className="dvt-card__body ph-err">{summarizeOperatorError(p.error)}</p>}
                     <dl className="dvt-card__stats">
-                      <div><dt>Backends</dt><dd>{p.backends_detected ?? '—'}</dd></div>
+                      <div><dt>Backends</dt><dd>{p.backends_detected ?? <Empty />}</dd></div>
                       <div><dt>Last success</dt><dd>{ageText(m)}</dd></div>
                       <div><dt>Duration</dt><dd>{p.duration_ms != null ? `${p.duration_ms} ms` : '—'}</dd></div>
                     </dl>
@@ -331,7 +332,7 @@ export const PlatformHealth = () => {
               searchPlaceholder="Search providers"
               pageSize={12}
               emptyTitle="No collector runs"
-              emptyMessage="No collector runs recorded."
+              emptyMessage="No collector runs have been recorded yet. Run discovery from Administration → Integrations."
               ariaLabel="Provider adapters"
             />
           )}
@@ -345,7 +346,7 @@ export const PlatformHealth = () => {
                 <thead><tr><th>Provider</th><th>Duration (ms)</th><th>Status</th></tr></thead>
                 <tbody>
                   {providers.map((p) => (
-                    <tr key={p.provider_id}><td><code>{p.provider_id}</code></td><td>{p.duration_ms ?? '—'}</td><td>{p.status}</td></tr>
+                    <tr key={p.provider_id}><td><code>{p.provider_id}</code></td><td>{p.duration_ms ?? <Empty />}</td><td>{p.status}</td></tr>
                   ))}
                 </tbody>
               </table>
@@ -379,8 +380,8 @@ export const PlatformHealth = () => {
                   <td><code>{q.provider_id}</code></td>
                   <td>{q.quality_outcome || q.status}</td>
                   <td>{q.completeness_pct != null ? `${q.completeness_pct}%` : '—'}</td>
-                  <td>{q.received_backends ?? '—'}</td>
-                  <td>{q.backend_telemetry_rows ?? '—'}</td>
+                  <td>{q.received_backends ?? <Empty />}</td>
+                  <td>{q.backend_telemetry_rows ?? <Empty />}</td>
                   <td>{q.timestamp ? formatISTTime(q.timestamp) : '—'}</td>
                 </tr>
               ))}

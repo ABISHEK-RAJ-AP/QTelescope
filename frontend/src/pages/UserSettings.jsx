@@ -378,7 +378,7 @@ export function UserSettings({ currentUser, onUserUpdate }) {
           dlg={{
             title: 'Sign out all other sessions?',
             body: 'Every other browser or client using your account will lose access. This device stays signed in.',
-            confirm: 'Yes, sign them out',
+            confirm: 'Sign out other sessions',
             onConfirm: async () => {
               setSessionsBusy(true);
               try {

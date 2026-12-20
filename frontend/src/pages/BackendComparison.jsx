@@ -536,7 +536,7 @@ export const BackendComparison = () => {
                     : 'Per-qubit distribution: box = Q1–Q3, line = median, whiskers = min/max.'}
                   provenanceDetail={missing.length > 0 ? `No series (gap, not zero): ${missing.map((r) => r.short).join(', ')}` : undefined}
                   sourceKind="derived" minHeight={320} state={plotted.length ? 'ready' : 'empty'}
-                  emptyTitle="No measurements" emptyMessage="No per-qubit values for these backends."
+                  emptyTitle="No measurements" emptyMessage="The selected backends have not reported per-qubit measurements."
                   tableAlternative={(
                     <table className="custom-table custom-table--dense"><thead><tr><th>Backend</th><th>Min</th><th>Median</th><th>Max</th><th>n</th></tr></thead>
                       <tbody>{g.list.map((r) => { const s = distStats(r, m); return <tr key={r.backend_id}><td>{r.name}</td><td>{fmt(s?.min, m) ?? 'missing'}</td><td>{fmt(s?.med, m) ?? 'missing'}</td><td>{fmt(s?.max, m) ?? 'missing'}</td><td>{s?.n ?? 0}</td></tr>; })}</tbody></table>
@@ -561,7 +561,7 @@ export const BackendComparison = () => {
                 minHeight={320}
                 state={vg.chartRows.series[0].data.some((d) => d?.value != null) ? 'ready' : 'empty'}
                 emptyTitle="No measurements"
-                emptyMessage="Health vector field not reported for these backends."
+                emptyMessage="The selected backends have not reported this health-vector field."
                 tableAlternative={(
                   <table className="custom-table custom-table--dense"><thead><tr><th>Backend</th><th>{vg.spec.label}</th></tr></thead>
                     <tbody>{vg.list.map((r) => {
@@ -599,7 +599,7 @@ export const BackendComparison = () => {
 
             <ChartPanel title="Queue depth" titleTo="/app/execution/queues" question="Pending jobs now." sourceKind="cached" minHeight={320}
               provenanceDetail={queueData.length < queueRows.length ? `No data: ${queueRows.filter((q) => q.pending == null).map((q) => q.b.short).join(', ')}` : undefined}
-              state={queueData.length ? 'ready' : 'empty'} emptyTitle="No measurements" emptyMessage="No queue snapshot for selected backends."
+              state={queueData.length ? 'ready' : 'empty'} emptyTitle="No measurements" emptyMessage="No queue snapshot is available for the selected backends."
               tableAlternative={(
                 <table className="custom-table custom-table--dense"><thead><tr><th>Backend</th><th>Pending jobs</th></tr></thead>
                   <tbody>{queueRows.map(({ b, pending }) => <tr key={b.backend_id}><td>{b.name}</td><td>{pending ?? 'missing'}</td></tr>)}</tbody></table>

@@ -3,7 +3,7 @@
 export const QUEUE_TELEMETRY_LABEL = 'Pending jobs (queue telemetry)';
 export const QUEUE_TELEMETRY_HINT = 'From latest backend telemetry snapshot — not the same as Jobs page QUEUED count.';
 export const QUEUE_TELEMETRY_AXIS = 'pending (telemetry)';
-export const KPI_PENDING_HINT = 'Fleet sum of pending_jobs on latest backend telemetry';
+export const KPI_PENDING_HINT = 'Total pending jobs across the fleet, from each backend’s latest telemetry reading.';
 
 export function queueChartQuestion() {
   return 'Depth from latest backend telemetry per backend — compare Jobs for execution QUEUED/RUNNING.';

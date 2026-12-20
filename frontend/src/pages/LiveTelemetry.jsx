@@ -13,13 +13,14 @@ import { EmptyState } from '../components/observability/EmptyState.jsx';
 import { baseTooltip, getChartTheme, getChartSemanticColors, getModalityChartPalette } from '../components/observability/chartTheme.js';
 import './LiveTelemetry.css';
 import './TelemetryPages.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 const ION_MODALITIES = new Set(['trapped_ion', 'trapped-ion', 'ion_trap']);
 const isIonModality = (mod) => ION_MODALITIES.has(String(mod || '').toLowerCase());
 
 const fmtT1 = (v) => {
   const n = Number(v);
-  if (!Number.isFinite(n)) return 'N/A';
+  if (!Number.isFinite(n)) return '—';
   if (n >= 1e6) return `${(n / 1e6).toFixed(2)} s`;
   if (n >= 1e3) return `${(n / 1e3).toFixed(1)} ms`;
   return `${n.toFixed(1)} µs`;
@@ -158,7 +159,7 @@ export const LiveTelemetry = () => {
     const parts = (log.t1_by_modality || [])
       .map((m) => `${modalityName(m.qpu_modality)}:${fmtT1(m.t1_mean_us)}`)
       .join(' · ');
-    return parts || 'N/A';
+    return parts || '—';
   };
 
   const theme = getChartTheme(isDark);
@@ -391,7 +392,7 @@ export const LiveTelemetry = () => {
             <span>Active alerts</span>
             <Radio size={16} />
           </div>
-          <div className="card-value">{latest.active_alerts ?? 'N/A'}</div>
+          <div className="card-value">{latest.active_alerts ?? '—'}</div>
           <div
             className="card-subtitle"
             data-testid="live-sse-status"
@@ -404,9 +405,9 @@ export const LiveTelemetry = () => {
           <div className="card-title">
             <span>Pending jobs</span>
           </div>
-          <div className="card-value">{latest.pending_jobs ?? 'N/A'}</div>
+          <div className="card-value">{latest.pending_jobs ?? '—'}</div>
           <div className="card-subtitle">
-            queue telemetry · job records queued {latest.queued_jobs_records ?? latest.queued_jobs ?? 'N/A'} · running {latest.running_jobs ?? 'N/A'}
+            queue telemetry · job records queued {latest.queued_jobs_records ?? latest.queued_jobs ?? '—'} · running {latest.running_jobs ?? '—'}
           </div>
         </div>
         <div className="card telemetry-modality-strip">
@@ -438,13 +439,13 @@ export const LiveTelemetry = () => {
             <span>Last tick gap</span>
           </div>
           <div className="card-value">
-            {lastGap != null ? `${lastGap.toFixed(1)}s` : 'N/A'}
+            {lastGap != null ? `${lastGap.toFixed(1)}s` : '—'}
           </div>
           <div className="card-subtitle">
             age{' '}
             {latest.staleness_seconds != null
               ? `${Math.max(0, Number(latest.staleness_seconds))}s`
-              : 'N/A'}
+              : '—'}
             {latest.measurement_clock_skew ? ' · clock skew corrected' : ''} · {streamLogs.length}{' '}
             ticks
           </div>
@@ -469,8 +470,8 @@ export const LiveTelemetry = () => {
                 {streamLogs.map((log, idx) => (
                   <tr key={idx}>
                     <td className="al-nowrap">{formatISTTime(log.timestamp || log.ui_tick_at, false)}</td>
-                    <td className="tm-num">{log.active_alerts ?? '—'}</td>
-                    <td className="tm-num">{log.pending_jobs ?? log.queued_jobs ?? '—'}</td>
+                    <td className="tm-num">{log.active_alerts ?? <Empty />}</td>
+                    <td className="tm-num">{log.pending_jobs ?? log.queued_jobs ?? <Empty />}</td>
                     <td>Received</td>
                     <td className="live-log-table__detail">{formatModalityT1Log(log)}</td>
                   </tr>
@@ -487,7 +488,7 @@ export const LiveTelemetry = () => {
           sourceKind="cached"
           state={chrono.length > 0 ? 'ready' : 'empty'}
           emptyTitle="No refresh events"
-          emptyMessage="Waiting for the next platform refresh tick."
+          emptyMessage="Waiting for the next refresh. Live data updates automatically."
           minHeight={300}
         >
           <QtECharts option={opsChartOption} style={{ height: 'min(320px, 42vh)', minHeight: 260 }} />
@@ -503,7 +504,7 @@ export const LiveTelemetry = () => {
             sourceKind="cached"
             state={chrono.length ? 'ready' : 'empty'}
             emptyTitle="No coherence samples"
-            emptyMessage="No T1 rows for these modalities yet."
+            emptyMessage="No T1 readings for these modalities yet."
             minHeight={300}
           >
             <QtECharts option={t1SuperChartOption} style={{ height: 'min(320px, 42vh)', minHeight: 260 }} />
@@ -517,7 +518,7 @@ export const LiveTelemetry = () => {
             sourceKind="cached"
             state={chrono.length ? 'ready' : 'empty'}
             emptyTitle="No ion coherence samples"
-            emptyMessage="No trapped-ion T1 rows in the stream yet."
+            emptyMessage="No trapped-ion T1 readings have arrived yet."
             minHeight={300}
           >
             <QtECharts option={t1IonChartOption} style={{ height: 'min(320px, 42vh)', minHeight: 260 }} />
@@ -531,7 +532,7 @@ export const LiveTelemetry = () => {
           sourceKind="cached"
           state={chrono.length > 1 ? 'ready' : 'empty'}
           emptyTitle="Need more ticks"
-          emptyMessage="Cadence needs at least two refresh frames."
+          emptyMessage="At least two refreshes are needed to show update cadence."
           minHeight={300}
         >
           <QtECharts

@@ -559,8 +559,8 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
         busy={logoutBusy}
         dlg={{
           title: 'Sign out?',
-          body: 'Your session on this device will end. Unsaved work in open forms may be lost.',
-          confirm: 'Yes, sign out',
+          body: 'Your session on this device will end. Unsaved changes in open forms will be lost.',
+          confirm: 'Sign out',
         }}
         onCancel={() => !logoutBusy && setLogoutDlg(false)}
         onConfirm={performLogout}

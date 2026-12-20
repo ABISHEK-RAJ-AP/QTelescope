@@ -274,7 +274,7 @@ export const OpsTimeline = () => {
         <div className="ot-stat"><span className="ot-stat__label">Events</span><strong className="ot-stat__value">{filtered.length}</strong><span className="ot-stat__sub">{groups.length} distinct{stats.from != null ? ` · ${formatIST(stats.from, false)}${stats.to !== stats.from ? ` → ${formatIST(stats.to, false)}` : ''}` : ''}</span></div>
         <div className="ot-stat ot-stat--crit"><span className="ot-stat__label">Critical</span><strong className="ot-stat__value">{stats.critical}</strong><span className="ot-stat__sub">{stats.warning} warning</span></div>
         <div className="ot-stat"><span className="ot-stat__label">Still active</span><strong className="ot-stat__value">{stats.open}</strong><span className="ot-stat__sub">not yet resolved</span></div>
-        <div className="ot-stat"><span className="ot-stat__label">Busiest backend</span><strong className="ot-stat__value ot-stat__value--text">{stats.top ? backendNameForId(stats.top[0], backends) : 'N/A'}</strong><span className="ot-stat__sub">{stats.top ? `${stats.top[1]} events` : 'No events'}</span></div>
+        <div className="ot-stat"><span className="ot-stat__label">Busiest backend</span><strong className="ot-stat__value ot-stat__value--text">{stats.top ? backendNameForId(stats.top[0], backends) : '—'}</strong><span className="ot-stat__sub">{stats.top ? `${stats.top[1]} events` : 'No events'}</span></div>
       </section>
 
       <FilterBar
@@ -406,7 +406,7 @@ export const OpsTimeline = () => {
                         {many ? <><span className="ot-count">{g.items.length}×</span> {g.tpl}</> : timelineEventHeadline(e)}
                       </td>
                       <td>{backendNameForId(e.backend_id, backends)}</td>
-                      <td>{e.status ? <StatusBadge status={e.status} /> : 'N/A'}</td>
+                      <td>{e.status ? <StatusBadge status={e.status} /> : '—'}</td>
                       <td><button type="button" className="btn btn-secondary btn--xs" onClick={open}>{many ? `View ${g.items.length}` : 'Details'}</button></td>
                     </tr>
                   );

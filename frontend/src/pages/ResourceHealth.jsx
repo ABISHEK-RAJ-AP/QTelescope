@@ -21,6 +21,7 @@ import { STATE_TIER } from './backendUtils.js';
 import { mergeScopeSearch } from '../lib/appScopeQuery.js';
 import { backendRegistryHoverTitle, TelemetryCoverageCallout } from './backendCommon.jsx';
 import './ResourceHealth.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 const STATES = ['GREEN', 'YELLOW', 'RED', 'UNKNOWN'];
 const stateColor = (state) => getFleetStateChartColors()[state] || getFleetStateChartColors().UNKNOWN;
@@ -440,8 +441,8 @@ export const ResourceHealth = () => {
                 <div className="hv-model-tip">
                   <p><strong>Vector H</strong> = F_limit, η_cal, δ_cal, C_exec · {payload.health_model_version}</p>
                   <ul>
-                    <li>T1 floor: {active?.t1_crit_us ?? '—'} µs (per-backend alert rules){active?.threshold_profile?.modality ? ` · ${active.threshold_profile.modality}` : ''}</li>
-                    <li>T2 floor: {active?.t2_crit_us ?? '—'} µs (per-backend alert rules)</li>
+                    <li>T1 floor: {active?.t1_crit_us ?? <Empty />} µs (per-backend alert rules){active?.threshold_profile?.modality ? ` · ${active.threshold_profile.modality}` : ''}</li>
+                    <li>T2 floor: {active?.t2_crit_us ?? <Empty />} µs (per-backend alert rules)</li>
                     <li>GREEN: η_cal ≤ {payload?.routing_gates?.eta_green_max ?? 1.2} and C_exec ≥ {payload?.routing_gates?.c_exec_min ?? 0.5}</li>
                     <li>YELLOW: η_cal &gt; {payload?.routing_gates?.eta_yellow_max ?? 1.5} or δ_cal &gt; {payload?.routing_gates?.delta_cal_yellow_min ?? 2}</li>
                     <li>RED: T1 below backend floor, environment CRITICAL, or any qubit RED</li>
@@ -466,7 +467,7 @@ export const ResourceHealth = () => {
           </div>
 
           {qubits.length === 0 ? (
-            <EmptyState variant="panel" compact title="No qubit telemetry" message="No qubit records for this backend; health score unavailable." />
+            <EmptyState variant="panel" compact title="No qubit telemetry" message="This backend has no qubit records, so a health score cannot be calculated." />
           ) : (
             <>
               <div
@@ -518,7 +519,7 @@ export const ResourceHealth = () => {
           question="T1 and readout outliers across the selected backend."
           sourceKind="derived"
           state={scatter.series.some((s) => s.data.length) ? 'ready' : 'empty'}
-          emptyMessage="No qubits with both T1 and readout error."
+          emptyMessage="No qubits have both T1 and readout-error values."
           provenanceDetail="Use the qubit map above — each cell opens the insight panel for that qubit."
           minHeight={320}
           tableAlternative="Use the qubit map above — each cell opens the insight panel for that qubit."

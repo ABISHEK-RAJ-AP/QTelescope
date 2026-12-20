@@ -142,7 +142,7 @@ export function AlertChannelsPanel() {
       </section>
       {del && (
         <ConfirmDialog danger busy={busy === 'del'} dlg={{
-          title: `Delete ${del.name || 'channel'}?`, body: 'Alerts stop being sent to it. This cannot be undone.', confirm: 'Delete channel',
+          title: `Delete ${del.name || 'channel'}?`, body: 'Alerts will no longer be sent to this channel. This cannot be undone.', confirm: 'Delete channel',
           onConfirm: async () => { setBusy('del'); try { await api.deleteNotificationChannel(del.id); notifySuccess('Channel deleted.'); setDel(null); await load(); } catch (e) { notifyError(e?.message || 'Delete failed.'); } finally { setBusy(''); } },
         }} onCancel={() => busy !== "del" && setDel(null)} />
       )}

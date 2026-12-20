@@ -121,7 +121,7 @@ export const CalibrationStatus = () => {
       status_rank: STATUS_RANK[status] ?? 9,
       age: age ?? -1,
       ageLabel: formatCalibrationAgeHours(age),
-      calibrated: c?.calibration_timestamp ? formatIST(c.calibration_timestamp) : 'N/A',
+      calibrated: c?.calibration_timestamp ? formatIST(c.calibration_timestamp) : '—',
       action: (STATUS[status] || STATUS.None).action,
       modality: modalityName(b.qpu_modality),
       provider_id: b.provider_id,
@@ -153,7 +153,7 @@ export const CalibrationStatus = () => {
         defaultSortDir: 'desc',
         render: (row) => (
           <span className="cs-num">
-            {row.age >= 0 ? row.ageLabel : <span className="cs-missing">N/A</span>}
+            {row.age >= 0 ? row.ageLabel : <span className="cs-missing">—</span>}
           </span>
         ),
       },
@@ -206,7 +206,7 @@ export const CalibrationStatus = () => {
 
   if (error && !rows) return <div className="page-stack"><ErrorState variant="panel" message={error} onRetry={load} /></div>;
   if (!rows) return <BoneyardSkeleton layout="grid" />;
-  if (!rows.length) return <EmptyState variant="panel" title="No backends" message="Add backends under Configure first." />;
+  if (!rows.length) return <EmptyState variant="panel" title="No backends" message="No backends are registered yet. Add one in Administration → Integrations." />;
 
   const count = (s) => rows.filter((r) => r.status === s).length;
 
@@ -229,7 +229,7 @@ export const CalibrationStatus = () => {
         minHeight={Math.max(320, plotted.length * 34 + 60)}
         state={plotted.length ? 'ready' : 'empty'}
         emptyTitle="No snapshots"
-        emptyMessage="No calibration snapshots on file; age cannot be computed."
+        emptyMessage="No calibration snapshots are stored for this backend, so calibration age cannot be shown."
         tableAlternative={null}
       >
         <QtECharts option={option} style={{ height: Math.max(180, plotted.length * 34 + 60) }} notMerge />
@@ -253,7 +253,7 @@ export const CalibrationStatus = () => {
                 modality={modalityName(b.qpu_modality)}
                 status={status}
                 ageLabel={formatCalibrationAgeHours(age)}
-                calibrated={c?.calibration_timestamp ? formatIST(c.calibration_timestamp) : 'N/A'}
+                calibrated={c?.calibration_timestamp ? formatIST(c.calibration_timestamp) : '—'}
                 action={(STATUS[status] || STATUS.None).action}
                 telemetryNote={telemetryNote}
                 onOpen={() => nav(buildBackendDetailsPath(b.backend_id, 'calibration'))}

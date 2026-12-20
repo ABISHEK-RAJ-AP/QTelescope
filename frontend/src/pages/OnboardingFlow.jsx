@@ -16,6 +16,7 @@ import { OnboardingShell, STEP_IDS } from '@/components/onboarding/OnboardingChr
 import { OnboardingConnectivityIllustration } from '@/components/onboarding/OnboardingConnectivityIllustration';
 import { OnboardingProviderConnect } from '@/components/onboarding/OnboardingProviderConnect';
 import '@/components/onboarding/onboarding.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 const STEPS = STEP_IDS;
 
@@ -471,10 +472,10 @@ export function OnboardingFlow({ currentUser }) {
                             <tr key={b.backend_id || b.backend_name}>
                               <td>{formatBackendTitle(b)}</td>
                               <td>{formatProviderLabel(b.provider_id || b.provider, b.provider_name)}</td>
-                              <td>{b.qubit_count ?? b.n_qubits ?? '—'}</td>
+                              <td>{b.qubit_count ?? b.n_qubits ?? <Empty />}</td>
                               <td>
                                 <span className={`badge ${backendStatusBadge(b.operational_status || b.status)}`}>
-                                  {b.operational_status || b.status || '—'}
+                                  {b.operational_status || b.status || <Empty />}
                                 </span>
                               </td>
                             </tr>

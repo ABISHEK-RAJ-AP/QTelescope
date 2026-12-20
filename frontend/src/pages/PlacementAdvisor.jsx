@@ -9,6 +9,7 @@ import { InfoTooltip } from '../components/observability/InfoTooltip.jsx';
 import { buildBackendDetailsPath } from '../lib/investigationLinks.js';
 import { PageRelatedLink } from '../components/observability/PageRelatedNav.jsx';
 import './PlacementAdvisor.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 const ALGO_OPTIONS = [
   { value: '', label: 'General' },
@@ -153,7 +154,7 @@ export const PlacementAdvisor = () => {
                       </td>
                       <td className="font-mono">{(row.estimated_success_probability * 100).toFixed(2)}%</td>
                       <td>{row.green_qubit_count}/{row.eligible_qubit_count}</td>
-                      <td>{row.advisory_backend_state || '—'}</td>
+                      <td>{row.advisory_backend_state || <Empty />}</td>
                       <td>{row.confidence}</td>
                       <td>
                         <code className="pa-layout">{(row.suggested_initial_layout || []).join(', ')}</code>

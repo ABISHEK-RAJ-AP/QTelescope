@@ -203,7 +203,7 @@ export const MetricsExplorer = () => {
   if (!backends.length) {
     return (
       <div className="page-stack">
-        <EmptyState variant="panel" title="No backends" message="Register QPUs before exploring metrics." />
+        <EmptyState variant="panel" title="No backends" message="No QPUs are registered. Add one in Administration → Integrations to explore metrics." />
       </div>
     );
   }
@@ -294,7 +294,7 @@ export const MetricsExplorer = () => {
         }
         state={hasPoints ? 'ready' : 'empty'}
         emptyTitle="No samples"
-        emptyMessage="Choose another metric or widen the time window."
+        emptyMessage="No data for this metric in the selected window. Choose another metric or widen the time range."
         minHeight={400}
       >
         <QtECharts option={chartOption} style={{ height: 400 }} />

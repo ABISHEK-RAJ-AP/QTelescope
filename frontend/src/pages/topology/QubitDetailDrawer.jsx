@@ -99,13 +99,13 @@ export function QubitDetailDrawer({ open, qubit, backendId, backendLabel, modali
             <DetailModalSection title="Fidelity">
               <dl className="topo-metric-grid">
                 <div className="topo-metric-row">
-                  <dt>Readout error</dt><dd>{fmtProb(qubit.readout_error, 3)}</dd>
+                  <dt>Readout error</dt><dd>{qubit.readout_error == null ? 'Not reported' : fmtProb(qubit.readout_error, 3)}</dd>
                 </div>
                 <div className="topo-metric-row">
-                  <dt>1Q fidelity (F_1q)</dt><dd>{fmtProb(qubit.F_1q, 3)}</dd>
+                  <dt>1Q fidelity (F_1q)</dt><dd>{qubit.F_1q == null ? 'Not reported' : fmtProb(qubit.F_1q, 3)}</dd>
                 </div>
                 <div className="topo-metric-row">
-                  <dt>2Q fidelity (F_2q)</dt><dd>{fmtProb(qubit.F_2q, 3)}</dd>
+                  <dt>2Q fidelity (F_2q)</dt><dd>{qubit.F_2q == null ? 'Not reported' : fmtProb(qubit.F_2q, 3)}</dd>
                 </div>
               </dl>
             </DetailModalSection>

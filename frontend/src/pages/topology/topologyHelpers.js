@@ -12,9 +12,9 @@ export const LINK_METRIC_TIP = 'Two-qubit gate error on each coupling from the l
 export const STATE_SYMBOL = { GREEN: 'circle', YELLOW: 'diamond', RED: 'triangle', UNKNOWN: 'rect' };
 export const stateColors = () => getFleetStateChartColors();
 export const LEGACY = { Healthy: 'GREEN', Warning: 'YELLOW', Degraded: 'RED' };
-export const fmt = (v, d = 2) => (v == null || !Number.isFinite(Number(v)) ? 'N/A' : Number(v).toFixed(d));
+export const fmt = (v, d = 2) => (v == null || !Number.isFinite(Number(v)) ? '—' : Number(v).toFixed(d));
 export const pretty = (s) => {
-  if (!s) return 'N/A';
+  if (!s) return '—';
   const raw = String(s).trim();
   if (/^[A-Z0-9_]+$/.test(raw)) {
     return raw.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
@@ -22,7 +22,7 @@ export const pretty = (s) => {
   return raw.replace(/_/g, ' ');
 };
 export const fmtUs = (v) => {
-  if (v == null || !Number.isFinite(Number(v))) return 'N/A';
+  if (v == null || !Number.isFinite(Number(v))) return '—';
   const n = Number(v);
   if (n >= 1e6) return `${(n / 1e6).toFixed(2)} s`;
   if (n >= 1e3) return `${(n / 1e3).toFixed(1)} ms`;
@@ -30,7 +30,7 @@ export const fmtUs = (v) => {
 };
 export const HEALTH_LABEL = { GREEN: 'Nominal', YELLOW: 'Watch', RED: 'Degraded', UNKNOWN: 'Unscored' };
 export const fmtProb = (v, d = 3) => {
-  if (v == null || !Number.isFinite(Number(v))) return 'N/A';
+  if (v == null || !Number.isFinite(Number(v))) return '—';
   const n = Number(v);
   if (n >= 0 && n <= 1) return `${(n * 100).toFixed(d)}%`;
   return fmt(n, d);

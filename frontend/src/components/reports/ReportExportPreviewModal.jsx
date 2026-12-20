@@ -5,6 +5,7 @@ import { fetchApi, fetchReportExport } from '../../services/api';
 import { notifyError } from '../../lib/toast.js';
 import { reportColumnLabel } from '../../lib/reportsSession.js';
 import './ReportExportPreviewModal.css';
+import { Empty } from '../ui/Empty.jsx';
 
 /**
  * @param {{
@@ -158,7 +159,7 @@ export function ReportExportPreviewModal({
           {' · '}
           Scope <strong>{scope || 'Fleet'}</strong>
           {' · '}
-          Rows <strong>{preview?.row_count ?? rowCount ?? '—'}</strong>
+          Rows <strong>{preview?.row_count ?? rowCount ?? <Empty />}</strong>
         </p>
 
         <fieldset className="rp-preview-modal__opts">

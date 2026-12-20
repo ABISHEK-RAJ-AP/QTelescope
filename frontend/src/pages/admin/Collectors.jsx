@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../components/observability/ConfirmDialog.jsx'
 import { Toggle } from '../../components/ui/Toggle.jsx';
 import { summarizeOperatorError } from '../../utils/operatorFault.js';
 import { fmtTime, errText, Stage, Notice, adminToast } from './adminShared.jsx';
+import { Empty } from '../../components/ui/Empty.jsx';
 
 /* ----------------------------- Collectors ----------------------------- */
 export function Collectors({ schedules, health, dlq, scheduler, canEdit, reload }) {
@@ -67,7 +68,7 @@ export function Collectors({ schedules, health, dlq, scheduler, canEdit, reload 
     setPurgingDlq(true);
     try {
       const r = await api.purgeCollectorDlq();
-      adminToast({ type: 'success', text: `DLQ cleared (${r?.entries_removed ?? 0} entries).` });
+      adminToast({ type: 'success', text: `Failed-run history cleared (${r?.entries_removed ?? 0} entries).` });
       await reload();
     } catch (e) {
       adminToast({ type: 'error', text: errText(e) });
@@ -154,7 +155,7 @@ export function Collectors({ schedules, health, dlq, scheduler, canEdit, reload 
                   </tr>
                 );
               })}
-              {schedules.length === 0 && <TableEmpty colSpan={5} title="No schedules" message="No collection schedules defined." />}
+              {schedules.length === 0 && <TableEmpty colSpan={5} title="No schedules" message="No collection schedules are configured yet." />}
             </tbody>
           </table>
         </div>
@@ -173,7 +174,7 @@ export function Collectors({ schedules, health, dlq, scheduler, canEdit, reload 
                   <td className="admin-sub">{fmtTime(h.last_success_at)}</td>
                   <td className="admin-sub">{fmtTime(h.last_run_at)}</td>
                   <td>{h.duration_ms != null ? `${h.duration_ms} ms` : '—'}</td>
-                  <td className="admin-sub admin-err-cell">{h.error || '—'}</td>
+                  <td className="admin-sub admin-err-cell">{h.error || <Empty reason="No error recorded" show />}</td>
                 </tr>
               ))}
               {health.length === 0 && <TableEmpty colSpan={6} title="No collector runs" message="Run discovery from Integrations to populate run history." />}
@@ -198,9 +199,9 @@ export function Collectors({ schedules, health, dlq, scheduler, canEdit, reload 
                   <td>{e.provider_id}</td>
                   <td className="admin-sub">{e.trigger_type || 'scheduled'}</td>
                   <td><Stage ok={e.status === 'OK'} label={e.status} /></td>
-                  <td>{e.backends_detected ?? '—'}</td>
+                  <td>{e.backends_detected ?? <Empty />}</td>
                   <td>{e.duration_ms != null ? `${e.duration_ms} ms` : '—'}</td>
-                  <td className="admin-sub">{e.lineage && !/simulat|mock/i.test(e.lineage) ? e.lineage : '—'}</td>
+                  <td className="admin-sub">{e.lineage && !/simulat|mock/i.test(e.lineage) ? e.lineage : <Empty reason="No source lineage recorded" />}</td>
                 </tr>
               ))}
               {executions.length === 0 && <TableEmpty colSpan={7} title="No execution history" message="Runs are recorded after discovery or scheduled collection." />}
@@ -221,8 +222,8 @@ export function Collectors({ schedules, health, dlq, scheduler, canEdit, reload 
                   <td>{r.provider_id}</td>
                   <td>{r.quality_outcome || r.status}</td>
                   <td>{r.completeness_pct != null ? `${r.completeness_pct}%` : '—'}</td>
-                  <td>{r.received_backends ?? '—'}</td>
-                  <td>{r.backend_telemetry_rows ?? '—'}</td>
+                  <td>{r.received_backends ?? <Empty />}</td>
+                  <td>{r.backend_telemetry_rows ?? <Empty />}</td>
                 </tr>
               ))}
               {qualityReports.length === 0 && <TableEmpty colSpan={6} title="No quality reports" message="Quality snapshots appear after collector runs." />}
@@ -256,13 +257,13 @@ export function Collectors({ schedules, health, dlq, scheduler, canEdit, reload 
                   </tr>
                 );
               })}
-              {failures.length === 0 && <TableEmpty colSpan={4} title="Dead-letter queue empty" message="No collector failures in the DLQ." />}
+              {failures.length === 0 && <TableEmpty colSpan={4} title="No failed runs" message="No failed collector runs are waiting for review." />}
             </tbody>
           </table>
         </div>
         <div className="admin-pad admin-actions" style={{ paddingTop: 0 }}>
           <button type="button" className="btn btn-secondary" disabled={!canEdit || purgingDlq || failures.length === 0} title={reason} onClick={() => setCollectorConfirm('purge')}>
-            {purgingDlq ? 'Clearing…' : 'Clear DLQ history'}
+            {purgingDlq ? 'Clearing…' : 'Clear failed-run history'}
           </button>
           <span className="admin-sub">Removes stored failure records on this server. Does not replay collection jobs.</span>
         </div>
@@ -271,8 +272,8 @@ export function Collectors({ schedules, health, dlq, scheduler, canEdit, reload 
         <ConfirmDialog
           dlg={{
             title: 'Run collection now?',
-            body: 'Polls every configured provider and refreshes backend telemetry. This can add load on vendor APIs.',
-            confirm: 'Yes, run now',
+            body: 'Queries every configured provider and refreshes backend telemetry. This adds request load on vendor APIs.',
+            confirm: 'Run collection',
             onConfirm: async () => {
               setCollectorConfirm(null);
               await runCollectionNow();
@@ -286,9 +287,9 @@ export function Collectors({ schedules, health, dlq, scheduler, canEdit, reload 
         <ConfirmDialog
           danger
           dlg={{
-            title: 'Clear DLQ history?',
-            body: 'Removes stored collector failure records on this server. You cannot undo this.',
-            confirm: 'Yes, clear',
+            title: 'Clear failed-run history?',
+            body: 'Permanently removes the stored collector failure records on this server. This cannot be undone.',
+            confirm: 'Clear history',
             onConfirm: async () => {
               setCollectorConfirm(null);
               await purgeDlq();

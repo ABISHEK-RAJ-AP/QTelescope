@@ -192,7 +192,7 @@ export const DriftAnalysis = () => {
   if (!backends.length) {
     return (
       <div className="page-stack">
-        <EmptyState variant="panel" title="No backends" message="Add backends under Configure before running drift analysis." />
+        <EmptyState variant="panel" title="No backends" message="No backends are registered. Add one in Administration → Integrations to analyse drift." />
       </div>
     );
   }
@@ -247,7 +247,7 @@ export const DriftAnalysis = () => {
         {layout === 'grid' ? (
           <div className="dvt-grid">
             {rankedSummaries.length === 0 ? (
-              <div style={{ gridColumn: '1 / -1', padding: '8px 14px' }}><TableEmpty as="block" title="No drift summaries" message="Change metric or wait for additional stored samples." /></div>
+              <div style={{ gridColumn: '1 / -1', padding: '8px 14px' }}><TableEmpty as="block" title="No drift summaries" message="No stored data for this metric yet. Try another metric or wait for more samples." /></div>
             ) : rankedSummaries.map((r) => (
               <article key={r.backend_id} className="dvt-card" data-active={r.backend_id === selectedBackend || undefined}>
                 <header className="dvt-card__head">
@@ -255,13 +255,13 @@ export const DriftAnalysis = () => {
                     <button type="button" className="tm-rowbtn dvt-card__title" onClick={() => { setBackend(r.backend_id); setQubitIndex(r.qubit_index ?? 0); }}>
                       {backends.find((b) => b.backend_id === r.backend_id)?.backend_name || r.backend_id}
                     </button>
-                    <p className="dvt-card__meta">{modalityOf(backends, r.backend_id) || 'N/A'} · Q{r.qubit_index ?? 0}</p>
+                    <p className="dvt-card__meta">{modalityOf(backends, r.backend_id) || '—'} · Q{r.qubit_index ?? 0}</p>
                   </div>
-                  <span className={`badge ${driftBadge(r.drift_status)}`}>{r.drift_status || 'N/A'}</span>
+                  <span className={`badge ${driftBadge(r.drift_status)}`}>{r.drift_status || '—'}</span>
                 </header>
                 <dl className="dvt-card__stats">
                   <div><dt>Latest</dt><dd>{fmtMetric(r.latest_val, metricApi)}</dd></div>
-                  <div><dt>Δ%</dt><dd>{r.pct_change != null ? `${r.pct_change > 0 ? '+' : ''}${Number(r.pct_change).toFixed(1)}%` : 'N/A'}</dd></div>
+                  <div><dt>Δ%</dt><dd>{r.pct_change != null ? `${r.pct_change > 0 ? '+' : ''}${Number(r.pct_change).toFixed(1)}%` : '—'}</dd></div>
                 </dl>
                 <footer className="dvt-card__foot dvt-actions page-related-nav">
                   <PageRelatedLink onClick={() => navigate(healthLink(r.backend_id, r.qubit_index ?? 0))}>Health</PageRelatedLink>
@@ -287,7 +287,7 @@ export const DriftAnalysis = () => {
               </thead>
               <tbody>
                 {rankedSummaries.length === 0 ? (
-                  <TableEmpty colSpan={7} title="No drift summaries" message="Change metric or wait for additional stored samples." />
+                  <TableEmpty colSpan={7} title="No drift summaries" message="No stored data for this metric yet. Try another metric or wait for more samples." />
                 ) : rankedSummaries.map((r) => (
                   <tr key={r.backend_id} className={r.backend_id === selectedBackend && r.qubit_index === qubitIndex ? 'drift-row--active' : undefined}>
                     <td>
@@ -295,11 +295,11 @@ export const DriftAnalysis = () => {
                         {backends.find((b) => b.backend_id === r.backend_id)?.backend_name || r.backend_id}
                       </button>
                     </td>
-                    <td>{modalityOf(backends, r.backend_id) || 'N/A'}</td>
+                    <td>{modalityOf(backends, r.backend_id) || '—'}</td>
                     <td>Q{r.qubit_index ?? 0}</td>
-                    <td><span className={`badge ${driftBadge(r.drift_status)}`}>{r.drift_status || 'N/A'}</span></td>
+                    <td><span className={`badge ${driftBadge(r.drift_status)}`}>{r.drift_status || '—'}</span></td>
                     <td className="tm-num">{fmtMetric(r.latest_val, metricApi)}</td>
-                    <td className="tm-num">{r.pct_change != null ? `${r.pct_change > 0 ? '+' : ''}${Number(r.pct_change).toFixed(1)}%` : 'N/A'}</td>
+                    <td className="tm-num">{r.pct_change != null ? `${r.pct_change > 0 ? '+' : ''}${Number(r.pct_change).toFixed(1)}%` : '—'}</td>
                     <td>
                       <div className="dvt-actions tm-actions page-related-nav">
                         <PageRelatedLink onClick={() => navigate(healthLink(r.backend_id, r.qubit_index ?? 0))}>Health</PageRelatedLink>
@@ -319,11 +319,11 @@ export const DriftAnalysis = () => {
         <div className="drift-stat-grid">
           <div className="drift-stat-box">
             <div className="drift-stat-label">Drift status</div>
-            <span className={`badge ${driftBadge(driftData.drift_status)}`} style={{ marginTop: 6 }}>{driftData.drift_status || 'N/A'}</span>
+            <span className={`badge ${driftBadge(driftData.drift_status)}`} style={{ marginTop: 6 }}>{driftData.drift_status || '—'}</span>
           </div>
           <div className="drift-stat-box">
             <div className="drift-stat-label">Absolute Change (Δ)</div>
-            <div className="drift-stat-val-cyan">{driftData.delta != null ? fmtMetric(driftData.delta, metricApi) : 'N/A'}</div>
+            <div className="drift-stat-val-cyan">{driftData.delta != null ? fmtMetric(driftData.delta, metricApi) : '—'}</div>
           </div>
           <div className="drift-stat-box">
             <div className="drift-stat-label">Percent Change (%Δ)</div>
@@ -340,7 +340,7 @@ export const DriftAnalysis = () => {
             <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>
               {driftData.rolling_std?.length > 0
                 ? fmtMetric(driftData.rolling_std[driftData.rolling_std.length - 1], metricApi)
-                : 'N/A'}
+                : '—'}
             </div>
           </div>
         </div>

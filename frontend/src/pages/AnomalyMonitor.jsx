@@ -32,6 +32,7 @@ import { DataPanelToolbar, SortableTh } from '../components/observability/DataVi
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber.jsx';
 import './TelemetryPages.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 // rank: higher = worse. Letter shown in heatmap cell so status is never color alone.
 function anomalySeverityMeta() {
@@ -341,7 +342,7 @@ export const AnomalyMonitor = () => {
             {layout === 'grid' ? (
               <div className="dvt-grid">
                 {hits.length === 0 ? (
-                  <div style={{ gridColumn: '1 / -1', padding: '8px 14px' }}><TableEmpty as="block" title={scopeBackend ? 'No flags for backend' : 'No flagged qubits'} message="Change metric or clear the backend filter." /></div>
+                  <div style={{ gridColumn: '1 / -1', padding: '8px 14px' }}><TableEmpty as="block" title={scopeBackend ? 'No flags for backend' : 'No flagged qubits'} message="No qubits are flagged for this metric. Try another metric or clear the backend filter." /></div>
                 ) : hits.map((h) => (
                   <article key={`${h.backend_id}-${h.qubit_index}`} className="dvt-card">
                     <header className="dvt-card__head">
@@ -380,7 +381,7 @@ export const AnomalyMonitor = () => {
                   </thead>
                   <tbody>
                     {hits.length === 0 ? (
-                      <TableEmpty colSpan={9} title={scopeBackend ? 'No flags for backend' : 'No flagged qubits'} message="Change metric or clear the backend filter." />
+                      <TableEmpty colSpan={9} title={scopeBackend ? 'No flags for backend' : 'No flagged qubits'} message="No qubits are flagged for this metric. Try another metric or clear the backend filter." />
                     ) : hits.map((h, i) => (
                       <tr key={`${h.backend_id}-${h.qubit_index}`}>
                         <td>{i + 1}</td>
@@ -390,7 +391,7 @@ export const AnomalyMonitor = () => {
                         <td className="tm-num">{fmtMetric(h.latest_value, metric)}</td>
                         <td className="tm-num">{fmtMetric(h.latest_ewma, metric)}</td>
                         <td className="tm-num">{h.dev == null ? '—' : `${h.dev > 0 ? '+' : ''}${fmtNum(h.dev, 1)}%`}</td>
-                        <td className="tm-num">{h.change_point_index ?? '—'}</td>
+                        <td className="tm-num">{h.change_point_index ?? <Empty />}</td>
                         <td>
                           <div className="dvt-actions tm-actions">
                             <button type="button" className="btn btn-primary btn--xs" onClick={() => setSelected(h)}>Series</button>

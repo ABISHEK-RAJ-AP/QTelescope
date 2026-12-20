@@ -177,3 +177,17 @@ export function platformDataModeScopeItems(dataPlatform) {
   }
   return items;
 }
+
+const ENV_CHANNEL_LABELS = {
+  cryo_temp_mK: 'Cryostat temperature (mK)',
+  pulse_tube: 'Pulse tube',
+  vacuum_mbar: 'Vacuum pressure (mbar)',
+  rf_power_dbm: 'RF power (dBm)',
+  magnetic_field_uT: 'Magnetic field (µT)',
+  lab_humidity_pct: 'Lab humidity (%)',
+};
+
+/** Facility sensor channel id → operator label; unknown ids are humanised. */
+export function formatEnvChannel(channel) {
+  return ENV_CHANNEL_LABELS[channel] || formatEnumLabel(channel);
+}

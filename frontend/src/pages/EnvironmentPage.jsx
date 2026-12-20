@@ -14,6 +14,8 @@ import { buildBackendDetailsPath } from '../lib/investigationLinks.js';
 import { usePageActions } from '../context/PageActionsContext.jsx';
 import { formatISTTime } from '../utils/time';
 import './EnvironmentPage.css';
+import { Empty } from '../components/ui/Empty.jsx';
+import { formatEnvChannel } from '../lib/displayLabels.js';
 
 const downloadJson = (filename, obj) => {
   const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
@@ -250,7 +252,7 @@ export const EnvironmentPage = () => {
         question="Imported vs derived samples by backend and channel."
         sourceKind="imported"
         state={backendIds.length && channels.length ? 'ready' : 'empty'}
-        emptyMessage="No backends or channels configured."
+        emptyMessage="No backends or sensor channels are configured yet."
         minHeight={320}
       >
         <QtECharts option={heatOption} style={{ height: Math.max(280, backendIds.length * 36 + 80), width: '100%' }} onEvents={{ click: onHeatClick }} notMerge />
@@ -270,7 +272,7 @@ export const EnvironmentPage = () => {
         <div className="env-matrix-wrap">
           <table className="env-matrix">
             <thead>
-              <tr><th scope="col">Backend</th>{channels.map((c) => <th scope="col" key={c}>{c}</th>)}</tr>
+              <tr><th scope="col">Backend</th>{channels.map((c) => <th scope="col" key={c}>{formatEnvChannel(c)}</th>)}</tr>
             </thead>
             <tbody>
               {backendIds.map((id) => (
@@ -280,7 +282,7 @@ export const EnvironmentPage = () => {
                   </th>
                   {channels.map((c) => {
                     const s = latest[`${id}|${c}`];
-                    if (!s) return <td key={c} className="env-cell env-cell--none" aria-label="No data">—</td>;
+                    if (!s) return <td key={c} className="env-cell env-cell--none" aria-label="No sample reported" title="No sample reported">—</td>;
                     const d = display(s);
                     const stale = isStale(s.timestamp);
                     return (
@@ -302,16 +304,16 @@ export const EnvironmentPage = () => {
       </section>
 
       <ChartPanel
-        title={`History: ${activeChannel || '—'}`}
+        title={`History: ${activeChannel ? formatEnvChannel(activeChannel) : '—'}`}
         question="Channel history split by backend and source."
         sourceKind="imported"
         state={series.some((s) => s.data.length) ? 'ready' : 'empty'}
         emptyTitle="No plottable samples"
-        emptyMessage="Nothing for this channel yet, or only room-temperature derived values (excluded from the cryo axis)."
+        emptyMessage="No readings for this channel yet. Room-temperature derived values are excluded from the cryostat axis."
         minHeight={360}
         actions={(
           <select aria-label="Channel" value={activeChannel || ''} onChange={(e) => setChannel(e.target.value)} className="env-select">
-            {channels.map((c) => <option key={c} value={c}>{c}</option>)}
+            {channels.map((c) => <option key={c} value={c}>{formatEnvChannel(c)}</option>)}
           </select>
         )}
         tableAlternative={(
@@ -320,11 +322,11 @@ export const EnvironmentPage = () => {
             <tbody>
               {samples.map((s, i) => (
                 <tr key={i}>
-                  <td>{s.timestamp ? formatISTTime(s.timestamp) : '—'}</td><td>{s.backend_id}</td><td>{s.channel}</td>
-                  <td>{s.value}</td><td>{s.unit || '—'}</td><td>{sourceLabel(s.source)}</td>
+                  <td>{s.timestamp ? formatISTTime(s.timestamp) : '—'}</td><td>{s.backend_id}</td><td>{formatEnvChannel(s.channel)}</td>
+                  <td>{s.value}</td><td>{s.unit || <Empty />}</td><td>{sourceLabel(s.source)}</td>
                 </tr>
               ))}
-              {samples.length === 0 && <tr><td colSpan={6}><EmptyState variant="inline" compact title="No samples" message="Import JSON or ingest via API." /></td></tr>}
+              {samples.length === 0 && <tr><td colSpan={6}><EmptyState variant="inline" compact title="No samples" message="No environment readings yet. Import a JSON file or send readings through the API." /></td></tr>}
             </tbody>
           </table>
         )}

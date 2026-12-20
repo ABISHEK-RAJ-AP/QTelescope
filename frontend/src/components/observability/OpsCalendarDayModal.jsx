@@ -2,6 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { ListPager } from './ListPager.jsx';
+import { Empty } from '../ui/Empty.jsx';
 
 const EVENT_PAGE = 20;
 const SEV_RANK = { CRITICAL: 0, WARNING: 1, INFO: 2 };
@@ -125,7 +126,7 @@ export function OpsCalendarDayModal({
                           <span className="ops-cal-day-event__group">{ev.groupTitle}</span>
                         ) : null}
                         <span className="ops-cal__item-meta">
-                          {ev.severity || '—'}{ev.status ? ` · ${ev.status}` : ''}{ev.subtitle && ev.subtitle !== ev.id ? ` · ${ev.subtitle}` : ''}
+                          {ev.severity || <Empty />}{ev.status ? ` · ${ev.status}` : ''}{ev.subtitle && ev.subtitle !== ev.id ? ` · ${ev.subtitle}` : ''}
                         </span>
                       </div>
                       <div className="ops-cal-day-event__actions">

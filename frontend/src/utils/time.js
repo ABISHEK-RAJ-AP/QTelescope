@@ -27,7 +27,7 @@ export function parseDate(dateInput) {
  */
 export function formatIST(dateInput, includeSeconds = true) {
   const d = parseDate(dateInput);
-  if (!d) return 'N/A';
+  if (!d) return '—';
 
   const dateStr = d.toLocaleDateString(LOCALE, {
     timeZone: IST_TIMEZONE,
@@ -53,7 +53,7 @@ export function formatIST(dateInput, includeSeconds = true) {
  */
 export function formatISTTime(dateInput, includeSeconds = true) {
   const d = parseDate(dateInput);
-  if (!d) return 'N/A';
+  if (!d) return '—';
 
   const timeStr = d.toLocaleTimeString(LOCALE, {
     timeZone: IST_TIMEZONE,
@@ -69,7 +69,7 @@ export function formatISTTime(dateInput, includeSeconds = true) {
 /** Chart axis labels: include date when the visible window spans more than one day. */
 export function formatISTChartTick(dateInput, spanHours = 24) {
   const d = parseDate(dateInput);
-  if (!d) return 'N/A';
+  if (!d) return '—';
   if (spanHours > 24) {
     return d.toLocaleString(LOCALE, {
       timeZone: IST_TIMEZONE,
@@ -95,7 +95,7 @@ function relativeAgo(min) {
 /** IST clock while fresh. Older than 15 minutes becomes a relative age. */
 export function formatActivity(dateInput, staleMin = ACTIVITY_STALE_MIN) {
   const d = parseDate(dateInput);
-  if (!d) return 'N/A';
+  if (!d) return '—';
   const min = Math.max(0, (Date.now() - d.getTime()) / 60000);
   if (min <= staleMin) return formatIST(dateInput, false);
   return relativeAgo(min);
@@ -107,7 +107,7 @@ export function formatActivity(dateInput, staleMin = ACTIVITY_STALE_MIN) {
  */
 export function formatISTDate(dateInput) {
   const d = parseDate(dateInput);
-  if (!d) return 'N/A';
+  if (!d) return '—';
 
   return d.toLocaleDateString(LOCALE, {
     timeZone: IST_TIMEZONE,

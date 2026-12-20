@@ -472,7 +472,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
         }),
         ok: 'Incident acknowledged.',
       },
-      investigate: { title: 'Start investigating?', body: inc.title, confirm: 'Investigate', fn: () => api.investigateIncident(inc.incident_id), ok: 'Incident moved to INVESTIGATING.' },
+      investigate: { title: 'Start investigating?', body: inc.title, confirm: 'Investigate', fn: () => api.investigateIncident(inc.incident_id), ok: 'Incident marked as under investigation.' },
       resolve: {
         title: 'Resolve incident?',
         body: `${inc.title} — closes the incident record. Linked alerts are not auto-resolved.`,
@@ -696,7 +696,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
           {incidents.length === 0 ? (
             <div className="al-pad"><TableEmpty as="block" title="No incidents" message="Incidents are created when rules escalate alerts." /></div>
           ) : filteredIncidents.length === 0 ? (
-            <div className="al-pad"><TableEmpty as="block" title="No matches" message="Try a different search." action={<button type="button" className="btn btn-secondary btn--xs" onClick={() => setIncQuery('')}>Clear search</button>} /></div>
+            <div className="al-pad"><TableEmpty as="block" title="No matches" message="Try a different search term or clear the filters." action={<button type="button" className="btn btn-secondary btn--xs" onClick={() => setIncQuery('')}>Clear search</button>} /></div>
           ) : incLayout === 'table' ? (
             <div className="al-pad al-pad--table">
               <EnterpriseDataTable

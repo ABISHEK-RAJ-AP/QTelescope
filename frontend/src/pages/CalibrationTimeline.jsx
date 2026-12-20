@@ -18,6 +18,7 @@ import { DataPanelToolbar } from '../components/observability/DataViewToolbar.js
 import { COPY } from '../copy/operator.js';
 import './CalibrationTimeline.css';
 import './TelemetryPages.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 export const CalibrationTimeline = () => {
   const navigate = useNavigate();
@@ -154,7 +155,7 @@ export const CalibrationTimeline = () => {
         sourceKind="cached"
         state={option ? 'ready' : 'empty'}
         emptyTitle="Insufficient history"
-        emptyMessage="Expand lookback or wait for more qubit telemetry samples."
+        emptyMessage="Not enough qubit telemetry in this lookback window. Extend the lookback or wait for further collection runs."
         minHeight={chartHeightPx}
         tableAlternative={option ? undefined : (
           <p className="page-hint">No T1 mean series or calibration markers in this window.</p>
@@ -245,9 +246,9 @@ export const CalibrationTimeline = () => {
             <div className="dvt-grid">
               {slice.map((e, i) => (
                 <article key={`${e.calibration_timestamp}-${i}`} className="dvt-card">
-                  <h4 className="dvt-card__title">{e.calibration_timestamp ? formatISTTime(e.calibration_timestamp) : 'N/A'}</h4>
-                  <p className="dvt-card__meta">{e.calibration_identifier || 'N/A'}</p>
-                  <p className="dvt-card__body">Freshness: {e.freshness_status || 'N/A'}</p>
+                  <h4 className="dvt-card__title">{e.calibration_timestamp ? formatISTTime(e.calibration_timestamp) : '—'}</h4>
+                  <p className="dvt-card__meta">{e.calibration_identifier || '—'}</p>
+                  <p className="dvt-card__body">Freshness: {e.freshness_status || '—'}</p>
                 </article>
               ))}
             </div>
@@ -265,8 +266,8 @@ export const CalibrationTimeline = () => {
                   {slice.map((e, i) => (
                     <tr key={`${e.calibration_timestamp}-${i}`}>
                       <td>{e.calibration_timestamp ? formatIST(e.calibration_timestamp, false) : '—'}</td>
-                      <td>{e.calibration_identifier || '—'}</td>
-                      <td title="Freshness label at snapshot ingestion time">{e.freshness_status || '—'}</td>
+                      <td>{e.calibration_identifier || <Empty />}</td>
+                      <td title="Freshness label at snapshot ingestion time">{e.freshness_status || <Empty />}</td>
                     </tr>
                   ))}
                 </tbody>

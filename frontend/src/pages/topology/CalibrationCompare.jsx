@@ -51,7 +51,7 @@ export function CalibrationCompare({ snapshots, selectedIds, onSelectIds }) {
                   <td className="font-mono topo-qtable__num">{fmt(va, 4)}</td>
                   <td className="font-mono topo-qtable__num">{fmt(vb, 4)}</td>
                   <td className={`font-mono topo-qtable__num ${tone}`}>
-                    {delta == null ? 'N/A' : `${delta >= 0 ? '+' : ''}${fmt(delta, 4)}${pct != null ? ` (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)` : ''}`}
+                    {delta == null ? '—' : `${delta >= 0 ? '+' : ''}${fmt(delta, 4)}${pct != null ? ` (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)` : ''}`}
                   </td>
                 </tr>
               );

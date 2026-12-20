@@ -9,6 +9,7 @@ import { useTheme } from '../../ui/ThemeProvider';
 import { getChartTheme, getChartSemanticColors, baseTooltip, chartLabelStyle } from '../../observability/chartTheme.js';
 import { buildBackendDetailsPath } from '../../../lib/investigationLinks.js';
 import '../shared/visualizations.css';
+import { Empty } from '../../ui/Empty.jsx';
 
 const statusColor = (status, sem) => {
   const s = (status || '').toUpperCase();
@@ -194,8 +195,8 @@ export function DependencyGraph({ platformData, className = '', size = 'default'
                   <tr key={`${row.provider_id}-${b.backend_id}`}>
                     <td><code>{row.provider_id}</code></td>
                     <td><Link to={buildBackendDetailsPath(b.backend_id)}>{b.backend_name || b.backend_id}</Link></td>
-                    <td>{b.operational_status || '—'}</td>
-                    <td>{b.active_alerts ?? '—'}</td>
+                    <td>{b.operational_status || <Empty />}</td>
+                    <td>{b.active_alerts ?? <Empty />}</td>
                   </tr>
                 )),
               )}

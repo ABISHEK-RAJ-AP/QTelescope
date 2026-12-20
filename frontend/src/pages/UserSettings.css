@@ -1083,3 +1083,7 @@
   .us-channel__actions { grid-column: 1 / -1; }
   .us-meta { grid-template-columns: 1fr; }
 }
+
+@media (max-width: 600px) {
+  .us-status__value { white-space: normal; overflow-wrap: anywhere; font-size: 1rem; }
+}

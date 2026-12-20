@@ -21,6 +21,7 @@ import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import { ListPager } from '../components/observability/ListPager.jsx';
 import { COPY } from '../copy/operator.js';
 import './TelemetryPages.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 const PLAY_MS = 700;
 const FRAME_TABLE_SIZE = 25;
@@ -207,7 +208,7 @@ export const TemporalReplay = () => {
       />
 
       {error && <ErrorState variant="panel" message={unableToLoad('replay timeline')} onRetry={loadTimeline} />}
-      {!error && !loading && !backends.length && <EmptyState variant="panel" title="No backends" message="No backends registered." />}
+      {!error && !loading && !backends.length && <EmptyState variant="panel" title="No backends" message="No backends are registered yet." />}
       {!error && !loading && backends.length > 0 && !frames.length && (
         <EmptyState variant="panel" title="No replay frames" message={COPY.replay.noFrames} />
       )}
@@ -253,7 +254,7 @@ export const TemporalReplay = () => {
           <div className="tm-kpis">
             <div className="tm-kpi"><div className="tm-kpi__label">Pending jobs</div><div className="tm-kpi__value">{formatPendingJobs(p.queue?.pending_jobs)}</div><div className="tm-kpi__sub">{queueSub}</div></div>
             <div className="tm-kpi"><div className="tm-kpi__label">Mean T1 {modality ? `(${modality})` : ''}</div><div className="tm-kpi__value">{coh.t1_mean_us != null ? `${fmtNum(coh.t1_mean_us, 1)} µs` : 'Not available'}</div><div className="tm-kpi__sub">{coherenceSub}</div></div>
-            <div className="tm-kpi"><div className="tm-kpi__label">Calibration</div><div className="tm-kpi__value">{p.calibration?.freshness_status ?? 'no data'}</div><div className="tm-kpi__sub">{p.calibration?.calibration_identifier || '—'}{p.calibration?.calibration_age_hours != null ? ` · ${p.calibration.calibration_age_hours}h old` : ''}</div></div>
+            <div className="tm-kpi"><div className="tm-kpi__label">Calibration</div><div className="tm-kpi__value">{p.calibration?.freshness_status ?? 'Not available'}</div><div className="tm-kpi__sub">{p.calibration?.calibration_identifier || <Empty />}{p.calibration?.calibration_age_hours != null ? ` · ${p.calibration.calibration_age_hours}h old` : ''}</div></div>
           </div>
 
           <div className="tm-split">
@@ -270,8 +271,8 @@ export const TemporalReplay = () => {
                     <tr key={f.index ?? i}>
                       <td>{i + 1}</td>
                       <td>{formatISTTime(f.at)}</td>
-                      <td>{f.panels?.queue?.pending_jobs ?? '—'}</td>
-                      <td>{f.panels?.queue?.estimated_wait_time ?? '—'}</td>
+                      <td>{f.panels?.queue?.pending_jobs ?? <Empty />}</td>
+                      <td>{f.panels?.queue?.estimated_wait_time ?? <Empty />}</td>
                     </tr>
                   )}
                 />

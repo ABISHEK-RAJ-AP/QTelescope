@@ -40,6 +40,7 @@ import {
 } from '../lib/queueMetricCopy.js';
 import './DashboardHome.css';
 import { ErrorState } from '../components/observability/ErrorState.jsx';
+import { Empty } from '../components/ui/Empty.jsx';
 
 // Which API results each headline number is computed from.
 const KPI_SOURCES = {
@@ -361,7 +362,7 @@ function DashboardHomeInner() {
         label: queueTelemetryLabel('kpi'),
         value: kpiSnap.pending,
         hint: d.fleetSummary?.as_of
-          ? `${KPI_PENDING_HINT} Fleet sum as of latest telemetry snapshot.`
+          ? `${KPI_PENDING_HINT} Reflects the most recent snapshot.`
           : KPI_PENDING_HINT,
         to: '/app/execution/queues',
         tone: kpiSnap.pending > 20 ? 'warn' : 'neutral',
@@ -521,7 +522,7 @@ function DashboardHomeInner() {
               <Link className="fs-link" to={HEALTH_PATH}>Qubit-level health <ChevronRight size={12} aria-hidden /></Link>
             </div>
             {rows.length === 0 ? (
-              <EmptyState compact variant="panel" title="No backends" message="The registry and health vector returned no rows." />
+              <EmptyState compact variant="panel" title="No backends" message="No backends are registered yet. Connect a provider in Administration → Integrations." />
             ) : (
               <div className="fo-table fo-table--compact" role="table" aria-label="Per-backend health">
                 <div className="fo-row fo-row--compact fo-row--head" role="row">
@@ -538,7 +539,7 @@ function DashboardHomeInner() {
                         <Link className="fo-name" to={buildBackendDetailsPath(r.backend_id)}>{formatBackendTitle(r)}</Link>
                         <FleetDataSourceBadge lineage={r.lineage} />
                       </div>
-                      <div className="fo-meta">{r.qpu_modality || '—'} · cal {r.calFresh || '—'} · {r.pending ?? '—'} queued</div>
+                      <div className="fo-meta">{r.qpu_modality || <Empty />} · cal {r.calFresh || <Empty />} · {r.pending ?? <Empty />} queued</div>
                     </div>
                     <div role="cell"><StateBar counts={r.counts} /></div>
                     <div role="cell" className="fo-adv">
@@ -585,7 +586,7 @@ function DashboardHomeInner() {
             titleTo="/app/telemetry/calibration"
             question="Hours since last calibration snapshot (oldest first)."
             state={calRows.length ? 'ready' : 'empty'}
-            emptyMessage="No calibration records on file."
+            emptyMessage="No calibration records are stored yet."
             minHeight={300}
           >
             <QtECharts
@@ -602,7 +603,7 @@ function DashboardHomeInner() {
             titleTo="/app/alerts"
             question="Where active critical/warning load concentrates — click a bar to open that backend."
             state={alertPressureRows.length ? 'ready' : 'empty'}
-            emptyMessage="No backends currently carrying active alerts."
+            emptyMessage="No backends have active alerts."
             minHeight={300}
           >
             <QtECharts
@@ -624,7 +625,7 @@ function DashboardHomeInner() {
             titleTo="/app/telemetry/compare"
             question="Pending jobs vs mean T1 per backend (same modality only)."
             state={workloadScatter.length ? 'ready' : 'empty'}
-            emptyMessage="Requires queue depth and T1 on overlapping backends."
+            emptyMessage="Needs queue depth and T1 readings from the same backends; none overlap yet."
             minHeight={0}
           >
             <QtECharts
@@ -697,7 +698,7 @@ function DashboardHomeInner() {
             state={d.coherence == null && failed.includes('coherence') ? 'error' : cohRows.length === 0 ? 'empty' : 'ready'}
             errorMessage={unableToLoad('coherence aggregates')}
             onRetry={loadData}
-            emptyMessage="No stored T1 samples for any backend."
+            emptyMessage="No T1 samples are stored yet. They appear after the first collection run."
             minHeight={320}
           >
             <QtECharts
@@ -717,7 +718,7 @@ function DashboardHomeInner() {
               <Link className="fs-link" to="/app/investigate/timeline">Full timeline <ChevronRight size={12} aria-hidden /></Link>
             </div>
             {events.length === 0 ? (
-              <EmptyState compact variant="panel" title="No recent events" message="No alerts, incidents, or collector events in the window." />
+              <EmptyState compact variant="panel" title="No recent events" message="No alerts, incidents or collector events in the selected time window." />
             ) : (
               <ul className="fo-events">
                 {events.map((ev) => (
@@ -826,7 +827,7 @@ function DashboardHomeInner() {
       <ErrorState
         variant="panel"
         title="Cannot reach the Q-TeleScope service"
-        message="No fleet data has loaded. Check your network and that the backend is running."
+        message="Fleet data could not be loaded. Check your connection and that the Q-TeleScope service is running, then retry."
         onRetry={() => loadData({ force: true })}
       />
     );

@@ -9,6 +9,7 @@ import { formatBackendTitle } from '../../lib/displayLabels.js';
 import { formatIST } from '../../utils/time';
 import { SevBadge, StatusBadge } from '../opsShared.jsx';
 import { timelineTo } from '../opsHelpers.js';
+import { Empty } from '../../components/ui/Empty.jsx';
 
 /** Side drawer with one incident's details. */
 export function IncidentDrawer({ incident, open, onClose, onOpenIncident, onViewAlerts, onDiscuss, nav }) {
@@ -37,7 +38,7 @@ export function IncidentDrawer({ incident, open, onClose, onOpenIncident, onView
               <DetailModalRow label="First detected">{formatIST(incident.first_detected_at)}</DetailModalRow>
               <DetailModalRow label="Last detected">{formatIST(incident.last_detected_at)}</DetailModalRow>
               <DetailModalRow label="Owner">{incident.owner || 'No owner'}</DetailModalRow>
-              <DetailModalRow label="Resolution">{incident.resolution_notes || '—'}</DetailModalRow>
+              <DetailModalRow label="Resolution">{incident.resolution_notes || <Empty reason="No notes recorded" show />}</DetailModalRow>
             </DetailModalDl>
           </DetailModalSection>
           <DetailModalRelated>

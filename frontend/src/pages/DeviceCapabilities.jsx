@@ -10,6 +10,7 @@ import { InfoTooltip } from '../components/observability/InfoTooltip.jsx';
 import { usePageActions } from '../context/PageActionsContext.jsx';
 import { buildBackendDetailsPath } from '../lib/investigationLinks.js';
 import './DeviceCapabilities.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 const STATUS_TONE = {
   IDLE: 'ok',
@@ -142,7 +143,7 @@ export const DeviceCapabilities = () => {
                 <span className="dc-chip__name">{d.device?.name || d.backend_id}</span>
                 <span className={`dc-chip__status tone-${tone}`}>{st}</span>
                 <span className="dc-chip__meta">
-                  {d.device?.qubit_count ?? '—'} qubits · queue {d.device?.queue_depth ?? 0}
+                  {d.device?.qubit_count ?? <Empty />} qubits · queue {d.device?.queue_depth ?? 0}
                 </span>
               </button>
             );
@@ -151,7 +152,7 @@ export const DeviceCapabilities = () => {
 
         <section className="dc-detail" aria-live="polite">
           {!sheet ? (
-            <EmptyState title="Select a device" message="Pick a backend from the list." />
+            <EmptyState title="Select a device" message="Select a backend from the list to view its capabilities." />
           ) : (
             <>
               <div className="dc-detail__head">
@@ -210,7 +211,7 @@ export const DeviceCapabilities = () => {
                 </div>
                 <div className="dc-prop">
                   <span className="dc-prop__k">Reported status</span>
-                  <span className="dc-prop__v">{active.telemetry?.operational_status || '—'}</span>
+                  <span className="dc-prop__v">{active.telemetry?.operational_status || <Empty />}</span>
                 </div>
               </div>
 
@@ -264,7 +265,7 @@ export const DeviceCapabilities = () => {
                         {(sheet.gates || []).slice(0, 24).map((op, i) => (
                           <tr key={`${op.name}-${i}`}>
                             <td>{op.name}</td>
-                            <td>{op.qubit_count ?? '—'}</td>
+                            <td>{op.qubit_count ?? <Empty />}</td>
                             <td>{fmt(op.fidelity, 4)}</td>
                             <td>{fmt(op.duration_us, 3)}</td>
                           </tr>

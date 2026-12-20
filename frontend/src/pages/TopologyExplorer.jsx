@@ -301,7 +301,7 @@ export const TopologyExplorer = () => {
           const v = row?.v;
           return [
             `<b>Qubit ${row?.idx ?? '?'}</b> · ${row?.state || 'UNKNOWN'}`,
-            `${yName}: ${v == null ? 'N/A' : (colorMode === 'readout' ? sciFmt(v) : fmtUs(v))}`,
+            `${yName}: ${v == null ? '—' : (colorMode === 'readout' ? sciFmt(v) : fmtUs(v))}`,
             med != null ? `Fleet median: ${colorMode === 'readout' ? sciFmt(med) : fmtUs(med)}` : '',
           ].filter(Boolean).join('<br/>');
         },
@@ -488,7 +488,7 @@ export const TopologyExplorer = () => {
         {graph && (
           <InfoTooltip label="Coupling map">
             <p style={{ margin: 0 }}>
-              {String(graph.qpu_modality || 'N/A').replace(/_/g, ' ')} · {String(graph.topology_type || 'N/A').replace(/_/g, ' ')} · {graph.node_count} qubits · {graph.edge_count} couplings
+              {String(graph.qpu_modality || 'Unspecified').replace(/_/g, ' ')} · {String(graph.topology_type || 'Unspecified').replace(/_/g, ' ')} · {graph.node_count} qubits · {graph.edge_count} couplings
               {graph.topology_type === 'all_to_all' ? ' · fully connected' : ''}
               {linkCoverage.total > 0
                 ? ` · ${linkCoverage.withErr}/${linkCoverage.total} couplings with two-qubit gate error samples`

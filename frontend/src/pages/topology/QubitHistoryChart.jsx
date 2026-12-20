@@ -28,7 +28,7 @@ export function QubitHistoryChart({ history, metric, isDark }) {
       },
       xAxis: {
         type: 'category',
-        data: pts.map((h) => h.collected_at ? formatISTTime(h.collected_at).slice(0, 16) : 'N/A'),
+        data: pts.map((h) => h.collected_at ? formatISTTime(h.collected_at).slice(0, 16) : '—'),
         axisLabel: { color: th.textColor, fontSize: 9, interval: 'auto', rotate: 25 },
         axisLine: { lineStyle: { color: th.axisLine } },
       },

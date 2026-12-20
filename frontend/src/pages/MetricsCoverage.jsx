@@ -20,6 +20,7 @@ import { usePageActions } from '../context/PageActionsContext.jsx';
 import { Check, Circle, Clock, Minus } from 'lucide-react';
 import { useProviderLineage, LineageBadge } from './useLineage.jsx';
 import './MetricsCoverage.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 const STATE = {
   available: { Icon: Check, label: 'Available', help: 'At least one stored sample exists for this metric.' },
@@ -60,7 +61,7 @@ const METRIC_ABBR = {
 // scopes whose values come from the calibration snapshot
 const CAL_SCOPES = new Set(['qubit', 'gate', 'edge']);
 
-const pctText = (n, d) => (d ? `${Math.round((n / d) * 100)}%` : 'n/a');
+const pctText = (n, d) => (d ? `${Math.round((n / d) * 100)}%` : '—');
 
 export const MetricsCoverage = () => {
   const nav = useNavigate();
@@ -325,7 +326,7 @@ export const MetricsCoverage = () => {
             <DetailModalSection title="Details">
               <DetailModalDl>
                 <DetailModalRow label="Metric"><code>{open.m.metric_id}</code> · {open.m.unit} · scope {openRaw?.scope || open.m.scope}</DetailModalRow>
-                <DetailModalRow label="Group">{groupLabel[regById[open.m.metric_id]?.group] || regById[open.m.metric_id]?.group || '—'}</DetailModalRow>
+                <DetailModalRow label="Group">{groupLabel[regById[open.m.metric_id]?.group] || regById[open.m.metric_id]?.group || <Empty />}</DetailModalRow>
                 <DetailModalRow label="Description">{regById[open.m.metric_id]?.description || 'Not in registry.'}</DetailModalRow>
                 <DetailModalRow label="Backend">{open.b.backend_id} · {(open.b.qpu_modality || 'unknown').replace('_', ' ')}</DetailModalRow>
                 {lineage?.[open.b.provider_id] === 'live' && (

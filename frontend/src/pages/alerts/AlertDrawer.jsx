@@ -12,6 +12,7 @@ import { formatIST } from '../../utils/time';
 import { SevBadge, StatusBadge } from '../opsShared.jsx';
 import { timelineTo, healthTo } from '../opsHelpers.js';
 import { num, ruleTitle } from './alertsHelpers.js';
+import { Empty } from '../../components/ui/Empty.jsx';
 
 const FETCH_LIMIT = 500; // API max for /alerts
 
@@ -92,7 +93,7 @@ export function AlertDrawer({
                 <DetailModalRow label="Backend">{formatBackendTitle({ backend_id: a.backend_id })}</DetailModalRow>
                 <DetailModalRow label="Resource">{a.resource_type} · {a.resource_id}</DetailModalRow>
                 <DetailModalRow label="Detected">{formatIST(a.detected_at)}</DetailModalRow>
-                <DetailModalRow label="Acknowledged by">{a.acknowledged_by || '—'}</DetailModalRow>
+                <DetailModalRow label="Acknowledged by">{a.acknowledged_by || <Empty reason="Not acknowledged" show />}</DetailModalRow>
                 <DetailModalRow label="Resolved">{a.resolved_at ? formatIST(a.resolved_at) : '—'}</DetailModalRow>
                 <DetailModalRow label="Related incident">
                   {inc ? <button type="button" className="al-link" onClick={() => { onClose(); onOpenIncident(inc.incident_id); }}>{inc.title} ({inc.status})</button> : 'None linked'}

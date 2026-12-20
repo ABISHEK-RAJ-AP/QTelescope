@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import { DetailDrawer } from '../observability/DetailDrawer.jsx';
 import { backendRegistryHoverTitle, BackendStatusStrip, StateBar } from '../../pages/backendCommon.jsx';
 import { formatAge, isStale, STALE_MIN } from '../../pages/backendUtils.js';
+import { Empty } from '../ui/Empty.jsx';
 
 /** Read-only backend context; preserves inventory filters vs full navigation. */
 export function BackendPreviewDrawer({ row, onClose, onOpenWorkspace }) {
@@ -45,7 +46,7 @@ export function BackendPreviewDrawer({ row, onClose, onOpenWorkspace }) {
         {row.unlisted ? (
           <div><dt>Registry</dt><dd><span className="badge badge-warning">Unlisted provider</span></dd></div>
         ) : null}
-        <div><dt>Qubits</dt><dd>{row.qubits ?? '—'}</dd></div>
+        <div><dt>Qubits</dt><dd>{row.qubits ?? <Empty />}</dd></div>
         <div><dt>Queue depth</dt><dd>{row.queue != null ? row.queue : '—'} <span className="page-hint">Telemetry snapshot</span></dd></div>
         <div><dt>Active alerts</dt><dd>{row.alerts != null ? row.alerts : '—'} <span className="page-hint">This backend · ACTIVE</span></dd></div>
         <div>

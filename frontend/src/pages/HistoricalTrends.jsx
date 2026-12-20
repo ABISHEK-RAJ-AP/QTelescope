@@ -189,7 +189,7 @@ export const HistoricalTrends = () => {
   if (!backends.length) {
     return (
       <div className="page-stack">
-        <EmptyState variant="panel" title="No backends" message="Register QPUs in Administration." />
+        <EmptyState variant="panel" title="No backends" message="No QPUs are registered. Add one in Administration → Integrations." />
       </div>
     );
   }

@@ -12,7 +12,7 @@ describe('formatMetricValue', () => {
   });
 
   it('respects explicit state labels', () => {
-    expect(formatMetricValue(null, { state: 'na' })).toBe('N/A');
+    expect(formatMetricValue(null, { state: 'na' })).toBe('—');
     expect(formatMetricValue(0, { state: 'unsupported' })).toBe('Not supported');
   });
 

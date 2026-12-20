@@ -20,6 +20,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue.js';
 import { formatISTTime } from '@/utils/time';
 import { COPY } from '@/copy/operator.js';
 import '@/components/observability/confirmDialog.css';
+import { Empty } from '../ui/Empty.jsx';
 
 const TEST_USER = /^(chg_|mail_|mfa_|e2e_)/i;
 const USER_SORTS = [
@@ -520,7 +521,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
                     onApprove={(name) => requestStatusChange(name, 'active')}
                     onReject={(name) => requestStatusChange(name, 'rejected', {
                       title: 'Reject registration?',
-                      body: `${name} cannot sign in until re-opened.`,
+                      body: `${name} will not be able to sign in unless the registration is re-opened.`,
                     })}
                   />
                 ))}
@@ -546,7 +547,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
                     busy={busy === `status:${u.username}`}
                     onReopen={(name) => requestStatusChange(name, 'pending_admin', {
                       title: 'Re-open registration?',
-                      body: `${name} returns to the pending queue.`,
+                      body: `${name} returns to the pending queue for another review.`,
                     })}
                   />
                 ))}
@@ -603,7 +604,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
               </thead>
               <tbody>
                 {directoryRows.length === 0 ? (
-                  <TableEmpty colSpan={canEdit ? 6 : 5} title="No users" message="No accounts in this scope." />
+                  <TableEmpty colSpan={canEdit ? 6 : 5} title="No users" message="No user accounts exist in this scope yet. Invite a user or change the scope." />
                 ) : pageUsers.map((u) => {
                   const st = u.account_status || 'active';
                   return (
@@ -633,21 +634,21 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
                         ) : (roleLabel(u.role) || u.role || '—')}
                       </td>
                       <td>{u.mfa_enabled ? 'On' : 'Off'}</td>
-                      <td>{u.org || '—'}</td>
+                      <td>{u.org || <Empty />}</td>
                       <td>{ACCOUNT_STATUS_LABEL[st] || st}</td>
                       {canEdit ? (
                         <td>
                           {st === 'pending_admin' ? (
                             <div className="admin-users-status-actions">
                               <button type="button" className="btn btn--sm btn--primary" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'active')}>Approve</button>
-                              <button type="button" className="btn btn--sm btn--ghost" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'rejected', { title: 'Reject?', body: `${u.username} cannot sign in.` })}>Reject</button>
+                              <button type="button" className="btn btn--sm btn--ghost" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'rejected', { title: 'Reject registration?', body: `${u.username} will not be able to sign in unless the registration is re-opened.` })}>Reject</button>
                             </div>
                           ) : st === 'active' ? (
-                            <button type="button" className="btn btn--sm btn--ghost" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'suspended', { title: 'Suspend?', body: `${u.username} blocked at sign-in.` })}>Suspend</button>
+                            <button type="button" className="btn btn--sm btn--ghost" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'suspended', { title: 'Suspend account?', body: `${u.username} will be blocked from signing in until the account is reactivated.` })}>Suspend</button>
                           ) : st === 'suspended' ? (
                             <button type="button" className="btn btn--sm btn--primary" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'active')}>Reactivate</button>
                           ) : st === 'rejected' ? (
-                            <button type="button" className="btn btn--sm btn--secondary" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'pending_admin', { title: 'Re-open?', body: 'Returns to pending queue.' })}>Re-open</button>
+                            <button type="button" className="btn btn--sm btn--secondary" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'pending_admin', { title: 'Re-open registration?', body: 'The registration returns to the pending queue for another review.' })}>Re-open</button>
                           ) : '—'}
                         </td>
                       ) : null}

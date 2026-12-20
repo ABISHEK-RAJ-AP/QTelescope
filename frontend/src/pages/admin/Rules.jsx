@@ -306,7 +306,7 @@ export function Rules({ canEdit }) {
         <section className="admin-rules-section admin-pad" aria-label="Rules for selected backend">
           <h4 className="admin-rules-section__title">Configured rules</h4>
           {!rulesLoading && rules.length === 0 && (
-            <TableEmpty as="block" title="No alert rules" message={selectedBackend ? 'Add a rule or reset defaults for this backend.' : 'Select a backend.'} />
+            <TableEmpty as="block" title="No alert rules" message={selectedBackend ? 'Add a rule or reset defaults for this backend.' : 'Select a backend to view its alert rules.'} />
           )}
           <ul className="admin-rules-list" role="list">
             {visibleRules.map((r) => (
@@ -442,7 +442,7 @@ export function Rules({ canEdit }) {
           dlg={{
             title: 'Delete alert rule?',
             body: `Rule ${deleting} will be permanently removed. This cannot be undone.`,
-            confirm: 'Yes, delete',
+            confirm: 'Delete rule',
             onConfirm: doDelete,
           }}
           onCancel={() => setDeleting(null)}
@@ -453,7 +453,7 @@ export function Rules({ canEdit }) {
           danger
           dlg={{
             title: `Delete ${testRuleCount} test rule${testRuleCount === 1 ? '' : 's'}?`,
-            body: 'Removes e2e_rule_* automation rules from this deployment.',
+            body: 'Removes the automated test rules from this deployment.',
             confirm: 'Delete test rules',
             onConfirm: purgeTestRules,
           }}

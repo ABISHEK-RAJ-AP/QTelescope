@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { TableEmpty } from '../../components/observability/EmptyState.jsx';
 import { ListPager } from '../../components/observability/ListPager.jsx';
 import { fmtTime, Notice } from './adminShared.jsx';
+import { Empty } from '../../components/ui/Empty.jsx';
 
 /* ----------------------------- Logs explorer ----------------------------- */
 function isoWindow(hours, anchorIso) {
@@ -127,7 +128,7 @@ export function AdminAuditLog() {
               <tr key={`${ev.timestamp}-${ev.action}-${i}`}>
                 <td className="admin-sub">{fmtTime(ev.timestamp)}</td>
                 <td><code>{ev.action}</code></td>
-                <td>{ev.actor || '—'}</td>
+                <td>{ev.actor || <Empty />}</td>
                 <td className="admin-sub">{ev.resource_type ? `${ev.resource_type}:${ev.resource_id || ''}` : '—'}</td>
                 <td className="admin-sub admin-err-cell" style={{ maxWidth: 280 }}>{ev.detail && Object.keys(ev.detail).length ? JSON.stringify(ev.detail) : '—'}</td>
               </tr>
@@ -136,11 +137,11 @@ export function AdminAuditLog() {
                 <td className="admin-sub">{fmtTime(ev.timestamp)}</td>
                 <td>{ev.severity}</td>
                 <td><code>{ev.component}</code>{ev.provider_id ? <span className="admin-sub"> · {ev.provider_id}</span> : null}</td>
-                <td className="admin-sub">{ev.request_id || '—'}</td>
+                <td className="admin-sub">{ev.request_id || <Empty reason="Not recorded" />}</td>
                 <td className="admin-sub" style={{ maxWidth: 320 }}>{ev.message}</td>
               </tr>
             ))}
-            {rows.length === 0 && !busy && <TableEmpty colSpan={5} title="No events" message="No entries match the filter." />}
+            {rows.length === 0 && !busy && <TableEmpty colSpan={5} title="No events" message="No audit events match the current filters." />}
           </tbody>
         </table>
       </div>

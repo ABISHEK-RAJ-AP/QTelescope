@@ -21,6 +21,7 @@ import { FleetDataSourceBadge } from './fleetShared.jsx';
 import { shouldShowFacilityTag } from '../lib/fleetCardLabels.js';
 import './BackendInventory.css';
 import './fleetShared.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 const SORT_PRESETS = [
   { key: 'health', dir: 'desc', label: 'Health (worst first)' },
@@ -232,11 +233,11 @@ export const BackendInventory = ({ onSelectBackend, isAdmin = false }) => {
           </>
         );
       case 'alerts':
-        return <span className="bk-alert-n" data-n={r.alerts ?? 0}>{r.alerts ?? '—'}</span>;
+        return <span className="bk-alert-n" data-n={r.alerts ?? 0}>{r.alerts ?? <Empty />}</span>;
       case 'queue':
         return (
           <>
-            {r.queue ?? '—'}
+            {r.queue ?? <Empty />}
             {r.wait != null && <div className="bk-muted">~{Math.round(r.wait)}s wait</div>}
           </>
         );
@@ -369,9 +370,9 @@ export const BackendInventory = ({ onSelectBackend, isAdmin = false }) => {
                     </p>
                   )}
                   <div className="bk-card__metrics">
-                    <div><span className="bk-muted">Qubits</span><strong>{r.qubits ?? '—'}</strong></div>
-                    <div><span className="bk-muted">Queue</span><strong>{r.queue ?? '—'}</strong></div>
-                    <div><span className="bk-muted">Alerts</span><strong className="bk-alert-n" data-n={r.alerts ?? 0}>{r.alerts ?? '—'}</strong></div>
+                    <div><span className="bk-muted">Qubits</span><strong>{r.qubits ?? <Empty />}</strong></div>
+                    <div><span className="bk-muted">Queue</span><strong>{r.queue ?? <Empty />}</strong></div>
+                    <div><span className="bk-muted">Alerts</span><strong className="bk-alert-n" data-n={r.alerts ?? 0}>{r.alerts ?? <Empty />}</strong></div>
                     <div><span className="bk-muted">Telemetry</span><strong>{formatAge(r.age)}{isStale(r.age) ? ' · stale' : ''}</strong></div>
                   </div>
                   <div className="bk-card__health">

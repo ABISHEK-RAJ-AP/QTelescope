@@ -30,6 +30,7 @@ import { EnterpriseDataTable } from '../components/observability/EnterpriseDataT
 import { unableToLoad } from '../constants/messages.js';
 import { COPY } from '../copy/operator.js';
 import './JobMonitoring.css';
+import { Empty } from '../components/ui/Empty.jsx';
 
 const POLL_MS = 15000;
 const PAGE_SIZE = 12;
@@ -133,10 +134,10 @@ function JobDrawerBody({ job, nav }) {
           <DetailModalRow label="Backend">{job.backend_id}</DetailModalRow>
           <DetailModalRow label="Queue wait">{queueWait != null ? fmtDur(queueWait) : '—'}</DetailModalRow>
           <DetailModalRow label="Execution time">{job.runtime != null ? fmtDur(job.runtime) : '—'}</DetailModalRow>
-          <DetailModalRow label="Calibration at submit">{job.calibration_identifier || '—'}</DetailModalRow>
-          <DetailModalRow label={COPY.jobs.shots}>{job.shots ?? '—'}</DetailModalRow>
-          <DetailModalRow label={COPY.jobs.circuitDepth}>{job.circuit_depth ?? '—'}</DetailModalRow>
-          <DetailModalRow label={COPY.jobs.twoQ}>{job.n_two_qubit_gates ?? '—'}</DetailModalRow>
+          <DetailModalRow label="Calibration at submit">{job.calibration_identifier || <Empty />}</DetailModalRow>
+          <DetailModalRow label={COPY.jobs.shots}>{job.shots ?? <Empty />}</DetailModalRow>
+          <DetailModalRow label={COPY.jobs.circuitDepth}>{job.circuit_depth ?? <Empty />}</DetailModalRow>
+          <DetailModalRow label={COPY.jobs.twoQ}>{job.n_two_qubit_gates ?? <Empty />}</DetailModalRow>
           <DetailModalRow label={COPY.jobs.layout}>
             {Array.isArray(job.initial_layout) ? job.initial_layout.join(', ') : '—'}
           </DetailModalRow>
@@ -283,7 +284,7 @@ export const JobMonitoring = () => {
       submitted_sort: ts(j.submitted_at)?.getTime() ?? 0,
       runtime: j.runtime ?? -1,
       runtime_label: fmtDur(j.runtime),
-      failure_reason: j.failure_reason || '—',
+      failure_reason: j.failure_reason || 'None',
       _job: j,
     })),
     [filtered, label],
@@ -317,7 +318,7 @@ export const JobMonitoring = () => {
       {
         key: 'shots',
         label: 'Shots',
-        render: (row) => <span className="jm-num">{row._job.shots ?? '—'}</span>,
+        render: (row) => <span className="jm-num">{row._job.shots ?? <Empty />}</span>,
       },
       { key: 'failure_reason', label: 'Failure reason', className: 'jm-reason' },
     ],
@@ -457,7 +458,7 @@ export const JobMonitoring = () => {
           sourceKind="derived"
           state={timingOption ? 'ready' : 'empty'}
           emptyTitle="No timing samples"
-          emptyMessage="Adapters must record started_at and runtime (or completed_at) on job_records."
+          emptyMessage="No runtime to chart yet. Runtime appears once a provider reports start and completion times for a job."
           minHeight={Math.max(160, timingRows.length * 44 + 60)}
           tableAlternative={timingRows.length ? (
             <table className="jm-alt">
@@ -525,7 +526,7 @@ export const JobMonitoring = () => {
               : (cats.length ? 'Grouped from failure reasons on the loaded job list (taxonomy API unavailable).' : undefined)
           }
           state={cats.length ? 'ready' : 'empty'}
-          emptyTitle="No failures" emptyMessage="No failed or cancelled jobs in range." minHeight={200}
+          emptyTitle="No failures" emptyMessage="No failed or cancelled jobs in the selected time range." minHeight={200}
           tableAlternative={(
             <table className="jm-alt">
               <thead><tr><th scope="col">Category</th><th scope="col">Count</th></tr></thead>
@@ -573,7 +574,7 @@ export const JobMonitoring = () => {
         {layout === 'grid' ? (
           <div className="dvt-grid" aria-label="Jobs">
             {shown.length === 0 ? (
-              <div style={{ gridColumn: '1 / -1', padding: '8px 14px' }}><TableEmpty as="block" title="No jobs match" message="Adjust filters or search." /></div>
+              <div style={{ gridColumn: '1 / -1', padding: '8px 14px' }}><TableEmpty as="block" title="No jobs match" message="Adjust the filters or search term to see more jobs." /></div>
             ) : shown.map((j) => (
               <article key={j.job_id} className="dvt-card" data-selected={j.job_id === selectedId || undefined}>
                 <header className="dvt-card__head">

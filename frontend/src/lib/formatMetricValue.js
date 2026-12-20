@@ -7,7 +7,7 @@ const LABELS = {
   unavailable: 'Not available',
   awaiting: 'Awaiting data',
   unsupported: 'Not supported',
-  na: 'N/A',
+  na: '—',
   failed: 'Could not load',
 };
 
