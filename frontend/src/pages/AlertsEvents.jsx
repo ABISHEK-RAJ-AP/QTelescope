@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ChevronDown, ChevronRight, ArrowUp, ArrowDown, Check, Eye, CheckCircle2, PanelRightOpen,
+  ChevronDown, ChevronRight, ArrowUp, ArrowDown, Eye, CheckCircle2, PanelRightOpen,
 } from 'lucide-react';
 import { FilterBar } from '../components/ds/FilterBar.jsx';
 import { PageRefreshCluster } from '../components/ui/PageRefreshCluster.jsx';
@@ -14,23 +14,13 @@ import { AnimatedNumber } from '../components/ui/AnimatedNumber.jsx';
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js';
 import { TableEmpty } from '../components/observability/EmptyState.jsx';
 import { ErrorState } from '../components/observability/ErrorState.jsx';
-import { DetailDrawer } from '../components/observability/DetailDrawer.jsx';
 import { ConfirmDialog } from '../components/observability/ConfirmDialog.jsx';
 export { ConfirmDialog } from '../components/observability/ConfirmDialog.jsx';
-import {
-  DetailModalBody,
-  DetailModalSection,
-  DetailModalDl,
-  DetailModalRow,
-  DetailModalRelated,
-  DetailModalHero,
-  DetailModalCallout,
-} from '../components/observability/DetailModalLayout.jsx';
 import { useAppScope } from '../hooks/useAppScope.js';
-import { buildBackendDetailsLocation, buildDriftInvestigationLocation } from '../lib/investigationLinks.js';
+import { buildBackendDetailsLocation } from '../lib/investigationLinks.js';
 import { formatActivity, formatIST } from '../utils/time';
 import { SevBadge, StatusBadge } from './opsShared.jsx';
-import { dropAlertsCoveredByIncidents, sevRank, toMs, timelineTo, healthTo, qubitOf } from './opsHelpers.js';
+import { dropAlertsCoveredByIncidents, sevRank, toMs, qubitOf } from './opsHelpers.js';
 import { notifyError, notifyOperatorNotice, notifySuccess } from '../lib/toast.js';
 import { removeOperatorNotice } from '../lib/operatorNotices.js';
 import { sortCopy } from '../lib/sortCopy.js';
@@ -44,103 +34,22 @@ import { EnterpriseDataTable } from '../components/observability/EnterpriseDataT
 import { ListPager } from '../components/observability/ListPager.jsx';
 import { CollapsibleSection } from '../components/observability/CollapsibleSection.jsx';
 import { DiscussionModal } from '../components/observability/DiscussionModal.jsx';
-import { PageRelatedLink } from '../components/observability/PageRelatedNav.jsx';
 import {
   formatObservedVsThreshold,
   formatObservedVsThresholdGroup,
-  isMetricThresholdAlert,
 } from '../lib/alertSemantics.js';
-import { formatMetricValue } from '../lib/formatMetricValue.js';
-import { formatBackendTitle, formatRuleLabel } from '../lib/displayLabels.js';
+import { formatBackendTitle } from '../lib/displayLabels.js';
+import { SEVERITIES, STATUSES, groupAlerts, SORTS } from './alerts/alertsHelpers.js';
+import { BackendNavLink } from './alerts/BackendNavLink.jsx';
+import { Breakdown } from './alerts/Breakdown.jsx';
+import { AlertDrawer } from './alerts/AlertDrawer.jsx';
+import { IncidentDrawer } from './alerts/IncidentDrawer.jsx';
 import './AlertsEvents.css';
 
 const FETCH_LIMIT = 500; // API max for /alerts
 const PAGE_SIZE = 20;
 
-function BackendNavLink({
-  backendId,
-  label,
-  onOpen,
-  onFilter,
-  stopRow,
-}) {
-  if (!backendId) return label || '—';
-  const text = label || backendId;
-  return (
-    <button
-      type="button"
-      className="al-backend-link"
-      title="Open backend workspace (Alt+click: filter this list)"
-      onClick={(e) => {
-        stopRow?.(e);
-        if (e.altKey) {
-          onFilter(backendId);
-          return;
-        }
-        onOpen(backendId);
-      }}
-      onAuxClick={(e) => {
-        if (e.button === 1) {
-          e.preventDefault();
-          stopRow?.(e);
-          onOpen(backendId);
-        }
-      }}
-    >
-      {text}
-    </button>
-  );
-}
 const CHILD_PAGE = 12;
-const SEVERITIES = ['CRITICAL', 'WARNING', 'INFO'];
-const STATUSES = ['ACTIVE', 'ACKNOWLEDGED', 'RESOLVED'];
-const num = (v, unit = 'µs') => formatMetricValue(v, { decimals: 1, unit, nullLabel: 'Not available' });
-
-function ruleTitle(type) {
-  return formatRuleLabel(type);
-}
-
-function groupAlerts(alerts, grouped) {
-  const map = new Map();
-  alerts.forEach((a) => {
-    const key = grouped ? `${a.backend_id}|${a.alert_type}` : a.alert_id;
-    if (!map.has(key)) map.set(key, { key, backend: a.backend_id, type: a.alert_type, items: [] });
-    map.get(key).items.push(a);
-  });
-  return [...map.values()].map((g) => {
-    const sev = {}; const st = {};
-    g.items.forEach((a) => { sev[a.severity] = (sev[a.severity] || 0) + 1; st[a.status] = (st[a.status] || 0) + 1; });
-    const vals = g.items.map((a) => a.current_value).filter((v) => v != null);
-    const times = g.items.map((a) => toMs(a.detected_at)).filter((t) => t != null);
-    return {
-      ...g, sev, st, count: g.items.length,
-      worst: g.items.toSorted((a, b) => sevRank(a.severity) - sevRank(b.severity))[0].severity,
-      latest: Math.max(...times), first: Math.min(...times),
-      latestIso: g.items.find((a) => toMs(a.detected_at) === Math.max(...times))?.detected_at,
-      lo: vals.length ? Math.min(...vals) : null, hi: vals.length ? Math.max(...vals) : null,
-      threshold: g.items[0].threshold_value,
-      open: g.items.filter((a) => a.status === 'ACTIVE'),
-      unresolved: g.items.filter((a) => a.status !== 'RESOLVED'),
-    };
-  });
-}
-
-const SORTS = {
-  severity: (a, b) => sevRank(a.worst) - sevRank(b.worst) || b.count - a.count,
-  count: (a, b) => a.count - b.count,
-  backend: (a, b) => String(a.backend).localeCompare(String(b.backend)),
-  type: (a, b) => String(a.type).localeCompare(String(b.type)),
-  latest: (a, b) => a.latest - b.latest,
-};
-
-function Breakdown({ counts, order }) {
-  return (
-    <span className="al-breakdown">
-      {order.filter((k) => counts[k]).map((k) => <span key={k}><b>{counts[k]}</b> {k.toLowerCase()}</span>)}
-    </span>
-  );
-}
-
 export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, onOpenAlertWorkspace, currentUser }) => {
   const nav = useNavigate();
   const perms = usePermissions(currentUser);
@@ -172,7 +81,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
   const [statusF, setStatusF] = useState('ACTIVE');
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 300);
-  const grouped = false;
+  const [grouped, setGrouped] = useState(true); // collapse repeats of one rule on one backend (e.g. 100 qubits)
   const [sort, setSort] = useState({ key: 'severity', dir: 'asc' });
   const [expanded, setExpanded] = useState(() => new Set());
   const [page, setPage] = useState(1);
@@ -929,6 +838,9 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
                   {filtersActive ? (
                     <button type="button" className="btn btn-secondary btn--xs" onClick={clearFilters}>Clear filters</button>
                   ) : null}
+                  <button type="button" className={`btn btn-secondary btn--xs${grouped ? ' is-active' : ''}`} aria-pressed={grouped} onClick={() => setGrouped((g) => !g)}>
+                    {grouped ? 'Grouped by rule' : 'Show every alert'}
+                  </button>
                   <ViewModeToggle value={listLayout} onChange={setListLayout} />
                 </>
               )}
@@ -1220,8 +1132,8 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
                                 >
                                   <td />
                                   <td><SevBadge severity={c.severity} /></td>
-                                  <td>{qubitOf(c) || c.resource_type}</td>
-                                  <td className="al-sub">{c.alert_id}</td>
+                                  <td>{qubitOf(c) || c.resource_type}<div className="al-sub">{c.alert_id}</div></td>
+                                  <td />
                                   <td><StatusBadge status={c.status} /></td>
                                   <td className="al-nowrap">{formatObservedVsThreshold(c)}</td>
                                   <td className="al-nowrap">{formatIST(c.detected_at, false)}</td>
@@ -1310,132 +1222,30 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
         </>
       )}
 
-      <DetailDrawer
-        open={!!drawerId}
+      <AlertDrawer
+        drawerId={drawerId}
+        alert={drawerAlert}
+        alertDetail={alertDetail}
+        relatedIncident={relatedIncident}
+        perms={perms}
         onClose={closeDrawer}
-        title={drawerAlert ? ruleTitle(drawerAlert.alert_type) : (drawerId ? 'Alert' : 'Alert')}
-        subtitle={drawerAlert ? formatBackendTitle({ backend_id: drawerAlert.backend_id }) : undefined}
-        headerAside={drawerAlert ? <><SevBadge severity={drawerAlert.severity} /><StatusBadge status={drawerAlert.status} /></> : null}
-        size="lg"
-        footer={drawerAlert ? (
-          <div className="detail-drawer__foot-actions">
-            <div className="detail-drawer__foot-secondary">
-              {onOpenAlertWorkspace ? (
-                <button type="button" className="btn btn-secondary" onClick={() => { closeDrawer(); onOpenAlertWorkspace(drawerAlert.alert_id); }}>
-                  Open full workspace
-                </button>
-              ) : null}
-            </div>
-            <div className="detail-drawer__foot-respond" aria-label="Respond">
-              {drawerAlert.status === 'ACTIVE' && perms.canAckAlerts ? (
-                <button type="button" className="btn btn-secondary" onClick={() => bulk('acknowledge', [drawerAlert])}>
-                  <Eye size={14} aria-hidden /> Acknowledge
-                </button>
-              ) : null}
-              {drawerAlert.status !== 'RESOLVED' && perms.canResolveAlerts ? (
-                <button type="button" className="btn btn-primary" onClick={() => bulk('resolve', [drawerAlert])}>
-                  <Check size={14} aria-hidden /> Resolve
-                </button>
-              ) : drawerAlert.status === 'RESOLVED' ? (
-                <span className="page-hint">Already resolved.</span>
-              ) : !perms.canAckAlerts && !perms.canResolveAlerts ? (
-                <span className="page-hint">Read-only.</span>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-      >
-        {!drawerAlert ? (
-          <p className="page-hint">Alert {drawerId} is outside the loaded set (may be older than the newest {FETCH_LIMIT}). Open it from the list when listed.</p>
-        ) : (() => {
-          const a = drawerAlert; const inc = relatedIncident(a);
-          const metricBreach = isMetricThresholdAlert(a);
-          const ratio = metricBreach && a.threshold_value
-            ? Math.min(1.5, Math.max(0, a.current_value / a.threshold_value))
-            : null;
-          return (
-            <DetailModalBody className="dm-detail--alert">
-              <DetailModalHero note={a.message} />
-              {metricBreach ? (
-                <DetailModalSection title="Threshold vs observed">
-                  <div className="al-meter al-meter--detail" role="img" aria-label={`Observed ${num(a.current_value)}, threshold ${num(a.threshold_value)}`}>
-                    <span className="al-meter__fill" style={{ width: `${(ratio ?? 0) / 1.5 * 100}%` }} />
-                    <span className="al-meter__mark" style={{ left: `${100 / 1.5}%` }} />
-                  </div>
-                </DetailModalSection>
-              ) : (
-                <DetailModalSection title="Impact">
-                  <DetailModalCallout>
-                    Platform or connectivity alert. Threshold comparison does not apply — use Provider evidence in the full workspace when available.
-                  </DetailModalCallout>
-                </DetailModalSection>
-              )}
-              <DetailModalSection title="Details">
-                <DetailModalDl>
-                  <DetailModalRow label="Alert"><span className="admin-mono">{a.alert_id}</span></DetailModalRow>
-                  {metricBreach ? (
-                    <>
-                      <DetailModalRow label="Observed">{num(a.current_value)}</DetailModalRow>
-                      <DetailModalRow label="Threshold">{num(a.threshold_value)} (alert when below)</DetailModalRow>
-                    </>
-                  ) : null}
-                  <DetailModalRow label="Backend">{formatBackendTitle({ backend_id: a.backend_id })}</DetailModalRow>
-                  <DetailModalRow label="Resource">{a.resource_type} · {a.resource_id}</DetailModalRow>
-                  <DetailModalRow label="Detected">{formatIST(a.detected_at)}</DetailModalRow>
-                  <DetailModalRow label="Acknowledged by">{a.acknowledged_by || '—'}</DetailModalRow>
-                  <DetailModalRow label="Resolved">{a.resolved_at ? formatIST(a.resolved_at) : '—'}</DetailModalRow>
-                  <DetailModalRow label="Related incident">
-                    {inc ? <button type="button" className="al-link" onClick={() => { closeDrawer(); openIncident(inc.incident_id); }}>{inc.title} ({inc.status})</button> : 'None linked'}
-                  </DetailModalRow>
-                </DetailModalDl>
-              </DetailModalSection>
-              <DetailModalRelated>
-                <PageRelatedLink onClick={() => nav(timelineTo({ backendId: a.backend_id, alertId: a.alert_id, at: a.detected_at }))}>Timeline</PageRelatedLink>
-                <PageRelatedLink onClick={() => nav(healthTo(a.backend_id))}>Resource health</PageRelatedLink>
-                <PageRelatedLink onClick={() => openBackend(a.backend_id)}>Backend qubits</PageRelatedLink>
-                <PageRelatedLink onClick={() => nav(buildDriftInvestigationLocation({ backendId: a.backend_id }))}>Drift</PageRelatedLink>
-                <PageRelatedLink onClick={() => setAlertDiscOpen(true)}>Discussion ({(alertDetail?.comments || []).length})</PageRelatedLink>
-              </DetailModalRelated>
-            </DetailModalBody>
-          );
-        })()}
-      </DetailDrawer>
+        onOpenAlertWorkspace={onOpenAlertWorkspace}
+        onOpenIncident={openIncident}
+        onOpenBackend={openBackend}
+        onDiscuss={() => setAlertDiscOpen(true)}
+        bulk={bulk}
+        nav={nav}
+      />
 
-      <DetailDrawer
+      <IncidentDrawer
+        incident={openInc}
         open={!!incDrawerId}
         onClose={() => setIncDrawerId(null)}
-        title={openInc ? (parseIncidentTitle(openInc.title).rule || 'Incident') : 'Incident'}
-        subtitle={openInc ? formatBackendTitle({ backend_id: openInc.backend_id }) : undefined}
-        headerAside={openInc ? <><SevBadge severity={openInc.severity} /><StatusBadge status={openInc.status} /></> : null}
-        size="lg"
-        footer={openInc && onOpenIncident ? (
-          <button type="button" className="btn btn-primary" onClick={() => { setIncDrawerId(null); onOpenIncident(openInc.incident_id); }}>Open full workspace</button>
-        ) : null}
-      >
-        {!openInc ? (
-          <p className="page-hint">Incident not found.</p>
-        ) : (
-          <DetailModalBody>
-            <DetailModalHero note={openInc.summary} />
-            <DetailModalSection title="Details">
-              <DetailModalDl>
-                <DetailModalRow label="Incident"><span className="admin-mono">{openInc.incident_id}</span></DetailModalRow>
-                <DetailModalRow label="Backend">{formatBackendTitle({ backend_id: openInc.backend_id })}</DetailModalRow>
-                <DetailModalRow label="Alerts">{openInc.alert_count}</DetailModalRow>
-                <DetailModalRow label="First detected">{formatIST(openInc.first_detected_at)}</DetailModalRow>
-                <DetailModalRow label="Last detected">{formatIST(openInc.last_detected_at)}</DetailModalRow>
-                <DetailModalRow label="Owner">{openInc.owner || 'No owner'}</DetailModalRow>
-                <DetailModalRow label="Resolution">{openInc.resolution_notes || '—'}</DetailModalRow>
-              </DetailModalDl>
-            </DetailModalSection>
-            <DetailModalRelated>
-              <PageRelatedLink onClick={() => nav(timelineTo({ backendId: openInc.backend_id, at: openInc.last_detected_at }))}>Timeline</PageRelatedLink>
-              <PageRelatedLink onClick={() => { setIncDrawerId(null); setBackend(openInc.backend_id); onViewChange?.('alerts'); }}>View its alerts</PageRelatedLink>
-              <PageRelatedLink onClick={() => setIncDiscOpen(true)}>Discussion ({(openInc.comments || []).length})</PageRelatedLink>
-            </DetailModalRelated>
-          </DetailModalBody>
-        )}
-      </DetailDrawer>
+        onOpenIncident={onOpenIncident}
+        onViewAlerts={(id) => { setIncDrawerId(null); setBackend(id); onViewChange?.('alerts'); }}
+        onDiscuss={() => setIncDiscOpen(true)}
+        nav={nav}
+      />
 
       <DiscussionModal
         open={alertDiscOpen && !!drawerAlert}

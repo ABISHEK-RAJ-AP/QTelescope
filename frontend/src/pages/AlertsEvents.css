@@ -433,3 +433,6 @@
 .dvt-card--clickable { cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
 .dvt-card--clickable:hover { border-color: color-mix(in srgb, var(--accent-cyan) 35%, var(--border-color)); }
 .dvt-card--clickable:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+
+/* Keep backend names on one line in tables so rows stay a single height. */
+.al-table .al-backend-link { white-space: nowrap; }

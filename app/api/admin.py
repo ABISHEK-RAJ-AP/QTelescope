@@ -1,29 +1,20 @@
 import logging
 import os
-import subprocess
-import sys
-import uuid
-from pathlib import Path
-from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from typing import List, Dict, Any, Optional
 from pydantic import BaseModel, Field, field_validator
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.entities import (
-    ProviderModel, CollectionScheduleModel, AlertRuleModel, BackendModel,
+    ProviderModel, CollectionScheduleModel, BackendModel,
     BackendTelemetryModel, CalibrationSnapshotModel, JobRecordModel, AlertModel,
 )
 from app.schemas.schemas import (
-    ProviderResponse, ScheduleUpdateSchema, AlertRuleSchema,
-    AlertRuleCreateSchema, AlertRuleUpdateSchema, AlertRulesCopySchema, DashboardSummaryResponse
+    ProviderResponse, ScheduleUpdateSchema, DashboardSummaryResponse
 )
 from app.providers.ibm_adapter import IBMProviderAdapter
-from app.providers.rigetti_adapter import RigettiProviderAdapter
-from app.providers.ionq_adapter import IonQProviderAdapter
-from app.providers.onprem_adapter import OnPremiseProviderAdapter
 from app.collectors.telemetry_collector import TelemetryCollector
 from app.discovery.hardware_discovery import ensure_discovered
 from app.core.provenance import (
@@ -33,16 +24,7 @@ from app.core.provenance import (
     utcnow_iso,
 )
 from app.services.collector_health import list_provider_health, load_all as load_collector_health
-from app.core.rbac import get_current_username, require_admin, require_operator, require_permission
-from app.core.env_file import (
-    data_mode_from_env_map,
-    env_updates_for_data_mode,
-    env_updates_for_rigetti_credible_demo,
-    read_env_file,
-    sync_process_env,
-    upsert_env_file,
-)
-from app.services.rigetti_demo import apply_rigetti_credible_fleet
+from app.core.rbac import get_current_username, require_admin, require_operator
 from app.providers.credential_live import (
     build_live_adapter,
     catalog_spec,
@@ -57,19 +39,8 @@ from app.providers.credential_live import (
 from app.jobs.telemetry_retention import retention_policy, run_telemetry_retention
 from app.core.rbac_audit import rbac_audit_report
 from app.providers.catalog import (
-    CATALOG, BY_ID, upsert_stored, stored_configured, public_extra,
+    CATALOG, upsert_stored, stored_configured, public_extra,
 )
-from app.alerts.rule_backend import (
-    copy_backend_rules,
-    ensure_backend_rules,
-    list_backend_rules,
-    migrate_legacy_fleet_rules,
-    new_rule_id,
-    reset_backend_rules,
-)
-from app.alerts.rule_eval import effective_thresholds, load_rules
-from app.alerts.metric_catalog import list_alert_metrics, validate_rule_metric
-from app.analytics.modality_thresholds import normalize_modality, modality_profile
 
 _MODALITIES = ("superconducting", "trapped_ion", "neutral_atom", "simulator")
 from app.providers.truth import provider_truth_label, truth_help, truth_status_title
@@ -427,178 +398,6 @@ def update_schedule(
     db.commit()
     return {"message": "Schedule updated successfully", "category": s.category}
 
-@router.get("/alert-rule-metrics")
-def get_alert_rule_metrics(_: str = Depends(require_admin)):
-    """Inspectable catalog of metrics that support threshold alert rules."""
-    return {
-        "metrics": list_alert_metrics(),
-        "operators": ["<", "<=", ">", ">=", "=="],
-        "note": "Rules are evaluated each collector cycle against stored telemetry for the selected backend.",
-    }
-
-
-@router.get("/alert-rules", response_model=List[AlertRuleSchema])
-def get_alert_rules(
-    backend_id: str = Query(..., min_length=1),
-    db: Session = Depends(get_db),
-    _: str = Depends(require_admin),
-):
-    backend = db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
-    if not backend:
-        raise HTTPException(status_code=404, detail="Backend not found")
-    migrate_legacy_fleet_rules(db)
-    return list_backend_rules(db, backend_id)
-
-@router.post("/alert-rules", response_model=AlertRuleSchema)
-def create_alert_rule(
-    rule_in: AlertRuleCreateSchema,
-    db: Session = Depends(get_db),
-    _: str = Depends(require_admin),
-):
-    """Create an alert rule scoped to one backend."""
-    backend_id = rule_in.backend_id.strip()
-    backend = db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first()
-    if not backend:
-        raise HTTPException(status_code=404, detail="Backend not found")
-    migrate_legacy_fleet_rules(db)
-    ensure_backend_rules(db, backend_id)
-    metric = rule_in.metric_name.strip().upper()
-    v_err = validate_rule_metric(metric, rule_in.operator)
-    if v_err:
-        raise HTTPException(status_code=400, detail=v_err)
-    rule_id = (rule_in.rule_id or new_rule_id(backend_id, metric)).strip().replace(" ", "_")
-
-    existing = db.query(AlertRuleModel).filter(AlertRuleModel.rule_id == rule_id).first()
-    if existing:
-        raise HTTPException(status_code=400, detail=f"Alert rule with ID '{rule_id}' already exists.")
-
-    rule = AlertRuleModel(
-        rule_id=rule_id,
-        backend_id=backend_id,
-        metric_name=metric,
-        operator=rule_in.operator.strip(),
-        threshold_value=rule_in.threshold_value,
-        severity=rule_in.severity.strip().upper(),
-        enabled=rule_in.enabled,
-        description=rule_in.description or f"Trigger alert when {metric} {rule_in.operator} {rule_in.threshold_value}"
-    )
-    db.add(rule)
-    db.commit()
-    db.refresh(rule)
-    return rule
-
-@router.put("/alert-rules/{rule_id}", response_model=AlertRuleSchema)
-def update_alert_rule(
-    rule_id: str,
-    update_in: AlertRuleUpdateSchema,
-    db: Session = Depends(get_db),
-    _: str = Depends(require_admin),
-):
-    rule = db.query(AlertRuleModel).filter(AlertRuleModel.rule_id == rule_id).first()
-    if not rule:
-        raise HTTPException(status_code=404, detail=f"Alert rule '{rule_id}' not found.")
-    
-    if update_in.metric_name is not None:
-        rule.metric_name = update_in.metric_name.strip().upper()
-    if update_in.operator is not None:
-        rule.operator = update_in.operator.strip()
-    metric = rule.metric_name.strip().upper()
-    operator = rule.operator.strip()
-    v_err = validate_rule_metric(metric, operator)
-    if v_err:
-        raise HTTPException(status_code=400, detail=v_err)
-    if update_in.threshold_value is not None:
-        rule.threshold_value = update_in.threshold_value
-    if update_in.severity is not None:
-        rule.severity = update_in.severity.strip().upper()
-    if update_in.enabled is not None:
-        rule.enabled = update_in.enabled
-    if update_in.description is not None:
-        rule.description = update_in.description
-
-    db.commit()
-    db.refresh(rule)
-    return rule
-
-@router.delete("/alert-rules/{rule_id}")
-def delete_alert_rule(rule_id: str, db: Session = Depends(get_db), _: str = Depends(require_admin)):
-    rule = db.query(AlertRuleModel).filter(AlertRuleModel.rule_id == rule_id).first()
-    if not rule:
-        raise HTTPException(status_code=404, detail=f"Alert rule '{rule_id}' not found.")
-    db.delete(rule)
-    db.commit()
-    return {"status": "SUCCESS", "message": f"Alert rule '{rule_id}' deleted successfully."}
-
-
-@router.post("/alert-rules/copy")
-def copy_alert_rules(
-    body: AlertRulesCopySchema,
-    db: Session = Depends(get_db),
-    _: str = Depends(require_admin),
-):
-    for bid in (body.source_backend_id, body.target_backend_id):
-        if not db.query(BackendModel).filter(BackendModel.backend_id == bid).first():
-            raise HTTPException(status_code=404, detail=f"Backend '{bid}' not found")
-    migrate_legacy_fleet_rules(db)
-    ensure_backend_rules(db, body.source_backend_id)
-    count = copy_backend_rules(
-        db,
-        body.source_backend_id.strip(),
-        body.target_backend_id.strip(),
-        replace=body.replace,
-    )
-    return {"status": "SUCCESS", "rules_copied": count}
-
-
-@router.post("/alert-rules/reset/{backend_id}")
-def reset_alert_rules_for_backend(
-    backend_id: str,
-    db: Session = Depends(get_db),
-    _: str = Depends(require_admin),
-):
-    if not db.query(BackendModel).filter(BackendModel.backend_id == backend_id).first():
-        raise HTTPException(status_code=404, detail="Backend not found")
-    migrate_legacy_fleet_rules(db)
-    count = reset_backend_rules(db, backend_id)
-    return {"status": "SUCCESS", "rules_reset": count}
-
-
-@router.get("/alert-thresholds")
-def get_alert_threshold_preview(
-    backend_id: Optional[str] = Query(None),
-    db: Session = Depends(get_db),
-    _: str = Depends(require_admin),
-):
-    """Resolved alert limits for a backend (from that backend's rule set)."""
-    migrate_legacy_fleet_rules(db)
-    backends = db.query(BackendModel).order_by(BackendModel.backend_name).all()
-    backend_rows = []
-    for b in backends:
-        ensure_backend_rules(db, b.backend_id)
-        rules = load_rules(db, b.backend_id)
-        eff = effective_thresholds(rules, b.qpu_modality, b.backend_type)
-        backend_rows.append(
-            {
-                "backend_id": b.backend_id,
-                "backend_name": b.backend_name,
-                "modality": normalize_modality(b.qpu_modality),
-                "effective": eff,
-            }
-        )
-    policy_hint = (
-        "Each backend has its own rule set (defaults seeded from modality). "
-        "Copy or reset rules per backend under Alert rules."
-    )
-    selected = None
-    if backend_id:
-        selected = next((r for r in backend_rows if r["backend_id"] == backend_id), None)
-    return {
-        "policy_hint": policy_hint,
-        "modality_defaults": {k: modality_profile(k) for k in _MODALITIES},
-        "backends": backend_rows,
-        "selected": selected,
-    }
-
 @router.patch("/backends/{backend_id}/catalog")
 def patch_backend_catalog(
     backend_id: str,
@@ -838,159 +637,3 @@ def purge_collector_dlq(_: str = Depends(require_admin)):
 
     n = purge_failures()
     return {"status": "SUCCESS", "entries_removed": n}
-
-
-class PlatformDataModeUpdate(BaseModel):
-    mode: Literal["demo", "live"]
-    apply_fleet: bool = True
-
-
-def _repo_root() -> Path:
-    return Path(__file__).resolve().parents[2]
-
-
-def _sync_process_env_for_mode(mode: str) -> None:
-    from app.core.env_file import sync_process_env
-
-    sync_process_env(env_updates_for_data_mode(mode))
-
-
-def _run_fleet_script_for_mode(mode: str) -> dict:
-    root = _repo_root()
-    py = sys.executable
-    run_env = {**os.environ, **env_updates_for_data_mode(mode)}
-    if mode == "demo":
-        steps: List[tuple[str, List[str]]] = [
-            ("refresh_demo_fleet", [py, str(root / "scripts" / "refresh_demo_fleet.py"), "--force"]),
-            ("enrich_demo_telemetry", [py, str(root / "scripts" / "enrich_local_demo_telemetry.py")]),
-        ]
-    else:
-        steps = [
-            ("ingest_live_fleet", [py, str(root / "scripts" / "ingest_live_fleet.py"), "--purge-mock-catalog"]),
-        ]
-    results: Dict[str, Any] = {}
-    try:
-        for step_name, cmd in steps:
-            proc = subprocess.run(
-                cmd,
-                cwd=str(root),
-                env=run_env,
-                capture_output=True,
-                text=True,
-                timeout=600,
-                check=False,
-            )
-            step_ok = proc.returncode == 0
-            results[step_name] = {
-                "ok": step_ok,
-                "returncode": proc.returncode,
-                "stderr_tail": (proc.stderr or "")[-800:],
-                "stdout_tail": (proc.stdout or "")[-800:],
-            }
-            if not step_ok:
-                results["ok"] = False
-                results["failed_step"] = step_name
-                return results
-        results["ok"] = True
-        return results
-    except subprocess.TimeoutExpired:
-        return {"ok": False, "error": "fleet_script_timeout"}
-    except OSError as exc:
-        return {"ok": False, "error": str(exc)[:200]}
-
-
-def _mock_fleet_snapshot(db: Session) -> Dict[str, Any]:
-    rows = db.query(BackendModel.backend_id).filter(BackendModel.backend_id.in_(MOCK_BACKEND_IDS)).all()
-    present = {r[0] for r in rows}
-    missing = sorted(MOCK_BACKEND_IDS - present)
-    return {
-        "mock_catalog_expected": len(MOCK_BACKEND_IDS),
-        "mock_catalog_present": len(present),
-        "mock_backend_ids": sorted(present),
-        "mock_backend_ids_missing": missing,
-        "mock_catalog_complete": not missing,
-    }
-
-
-@router.get("/platform-data-mode")
-def get_platform_data_mode(
-    db: Session = Depends(get_db),
-    _: str = Depends(require_permission("platform:manage")),
-):
-    """Current demo vs live data mode (from .env; affects fleet queries and mock catalog)."""
-    env = read_env_file()
-    mode = data_mode_from_env_map(env)
-    return {
-        "mode": mode,
-        "enable_mock_data": settings.ENABLE_MOCK_DATA,
-        "hybrid_demo_enabled": (env.get("HYBRID_DEMO_ENABLED") or "").lower() in ("1", "true", "yes", "on"),
-        "demo_live_providers": env.get("DEMO_LIVE_PROVIDERS") or "",
-        "env_path": str(_repo_root() / ".env"),
-        "fleet": _mock_fleet_snapshot(db),
-    }
-
-
-@router.patch("/platform-data-mode")
-def patch_platform_data_mode(
-    body: PlatformDataModeUpdate,
-    db: Session = Depends(get_db),
-    _: str = Depends(require_permission("platform:manage")),
-):
-    """Switch demo (mock catalog) vs live-only fleet; optionally refresh fleet in the database."""
-    from app.core.cache import invalidate_operational_cache
-
-    mode = body.mode.strip().lower()
-    if mode not in ("demo", "live"):
-        raise HTTPException(status_code=400, detail="mode must be demo or live")
-    updates = env_updates_for_data_mode(mode)
-    upsert_env_file(updates)
-    _sync_process_env_for_mode(mode)
-    fleet_result = None
-    if body.apply_fleet:
-        fleet_result = _run_fleet_script_for_mode(mode)
-    invalidate_operational_cache()
-    fleet_snapshot = _mock_fleet_snapshot(db)
-    return {
-        "mode": mode,
-        "enable_mock_data": data_mode_from_env_map() == "demo",
-        "fleet_apply": fleet_result,
-        "fleet": fleet_snapshot,
-        "message": (
-            "Demo mode enables the mock catalog and hybrid demo providers in .env."
-            if mode == "demo"
-            else "Live mode disables mock data; fleet listing excludes simulated catalog backends."
-        ),
-    }
-
-
-class RigettiDemoApplyBody(BaseModel):
-    apply_fleet: bool = True
-
-
-@router.post("/demo-profiles/rigetti-108q/apply")
-def apply_rigetti_demo_profile(
-    body: RigettiDemoApplyBody,
-    db: Session = Depends(get_db),
-    _: str = Depends(require_permission("platform:manage")),
-):
-    """Rigetti credible external demo: hybrid live QCS ISA only, mock off; optional fleet purge."""
-    from app.core.cache import invalidate_operational_cache
-
-    updates = env_updates_for_rigetti_credible_demo()
-    upsert_env_file(updates)
-    sync_process_env(updates)
-    fleet_result = None
-    if body.apply_fleet:
-        fleet_result = apply_rigetti_credible_fleet(db)
-    invalidate_operational_cache()
-    backends = [r[0] for r in db.query(BackendModel.backend_id).all()]
-    return {
-        "profile": "rigetti_108q_credible",
-        "env": updates,
-        "fleet_apply": fleet_result,
-        "backends": backends,
-        "message": (
-            "Rigetti-only credible demo: ENABLE_MOCK_DATA=false, live QCS ISA poll. "
-            "Queue/jobs on Cepheus stay empty — QCS public OpenAPI limit."
-        ),
-    }
