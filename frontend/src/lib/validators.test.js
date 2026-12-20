@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emailProblem, maxLengthProblem, quietHoursProblem, webhookProblem } from './validators.js';
+import { emailProblem, maxLengthProblem, quietHoursProblem, urlProblem, webhookProblem } from './validators.js';
 
 describe('validators', () => {
   it('email', () => {
@@ -22,5 +22,12 @@ describe('validators', () => {
     expect(quietHoursProblem('25:00', '07:00')).toMatch(/HH:MM/);
     expect(quietHoursProblem('22:00', '07:00')).toBeNull();
     expect(maxLengthProblem('abc', 2, 'Name')).toMatch(/Name must be 2/);
+  });
+  it('generic url', () => {
+    expect(urlProblem('')).toBeNull();
+    expect(urlProblem('', { required: true })).toMatch(/Enter the URL/);
+    expect(urlProblem('qpu.example.org')).toMatch(/full URL/);
+    expect(urlProblem('ftp://x.example')).toMatch(/http/);
+    expect(urlProblem('https://qpu.example.org/api')).toBeNull();
   });
 });

@@ -12,6 +12,7 @@ import { usePublicFilmReady } from '@/hooks/usePublicFilmReady.js'
 import { COPY } from '@/copy/operator.js'
 import { usePublicRegistration } from '@/lib/usePublicRegistration'
 import { readSessionUser } from '@/lib/sessionAuth.js'
+import { useFieldErrors } from '../hooks/useFieldErrors.js'
 
 export function LoginPage({ onLoginSuccess }) {
   usePublicFilmReady('login')
@@ -25,6 +26,10 @@ export function LoginPage({ onLoginSuccess }) {
   const [captchaId, setCaptchaId] = useState('')
   const [captchaCode, setCaptchaCode] = useState('')
   const [captchaKey, setCaptchaKey] = useState(0)
+  const f = useFieldErrors({
+    username: username.trim() ? null : 'Enter your username.',
+    password: password ? null : 'Enter your password.',
+  })
   const [mfaToken, setMfaToken] = useState('')
   const [mfaCode, setMfaCode] = useState('')
   const [signInSubtitle, setSignInSubtitle] = useState(COPY.auth.signInSubtitle)
@@ -125,10 +130,7 @@ export function LoginPage({ onLoginSuccess }) {
     e.preventDefault()
     setError('')
 
-    if (!username.trim() || !password.trim()) {
-      setError('Enter username and password.')
-      return
-    }
+    if (!f.check({ username: 'login-username', password: 'login-password' })) return
     if (!captchaCode.trim()) {
       setError('Enter the characters shown in the image.')
       return
@@ -253,8 +255,8 @@ export function LoginPage({ onLoginSuccess }) {
         </button>
       </form>
       ) : (
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <Field label="Username" forId="login-username">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <Field label="Username" forId="login-username" error={f.shown('username')}>
           <div className="relative flex w-full items-center">
             <User className="pointer-events-none absolute left-1 size-4 text-neutral-400" aria-hidden />
             <input
@@ -264,12 +266,15 @@ export function LoginPage({ onLoginSuccess }) {
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
+              onBlur={() => f.touch('username')}
+              aria-invalid={Boolean(f.shown('username'))}
+              aria-describedby={f.shown('username') ? 'login-username-err' : undefined}
               className={`${fieldClass} pl-8`}
             />
           </div>
         </Field>
 
-        <Field label="Password" forId="login-password">
+        <Field label="Password" forId="login-password" error={f.shown('password')}>
           <div className="relative flex w-full items-center">
             <Lock className="pointer-events-none absolute left-1 size-4 text-neutral-400" aria-hidden />
             <input
@@ -279,6 +284,9 @@ export function LoginPage({ onLoginSuccess }) {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              onBlur={() => f.touch('password')}
+              aria-invalid={Boolean(f.shown('password'))}
+              aria-describedby={f.shown('password') ? 'login-password-err' : undefined}
               className={`${fieldClass} pl-8 pr-10`}
             />
             <button

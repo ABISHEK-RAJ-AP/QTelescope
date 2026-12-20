@@ -6,6 +6,8 @@ import { CaptchaField } from '@/components/CaptchaField'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/services/api'
 import { COPY } from '@/copy/operator.js'
+import { emailProblem } from '../lib/validators.js'
+import { useFieldErrors } from '../hooks/useFieldErrors.js'
 
 export function ForgotPasswordPage() {
   const [identity, setIdentity] = useState('')
@@ -16,9 +18,12 @@ export function ForgotPasswordPage() {
   const [captchaId, setCaptchaId] = useState('')
   const [captchaCode, setCaptchaCode] = useState('')
   const [captchaKey, setCaptchaKey] = useState(0)
+  const identityProblem = !identity.trim() ? 'Enter your username or account email.' : identity.includes('@') ? emailProblem(identity) : null
+  const f = useFieldErrors({ identity: identityProblem })
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (!f.check({ identity: 'forgot-identity' })) return
     setBusy(true)
     setMessage('')
     setError('')
@@ -73,7 +78,7 @@ export function ForgotPasswordPage() {
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <Field label="Username or email" forId="forgot-identity" hint="Use the email on your account if you do not remember your username.">
+        <Field label="Username or email" forId="forgot-identity" error={f.shown('identity')} hint="Use the email on your account if you do not remember your username.">
           <input
             id="forgot-identity"
             type="text"
@@ -81,6 +86,7 @@ export function ForgotPasswordPage() {
             required
             value={identity}
             onChange={(e) => setIdentity(e.target.value)}
+            onBlur={() => f.touch('identity')}
             className={fieldClass}
           />
         </Field>

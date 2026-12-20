@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  ChevronDown, ChevronRight, ArrowUp, ArrowDown, Eye, CheckCircle2, PanelRightOpen,
-} from 'lucide-react';
-import { FilterBar } from '../components/ds/FilterBar.jsx';
+import { ArrowUp, ArrowDown, Eye, CheckCircle2 } from 'lucide-react';
+
 import { PageRefreshCluster } from '../components/ui/PageRefreshCluster.jsx';
 import { OpsMonthCalendar } from '../components/observability/OpsMonthCalendar.jsx';
 import { usePageActions } from '../context/PageActionsContext.jsx';
@@ -12,15 +10,14 @@ import { api } from '../services/api';
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber.jsx';
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js';
-import { TableEmpty } from '../components/observability/EmptyState.jsx';
+
 import { ErrorState } from '../components/observability/ErrorState.jsx';
 import { ConfirmDialog } from '../components/observability/ConfirmDialog.jsx';
 export { ConfirmDialog } from '../components/observability/ConfirmDialog.jsx';
 import { useAppScope } from '../hooks/useAppScope.js';
 import { buildBackendDetailsLocation } from '../lib/investigationLinks.js';
-import { formatActivity, formatIST } from '../utils/time';
-import { SevBadge, StatusBadge } from './opsShared.jsx';
-import { dropAlertsCoveredByIncidents, sevRank, toMs, qubitOf } from './opsHelpers.js';
+
+import { dropAlertsCoveredByIncidents, toMs, qubitOf } from './opsHelpers.js';
 import { notifyError, notifyOperatorNotice, notifySuccess } from '../lib/toast.js';
 import { removeOperatorNotice } from '../lib/operatorNotices.js';
 import { sortCopy } from '../lib/sortCopy.js';
@@ -29,19 +26,13 @@ import { usePermissions } from '../hooks/usePermissions.js';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
 import { getChartSemanticColors } from '../components/observability/chartTheme.js';
 import { parseIncidentTitle } from '../lib/incidentUi.js';
-import { ViewModeToggle } from '../components/observability/DataViewToolbar.jsx';
-import { EnterpriseDataTable } from '../components/observability/EnterpriseDataTable.jsx';
-import { ListPager } from '../components/observability/ListPager.jsx';
+
 import { CollapsibleSection } from '../components/observability/CollapsibleSection.jsx';
 import { DiscussionModal } from '../components/observability/DiscussionModal.jsx';
-import {
-  formatObservedVsThreshold,
-  formatObservedVsThresholdGroup,
-} from '../lib/alertSemantics.js';
+
 import { formatBackendTitle } from '../lib/displayLabels.js';
-import { SEVERITIES, STATUSES, groupAlerts, SORTS } from './alerts/alertsHelpers.js';
-import { BackendNavLink } from './alerts/BackendNavLink.jsx';
-import { Breakdown } from './alerts/Breakdown.jsx';
+import { STATUSES, groupAlerts, SORTS } from './alerts/alertsHelpers.js';
+
 import { AlertDrawer } from './alerts/AlertDrawer.jsx';
 import { IncidentDrawer } from './alerts/IncidentDrawer.jsx';
 import './AlertsEvents.css';
@@ -50,6 +41,9 @@ const FETCH_LIMIT = 500; // API max for /alerts
 const PAGE_SIZE = 20;
 
 const CHILD_PAGE = 12;
+import { IncidentsPanel } from './alerts/IncidentsPanel.jsx';
+import { AlertListPanel } from './alerts/AlertListPanel.jsx';
+import { AlertSummaryPanel } from './alerts/AlertSummaryPanel.jsx';
 export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, onOpenAlertWorkspace, currentUser }) => {
   const nav = useNavigate();
   const perms = usePermissions(currentUser);
@@ -683,540 +677,84 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
       </CollapsibleSection>
 
       {view === 'incidents' ? (
-        <section className="card al-card al-incidents-panel" aria-label="Incidents" data-tour="page-incidents">
-          <FilterBar
-            className="filter-bar--inline al-inc-filter"
-            search={incQuery}
-            onSearchChange={setIncQuery}
-            searchPlaceholder="Search incidents…"
-            searchLabel="Search incidents"
-            count={`${filteredIncidents.length} of ${incidents.length} incident${incidents.length === 1 ? '' : 's'}`}
-            actions={<ViewModeToggle value={incLayout} onChange={setIncLayout} />}
-          />
-          {incidents.length === 0 ? (
-            <div className="al-pad"><TableEmpty as="block" title="No incidents" message="Incidents are created when rules escalate alerts." /></div>
-          ) : filteredIncidents.length === 0 ? (
-            <div className="al-pad"><TableEmpty as="block" title="No matches" message="Try a different search term or clear the filters." action={<button type="button" className="btn btn-secondary btn--xs" onClick={() => setIncQuery('')}>Clear search</button>} /></div>
-          ) : incLayout === 'table' ? (
-            <div className="al-pad al-pad--table">
-              <EnterpriseDataTable
-                hideToolbar
-                rows={filteredIncidents.map((inc) => {
-                  const { backendLabel, rule } = parseIncidentTitle(inc.title);
-                  const activeNow = alerts.filter(
-                    (a) => a.backend_id === inc.backend_id && String(inc.title).endsWith(a.alert_type) && a.status === 'ACTIVE',
-                  ).length;
-                  return {
-                    id: inc.incident_id,
-                    backend_id: inc.backend_id,
-                    backend: backendLabel || inc.backend_id,
-                    rule: rule || inc.backend_id,
-                    severity_rank: sevRank(inc.severity),
-                    severity: inc.severity,
-                    status: inc.status,
-                    alerts_label: `${inc.alert_count} (${activeNow} active)`,
-                    alert_count: inc.alert_count,
-                    owner: inc.owner || inc.acknowledged_by || 'No owner',
-                    detected_sort: toMs(inc.first_detected_at) ?? 0,
-                    detected: formatIST(inc.first_detected_at, false),
-                    _inc: inc,
-                  };
-                })}
-                columns={[
-                  {
-                    key: 'backend',
-                    label: 'Backend',
-                    render: (row) => (
-                      <BackendNavLink
-                        backendId={row.backend_id}
-                        label={row.backend}
-                        onOpen={openBackend}
-                        onFilter={toggleBackendFilter}
-                        stopRow={stopRow}
-                      />
-                    ),
-                  },
-                  { key: 'rule', label: 'Rule' },
-                  {
-                    key: 'severity_rank',
-                    label: 'Severity',
-                    defaultSortDir: 'asc',
-                    render: (row) => <SevBadge severity={row.severity} />,
-                  },
-                  {
-                    key: 'status',
-                    label: 'Status',
-                    render: (row) => <StatusBadge status={row.status} />,
-                  },
-                  { key: 'alerts_label', label: 'Alerts' },
-                  { key: 'owner', label: 'Owner' },
-                  { key: 'detected_sort', label: 'Detected', defaultSortDir: 'desc', render: (row) => row.detected },
-                  {
-                    key: 'id',
-                    label: 'Actions',
-                    sortable: false,
-                    render: (row) => (
-                      <div className="dvt-actions al-actions" onClick={stopRow} onKeyDown={stopRow}>
-                        {incActions(row._inc)}
-                        <button type="button" className="btn btn-secondary btn--xs" onClick={() => openIncident(row.id)}>Open workspace</button>
-                      </div>
-                    ),
-                  },
-                ]}
-                pageSize={15}
-                initialSort={{ key: 'detected_sort', dir: 'desc' }}
-                ariaLabel="Incidents"
-                onRowClick={(row) => openIncident(row.id)}
-                tableClassName="custom-table al-table"
-              />
-            </div>
-          ) : (
-            <div className="al-inc-grid al-pad">
-              {incRows.map((inc) => {
-                const { backendLabel, rule } = parseIncidentTitle(inc.title);
-                const activeNow = alerts.filter(
-                  (a) => a.backend_id === inc.backend_id && String(inc.title).endsWith(a.alert_type) && a.status === 'ACTIVE',
-                ).length;
-                const activity = formatActivity(inc.last_detected_at);
-                const headline = String(rule || inc.title || inc.backend_id || 'Incident').replace(/_/g, ' ');
-                const backend = backendLabel || inc.backend_id;
-                return (
-                  <article
-                    key={inc.incident_id}
-                    className="card al-inc-card dvt-card--clickable"
-                    tabIndex={0}
-                    role="button"
-                    onClick={() => openIncident(inc.incident_id)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openIncident(inc.incident_id); } }}
-                  >
-                    <header className="al-inc-card__head">
-                      <div>
-                        <span className="al-inc-card__title">{headline}</span>
-                        <p className="al-inc-card__meta">
-                          <BackendNavLink
-                            backendId={inc.backend_id}
-                            label={backend}
-                            onOpen={openBackend}
-                            onFilter={toggleBackendFilter}
-                            stopRow={stopRow}
-                          />
-                          {' · '}{inc.alert_count} alerts · {activeNow} active · {activity}
-                        </p>
-                      </div>
-                      <div className="al-inc-card__badges">
-                        <SevBadge severity={inc.severity} />
-                        <StatusBadge status={inc.status} />
-                      </div>
-                    </header>
-                    <dl className="al-inc-card__stats">
-                      <div><dt>Owner</dt><dd>{inc.owner || inc.acknowledged_by || 'No owner'}</dd></div>
-                      <div><dt>Last activity</dt><dd className="al-nowrap" title={formatIST(inc.last_detected_at, false)}>{activity}</dd></div>
-                    </dl>
-                    <footer className="al-inc-card__foot" onClick={stopRow} onKeyDown={stopRow}>
-                      <button type="button" className="btn btn-secondary btn--xs" onClick={() => openIncident(inc.incident_id)}>Open workspace</button>
-                      <div className="al-actions">{incActions(inc)}</div>
-                    </footer>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-          {incLayout === 'grid' && <ListPager page={incCur} pages={incPages} onPage={setIncPage} />}
-        </section>
+        <IncidentsPanel
+          alerts={alerts}
+          filteredIncidents={filteredIncidents}
+          incActions={incActions}
+          incCur={incCur}
+          incLayout={incLayout}
+          incPages={incPages}
+          incQuery={incQuery}
+          incRows={incRows}
+          incidents={incidents}
+          openBackend={openBackend}
+          openIncident={openIncident}
+          setIncLayout={setIncLayout}
+          setIncPage={setIncPage}
+          setIncQuery={setIncQuery}
+          stopRow={stopRow}
+          toggleBackendFilter={toggleBackendFilter}
+        />
       ) : (
         <>
-          <section className="card al-card al-card--list" aria-label="Alert list" data-tour="page-alert-filters">
-            <FilterBar
-              className="al-toolbar filter-bar--inline"
-              search={query}
-              onSearchChange={setQuery}
-              searchPlaceholder="Search alerts, backends, qubits, rules…"
-              searchLabel="Search alerts"
-              count={listCountLabel}
-              actions={(
-                <>
-                  {filtersActive ? (
-                    <button type="button" className="btn btn-secondary btn--xs" onClick={clearFilters}>Clear filters</button>
-                  ) : null}
-                  <button type="button" className={`btn btn-secondary btn--xs${grouped ? ' is-active' : ''}`} aria-pressed={grouped} onClick={() => setGrouped((g) => !g)}>
-                    {grouped ? 'Grouped by rule' : 'Show every alert'}
-                  </button>
-                  <ViewModeToggle value={listLayout} onChange={setListLayout} />
-                </>
-              )}
-            >
-              <label className="outline-field">
-                <span>Sort</span>
-                <select
-                  className="input-control"
-                  value={`${sort.key}:${sort.dir}`}
-                  aria-label="Sort alerts"
-                  onChange={(e) => {
-                    const [key, dir] = e.target.value.split(':');
-                    setSort({ key, dir });
-                  }}
-                >
-                  <option value="severity:asc">Severity (critical first)</option>
-                  <option value="severity:desc">Severity (low first)</option>
-                  <option value="latest:desc">Latest detected</option>
-                  <option value="latest:asc">Oldest detected</option>
-                  <option value="backend:asc">Backend (A–Z)</option>
-                  <option value="type:asc">Rule (A–Z)</option>
-                </select>
-              </label>
-              <label className="outline-field">
-                <span>Severity</span>
-                <select className="input-control" value={sevF} onChange={(e) => applySevF(e.target.value)} aria-label="Filter by severity">
-                  <option value="ALL">All</option>
-                  {SEVERITIES.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </label>
-              <label className="outline-field">
-                <span>Status</span>
-                <select className="input-control" value={statusF} onChange={(e) => applyStatusF(e.target.value)} aria-label="Filter by status">
-                  <option value="ALL">All</option>
-                  {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </label>
-              <label className="outline-field">
-                <span>Backend</span>
-                <select className="input-control" value={scopeBackend} onChange={(e) => setBackend(e.target.value)}>
-                  <option value="">All ({backends.length})</option>
-                  {backends.map((b) => <option key={b} value={b}>{b}</option>)}
-                </select>
-              </label>
-            </FilterBar>
-
-            {listLayout === 'grid' ? (
-              <div className="dvt-grid al-alert-grid">
-                {pageRows.length === 0 ? (
-                  <div style={{ gridColumn: '1 / -1' }}><TableEmpty as="block" title={alerts.length === 0 ? 'No alerts recorded' : 'No alerts match filters'} message={alerts.length === 0 ? 'No alerts in the store.' : `Filters exclude all ${alerts.length} stored alerts.`} action={alerts.length ? <button type="button" className="btn btn-secondary btn--xs" onClick={clearFilters}>Clear filters</button> : undefined} /></div>
-                ) : pageRows.map((g) => {
-                  const multi = grouped && g.count > 1;
-                  const a = g.items[0];
-                  return (
-                    <article
-                      key={g.key}
-                      className={`dvt-card al-alert-card${!multi ? ' dvt-card--clickable' : ''}`}
-                      data-severity={g.worst}
-                      tabIndex={!multi ? 0 : undefined}
-                      role={!multi ? 'button' : undefined}
-                      onClick={!multi ? () => openAlert(a.alert_id) : undefined}
-                      onKeyDown={!multi ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(a.alert_id); } } : undefined}
-                    >
-                      <header className="dvt-card__head">
-                        <div>
-                          <h4 className="dvt-card__title">{g.type}</h4>
-                          <p className="dvt-card__meta">
-                            <BackendNavLink
-                              backendId={g.backend}
-                              label={formatBackendTitle({ backend_id: g.backend })}
-                              onOpen={openBackend}
-                              onFilter={toggleBackendFilter}
-                              stopRow={stopRow}
-                            />
-                            {multi ? ` · ${g.count} alerts` : ''}
-                          </p>
-                        </div>
-                        <SevBadge severity={g.worst} />
-                      </header>
-                      <dl className="dvt-card__stats">
-                        <div><dt>Signal</dt><dd>{formatObservedVsThresholdGroup(g)}</dd></div>
-                        <div><dt>Latest</dt><dd>{formatIST(g.latestIso, false)}</dd></div>
-                      </dl>
-                      <footer className="dvt-card__foot al-card-foot" onClick={stopRow} onKeyDown={stopRow}>
-                        {multi ? (
-                          <div className="al-card-actions">
-                            {g.open.length > 0 && perms.canAckAlerts && (
-                              <button type="button" className="al-icon-btn" title={`Acknowledge ${g.open.length}`} aria-label={`Acknowledge ${g.open.length}`} onClick={() => bulk('acknowledge', g.open)}>
-                                <Eye size={16} aria-hidden />
-                                <span className="al-icon-btn__n">{g.open.length}</span>
-                              </button>
-                            )}
-                            {g.unresolved.length > 0 && perms.canResolveAlerts && (
-                              <button type="button" className="al-icon-btn al-icon-btn--primary" title={`Resolve ${g.unresolved.length}`} aria-label={`Resolve ${g.unresolved.length}`} onClick={() => bulk('resolve', g.unresolved)}>
-                                <CheckCircle2 size={16} aria-hidden />
-                                <span className="al-icon-btn__n">{g.unresolved.length}</span>
-                              </button>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="al-card-actions">
-                            <button type="button" className="al-icon-btn" title="Open details" aria-label="Open details" onClick={() => openAlert(a.alert_id)}>
-                              <PanelRightOpen size={16} aria-hidden />
-                            </button>
-                            {rowActions(a, { compact: true })}
-                          </div>
-                        )}
-                      </footer>
-                    </article>
-                  );
-                })}
-                {hasMoreAlerts ? (
-                  <footer className="al-list-foot al-list-foot--grid">
-                    <button type="button" className="btn btn-secondary btn--xs" disabled={loadingMore} onClick={loadMoreAlerts}>
-                      {loadingMore ? 'Loading…' : 'Load older'}
-                    </button>
-                  </footer>
-                ) : null}
-              </div>
-            ) : !grouped ? (
-              <EnterpriseDataTable
-                rows={rows.map((g) => {
-                  const a = g.items[0];
-                  return {
-                    id: a.alert_id,
-                    alert_id: a.alert_id,
-                    severity_rank: sevRank(g.worst),
-                    severity: g.worst,
-                    type: g.type,
-                    backend: g.backend,
-                    status: a.status,
-                    observed: formatObservedVsThreshold(a),
-                    latest_sort: g.latest,
-                    latest: formatIST(g.latestIso, false),
-                    qubit: qubitOf(a) || '',
-                    _alert: a,
-                  };
-                })}
-                columns={[
-                  {
-                    key: 'severity_rank',
-                    label: 'Severity',
-                    defaultSortDir: 'asc',
-                    render: (row) => <SevBadge severity={row.severity} />,
-                  },
-                  {
-                    key: 'type',
-                    label: 'Rule',
-                    render: (row) => (
-                      <>
-                        <b>{row.type}</b>
-                        {row.qubit ? <div className="al-sub">{row.qubit}</div> : null}
-                      </>
-                    ),
-                  },
-                  {
-                    key: 'backend',
-                    label: 'Backend',
-                    render: (row) => (
-                      <BackendNavLink
-                        backendId={row.backend}
-                        label={formatBackendTitle({ backend_id: row.backend })}
-                        onOpen={openBackend}
-                        onFilter={toggleBackendFilter}
-                        stopRow={stopRow}
-                      />
-                    ),
-                  },
-                  {
-                    key: 'status',
-                    label: 'Status',
-                    render: (row) => <StatusBadge status={row.status} />,
-                  },
-                  { key: 'observed', label: 'Signal', className: 'al-nowrap' },
-                  { key: 'latest_sort', label: 'Latest detected (IST)', defaultSortDir: 'desc', render: (row) => row.latest },
-                  {
-                    key: 'alert_id',
-                    label: 'Actions',
-                    sortable: false,
-                    render: (row) => (
-                      <div className="dvt-actions al-actions" onClick={stopRow} onKeyDown={stopRow}>
-                        <button type="button" className="btn btn-secondary btn--xs" onClick={() => openAlert(row.alert_id)}>Details</button>
-                        {rowActions(row._alert)}
-                      </div>
-                    ),
-                  },
-                ]}
-                hideToolbar
-                pageSize={15}
-                initialSort={{ key: 'severity_rank', dir: 'asc' }}
-                ariaLabel="Alerts"
-                onRowClick={(row) => openAlert(row.alert_id)}
-                tableClassName="custom-table al-table"
-                hideToolbarCount
-                emptyTitle={alerts.length === 0 ? 'No alerts recorded' : 'No alerts match filters'}
-                emptyMessage={alerts.length === 0 ? 'No alerts in the store.' : `Filters exclude all ${alerts.length} stored alerts.`}
-              />
-            ) : (
-            <div className="table-container">
-              <table className="custom-table al-table">
-                <thead>
-                  <tr>
-                    <th className="al-narrow"><span className="sr-only">Expand</span></th>
-                    {sortTh('severity', 'Severity')}
-                    {sortTh('type', 'Rule')}
-                    {sortTh('backend', 'Backend')}
-                    {sortTh('count', 'Alerts')}
-                    <th>Signal</th>
-                    {sortTh('latest', 'Latest detected (IST)')}
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pageRows.length === 0 ? (
-                    <TableEmpty
-                      colSpan={8}
-                      title={alerts.length === 0 ? 'No alerts recorded' : 'No alerts match filters'}
-                      message={alerts.length === 0 ? 'No alerts in the store.' : `Filters exclude all ${alerts.length} stored alerts.`}
-                      action={alerts.length ? <button type="button" className="btn btn-secondary btn--xs" onClick={clearFilters}>Clear filters</button> : undefined}
-                    />
-                  ) : pageRows.map((g) => {
-                    const multi = grouped && g.count > 1;
-                    const a = g.items[0];
-                    const open = expanded.has(g.key);
-                    return (
-                      <React.Fragment key={g.key}>
-                        <tr
-                          className={multi ? 'al-group-row' : 'al-row-clickable'}
-                          tabIndex={!multi ? 0 : undefined}
-                          role={!multi ? 'button' : undefined}
-                          onClick={!multi ? () => openAlert(a.alert_id) : undefined}
-                          onKeyDown={!multi ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(a.alert_id); } } : undefined}
-                        >
-                          <td>{multi && (
-                            <button type="button" className="al-twist" aria-expanded={open} aria-label={`${open ? 'Collapse' : 'Expand'} ${g.count} alerts for ${g.backend} ${g.type}`} onClick={(e) => { stopRow(e); toggleExpand(g.key); }}>
-                              {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                            </button>
-                          )}</td>
-                          <td><SevBadge severity={g.worst} />{multi && <div className="al-sub"><Breakdown counts={g.sev} order={SEVERITIES} /></div>}</td>
-                          <td><b>{g.type}</b>{!multi && qubitOf(a) && <div className="al-sub">{qubitOf(a)}</div>}</td>
-                          <td>
-                            <BackendNavLink
-                              backendId={g.backend}
-                              label={formatBackendTitle({ backend_id: g.backend })}
-                              onOpen={openBackend}
-                              onFilter={toggleBackendFilter}
-                              stopRow={stopRow}
-                            />
-                          </td>
-                          <td>{multi ? <><b>{g.count}</b><div className="al-sub"><Breakdown counts={g.st} order={STATUSES} /></div></> : <StatusBadge status={a.status} />}</td>
-                          <td className="al-nowrap">{formatObservedVsThresholdGroup(g)}</td>
-                          <td className="al-nowrap">{formatIST(g.latestIso, false)}</td>
-                          <td>
-                            <div className="dvt-actions al-actions" onClick={stopRow} onKeyDown={stopRow}>
-                              {multi ? (
-                                <>
-                                  <button type="button" className="btn btn-secondary btn--xs" onClick={() => toggleExpand(g.key)}>{open ? 'Hide' : 'Expand'}</button>
-                                  {g.open.length > 0 && perms.canAckAlerts && (
-                                    <button type="button" className="btn btn-secondary btn--xs" onClick={() => bulk('acknowledge', g.open)}>Ack {g.open.length}</button>
-                                  )}
-                                  {g.unresolved.length > 0 && perms.canResolveAlerts && (
-                                    <button type="button" className="btn btn-secondary btn--xs" onClick={() => bulk('resolve', g.unresolved)}>Resolve {g.unresolved.length}</button>
-                                  )}
-                                </>
-                              ) : (
-                                <>
-                                  <button type="button" className="btn btn-secondary btn--xs" onClick={(e) => { stopRow(e); openAlert(a.alert_id); }}>Details</button>
-                                  {rowActions(a)}
-                                </>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                        {multi && open && (() => {
-                          const kids = g.items.toSorted((x, y) => sevRank(x.severity) - sevRank(y.severity) || String(x.resource_id).localeCompare(String(y.resource_id), undefined, { numeric: true }));
-                          const cpages = Math.max(1, Math.ceil(kids.length / CHILD_PAGE));
-                          const cp = Math.min(childPage[g.key] || 1, cpages);
-                          const shown = kids.slice((cp - 1) * CHILD_PAGE, cp * CHILD_PAGE);
-                          return (
-                            <>
-                              {shown.map((c) => (
-                                <tr
-                                  key={c.alert_id}
-                                  className="al-child-row al-row-clickable"
-                                  tabIndex={0}
-                                  role="button"
-                                  onClick={() => openAlert(c.alert_id)}
-                                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
-                                >
-                                  <td />
-                                  <td><SevBadge severity={c.severity} /></td>
-                                  <td>{qubitOf(c) || c.resource_type}<div className="al-sub">{c.alert_id}</div></td>
-                                  <td />
-                                  <td><StatusBadge status={c.status} /></td>
-                                  <td className="al-nowrap">{formatObservedVsThreshold(c)}</td>
-                                  <td className="al-nowrap">{formatIST(c.detected_at, false)}</td>
-                                  <td><div className="dvt-actions al-actions" onClick={stopRow} onKeyDown={stopRow}><button type="button" className="btn btn-secondary btn--xs" onClick={() => openAlert(c.alert_id)}>Details</button>{rowActions(c)}</div></td>
-                                </tr>
-                              ))}
-                              {cpages > 1 && (
-                                <tr className="al-child-row">
-                                  <td colSpan={8}>
-                                    <ListPager
-                                      page={cp}
-                                      pages={cpages}
-                                      onPage={(n) => setChildPage((p) => ({ ...p, [g.key]: n }))}
-                                    />
-                                  </td>
-                                </tr>
-                              )}
-                            </>
-                          );
-                        })()}
-                      </React.Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            )}
-            {listLayout === 'grid' && pages > 1 && <ListPager page={curPage} pages={pages} onPage={setPage} />}
-            {listLayout !== 'grid' && hasMoreAlerts ? (
-              <footer className="al-list-foot">
-                <button type="button" className="btn btn-secondary btn--xs" disabled={loadingMore} onClick={loadMoreAlerts}>
-                  {loadingMore ? 'Loading…' : 'Load older'}
-                </button>
-              </footer>
-            ) : null}
-          </section>
+          <AlertListPanel
+            CHILD_PAGE={CHILD_PAGE}
+            alerts={alerts}
+            applySevF={applySevF}
+            applyStatusF={applyStatusF}
+            backends={backends}
+            bulk={bulk}
+            childPage={childPage}
+            clearFilters={clearFilters}
+            curPage={curPage}
+            expanded={expanded}
+            filtersActive={filtersActive}
+            grouped={grouped}
+            hasMoreAlerts={hasMoreAlerts}
+            listCountLabel={listCountLabel}
+            listLayout={listLayout}
+            loadMoreAlerts={loadMoreAlerts}
+            loadingMore={loadingMore}
+            openAlert={openAlert}
+            openBackend={openBackend}
+            pageRows={pageRows}
+            pages={pages}
+            perms={perms}
+            query={query}
+            rowActions={rowActions}
+            rows={rows}
+            scopeBackend={scopeBackend}
+            setBackend={setBackend}
+            setChildPage={setChildPage}
+            setGrouped={setGrouped}
+            setListLayout={setListLayout}
+            setPage={setPage}
+            setQuery={setQuery}
+            setSort={setSort}
+            sevF={sevF}
+            sort={sort}
+            sortTh={sortTh}
+            statusF={statusF}
+            stopRow={stopRow}
+            toggleBackendFilter={toggleBackendFilter}
+            toggleExpand={toggleExpand}
+          />
 
           <CollapsibleSection id="al-chart-h" title="Alert detections · last 24 hours" help="New alerts created per hour (IST), stacked by severity. Not the same as how many are still ACTIVE." className="card al-card al-pad al-chart-card" defaultOpen>
             <p className="page-hint al-chart-hint">New detections per hour by severity — not the same as currently active count.</p>
             <QtECharts option={trendOption} style={{ height: 220, width: '100%' }} />
           </CollapsibleSection>
 
-          <section className="al-summary" aria-label="Alert summary">
-            <CollapsibleSection id="al-matrix-h" title="Severity × status" defaultOpen help="Click a cell to filter the table to that severity and status. Matrix counts use the loaded alert slice only (newest 500 by default) — fleet totals are in the scope banner and KPI row." className="card al-card al-pad">
-              <table className="al-matrix">
-                <thead><tr><th scope="col"><span className="sr-only">Severity</span></th>{STATUSES.map((s) => <th key={s} scope="col">{s.toLowerCase()}</th>)}</tr></thead>
-                <tbody>
-                  {SEVERITIES.filter((s) => sevTotal(s) > 0 || s !== 'INFO').map((s) => (
-                    <tr key={s}>
-                      <th scope="row"><SevBadge severity={s} /></th>
-                      {STATUSES.map((st) => {
-                        const n = stats.m[`${s}|${st}`] || 0;
-                        const on = sevF === s && statusF === st;
-                        return (
-                          <td key={st}>
-                            <button type="button" className="al-cell" aria-pressed={on} disabled={!n} title={`Filter: ${s} ${st}`} onClick={() => { applySevF(on ? 'ALL' : s); applyStatusF(on ? 'ALL' : st); }}>{n}</button>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </CollapsibleSection>
-            <CollapsibleSection id="al-backend-h" title="Active alerts by backend" defaultOpen help="Share of currently ACTIVE alerts. Click a backend to filter the list. Red = critical, amber = warning." className="card al-card al-pad">
-              {stats.byBackend.length === 0 ? <p className="page-hint">No active alerts.</p> : (
-                <ul className="al-rank">
-                  {stats.byBackend.map((b) => (
-                    <li key={b.id}>
-                      <button type="button" className="al-rank__row" aria-pressed={scopeBackend === b.id} onClick={() => setBackend(scopeBackend === b.id ? '' : b.id)} title="Filter table to this backend">
-                        <span className="al-rank__name">{formatBackendTitle({ backend_id: b.id })}</span>
-                        <span className="al-rank__bar" aria-hidden>
-                          <span className="al-rank__seg al-rank__seg--crit" style={{ width: `${(b.CRITICAL / stats.byBackend[0].total) * 100}%` }} />
-                          <span className="al-rank__seg al-rank__seg--warn" style={{ width: `${(b.WARNING / stats.byBackend[0].total) * 100}%` }} />
-                        </span>
-                        <span className="al-rank__n">{b.CRITICAL} crit · {b.WARNING} warn</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CollapsibleSection>
-          </section>
+          <AlertSummaryPanel
+            applySevF={applySevF}
+            applyStatusF={applyStatusF}
+            scopeBackend={scopeBackend}
+            setBackend={setBackend}
+            sevF={sevF}
+            sevTotal={sevTotal}
+            stats={stats}
+            statusF={statusF}
+          />
 
 
         </>

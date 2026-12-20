@@ -111,14 +111,24 @@ export function AuthShell({
   )
 }
 
-export function Field({ label, forId, children, hint, className = '' }) {
+export function Field({ label, forId, children, hint, error, className = '' }) {
+  const errId = error ? `${forId}-err` : undefined
+  const control = error && React.isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type)
+    ? React.cloneElement(children, {
+        'aria-invalid': true,
+        'aria-describedby': errId,
+        className: `${children.props.className || ''} auth-field--invalid`.trim(),
+      })
+    : children
   return (
     <div className={`auth-outline-field ${className}`.trim()}>
       <label htmlFor={forId} className="auth-outline-field__name">
         {label}
       </label>
-      {children}
-      {hint ? <p className="auth-outline-field__hint">{hint}</p> : null}
+      {control}
+      {error ? (
+        <p id={errId} className="auth-field-error" role="alert">{error}</p>
+      ) : hint ? <p className="auth-outline-field__hint">{hint}</p> : null}
     </div>
   )
 }

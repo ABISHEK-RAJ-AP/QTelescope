@@ -4,6 +4,7 @@ import { Check, X } from 'lucide-react';
 import { api } from '../services/api';
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import './AddBackendWizard.css';
+import { urlProblem } from '../lib/validators.js';
 
 const STEPS = [
   { id: 'provider', label: 'Choose provider' },
@@ -94,8 +95,10 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
     });
   }, [providers, filter]);
 
+  const endpointProblem = urlProblem(endpoint);
   const saveAndDiscover = useCallback(async () => {
     if (!provider) return;
+    if (endpointProblem) { setCredError(true); return; }
     setBusy(true);
     setMsg(null);
     try {
@@ -117,7 +120,7 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
     } finally {
       setBusy(false);
     }
-  }, [provider, token, endpoint, onClose, onComplete]);
+  }, [provider, token, endpoint, endpointProblem, onClose, onComplete]);
 
   if (!open) return null;
 
@@ -252,14 +255,16 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
                       id="bk-wizard-endpoint"
                       type="url"
                       value={endpoint}
-                      aria-invalid={credError && urlRequired ? 'true' : undefined}
+                      aria-invalid={credError && (urlRequired || endpointProblem) ? 'true' : undefined}
                       onChange={(e) => { setEndpoint(e.target.value); setCredError(false); }}
                       placeholder={provider.endpoint_url || 'https://…'}
                     />
                     <span className="bk-wizard__field-hint">
                       {urlField.required === false ? 'Optional custom gateway URL.' : 'Controller URL for on-prem discovery.'}
                     </span>
-                    {credError && urlRequired && (
+                    {credError && endpointProblem ? (
+                      <span className="bk-wizard__field-error" role="alert">{endpointProblem}</span>
+                    ) : credError && urlRequired && (
                       <span className="bk-wizard__field-error" role="alert">
                         {(urlField.label || 'Endpoint URL')} is required.
                       </span>
@@ -309,7 +314,7 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
               className="btn btn-primary"
               disabled={!isAdmin || (step === 0 && !selected)}
               onClick={() => {
-                if (step === 1 && (tokenRequired || urlRequired)) {
+                if (step === 1 && (tokenRequired || urlRequired || endpointProblem)) {
                   setCredError(true);
                   return;
                 }

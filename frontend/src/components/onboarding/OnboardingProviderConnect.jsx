@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, Eye, EyeOff, KeyRound, Loader2, X } from 'lucide-react';
 import { api } from '@/services/api';
 import { Field, fieldClass } from '@/components/AuthShell';
+import { urlProblem } from '../../lib/validators.js';
 
 function isLiveAdapter(p) {
   return p?.adapter === 'live' || p?.adapter_status === 'LIVE';
@@ -82,6 +83,7 @@ function CredentialModal({
   const [showSecret, setShowSecret] = useState({});
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [touchedKeys, setTouchedKeys] = useState({});
 
   const panelRef = useModalA11y(onClose);
 
@@ -107,8 +109,19 @@ function CredentialModal({
     });
   };
 
+  const fieldProblem = (field) => {
+    if (field.in === 'endpoint_url') return urlProblem(fieldValue(field), { required: field.required === true });
+    return null;
+  };
+  const shownProblem = (field) => (touchedKeys[field.key] || touchedKeys.all ? fieldProblem(field) : null);
+
   const saveAndVerify = async (e) => {
     e.preventDefault();
+    if ((provider.fields || []).some((f) => fieldProblem(f))) {
+      setTouchedKeys({ all: true });
+      setFeedback({ type: 'error', text: 'Fix the highlighted fields and try again.' });
+      return;
+    }
     if (!isAdmin) {
       setFeedback({ type: 'info', text: 'An administrator must save provider credentials.' });
       return;
@@ -211,10 +224,11 @@ function CredentialModal({
               );
             }
             return (
-              <Field key={field.key} label={field.label} forId={inputId}>
+              <Field key={field.key} label={field.label} forId={inputId} error={shownProblem(field)}>
                 <input
                   id={inputId}
                   name={field.key}
+                  onBlur={() => setTouchedKeys((k) => ({ ...k, [field.key]: true }))}
                   type={field.in === 'endpoint_url' ? 'url' : 'text'}
                   className={fieldClass}
                   value={fieldValue(field)}

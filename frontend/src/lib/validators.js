@@ -35,3 +35,12 @@ export function quietHoursProblem(start, end) {
 export function maxLengthProblem(value, max, label = 'This field') {
   return (value || '').length > max ? `${label} must be ${max} characters or fewer.` : null;
 }
+
+/** Generic http(s) URL check; the server additionally blocks unsafe/private targets. @returns {string|null} */
+export function urlProblem(value, { required = false } = {}) {
+  const v = (value || '').trim();
+  if (!v) return required ? 'Enter the URL.' : null;
+  let url;
+  try { url = new URL(v); } catch { return 'Enter a full URL, for example https://qpu.example.org/api.'; }
+  return url.protocol === 'http:' || url.protocol === 'https:' ? null : 'The URL must start with http:// or https://.';
+}

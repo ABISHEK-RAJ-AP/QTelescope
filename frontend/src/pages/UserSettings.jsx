@@ -23,7 +23,7 @@ import { WorkspaceTab } from './settings/WorkspaceTab.jsx';
 import { PlatformDataModeCard } from './settings/PlatformDataModeCard.jsx';
 import { PrivacyTab } from './settings/PrivacyTab.jsx';
 import { AccessibilityTab } from './settings/AccessibilityTab.jsx';
-import { NAV_GROUPS, initials, profileSnapshot, prefsSnapshot } from './settings/settingsHelpers.js';
+import { NAV_GROUPS, PREF_DEFAULTS, initials, profileSnapshot, prefsSnapshot } from './settings/settingsHelpers.js';
 
 export function UserSettings({ currentUser, onUserUpdate }) {
   const { theme, setTheme } = useTheme();

@@ -6,6 +6,8 @@ import { CaptchaField } from '@/components/CaptchaField'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/services/api'
 import { COPY } from '@/copy/operator.js'
+import { emailProblem } from '../lib/validators.js'
+import { useFieldErrors } from '../hooks/useFieldErrors.js'
 
 export function ForgotUsernamePage() {
   const [email, setEmail] = useState('')
@@ -15,9 +17,11 @@ export function ForgotUsernamePage() {
   const [captchaId, setCaptchaId] = useState('')
   const [captchaCode, setCaptchaCode] = useState('')
   const [captchaKey, setCaptchaKey] = useState(0)
+  const f = useFieldErrors({ email: emailProblem(email, { required: true }) })
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (!f.check({ email: 'forgot-email' })) return
     setBusy(true)
     setMessage('')
     setError('')
@@ -65,7 +69,7 @@ export function ForgotUsernamePage() {
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <Field label="Account email" forId="forgot-email">
+        <Field label="Account email" forId="forgot-email" error={f.shown('email')}>
           <input
             id="forgot-email"
             type="email"
@@ -73,6 +77,7 @@ export function ForgotUsernamePage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => f.touch('email')}
             className={fieldClass}
           />
         </Field>

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { api } from '@/services/api'
 import { COPY } from '@/copy/operator.js'
 import { passwordProblem } from '../lib/passwordPolicy.js'
+import { useFieldErrors } from '../hooks/useFieldErrors.js'
 
 export function ResetPasswordPage() {
   const [params] = useSearchParams()
@@ -20,19 +21,16 @@ export function ResetPasswordPage() {
   const [captchaId, setCaptchaId] = useState('')
   const [captchaCode, setCaptchaCode] = useState('')
   const [captchaKey, setCaptchaKey] = useState(0)
+  const f = useFieldErrors({
+    token: !tokenFromUrl && !token.trim() ? 'Enter the reset token from your email.' : null,
+    password: passwordProblem(password),
+    confirm: !confirm ? 'Confirm the new password.' : confirm !== password ? 'Passwords do not match.' : null,
+  })
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
-    const pwIssue = passwordProblem(password)
-    if (pwIssue) {
-      setError(pwIssue)
-      return
-    }
-    if (password !== confirm) {
-      setError('Password confirmation does not match.')
-      return
-    }
+    if (!f.check({ token: 'reset-token', password: 'reset-password', confirm: 'reset-confirm' })) return
     if (!captchaCode.trim()) {
       setError('Enter the characters shown in the image.')
       return
@@ -70,29 +68,31 @@ export function ResetPasswordPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {!tokenFromUrl && (
-          <Field label="Reset token" forId="reset-token">
-            <input id="reset-token" value={token} onChange={(e) => setToken(e.target.value)} className={fieldClass} required />
+          <Field label="Reset token" forId="reset-token" error={f.shown('token')}>
+            <input id="reset-token" value={token} onChange={(e) => setToken(e.target.value)} onBlur={() => f.touch('token')} className={fieldClass} required />
           </Field>
         )}
-        <Field label="New password" forId="reset-password" hint="At least 8 characters; avoid common passwords">
+        <Field label="New password" forId="reset-password" error={f.shown('password')} hint="At least 8 characters; avoid common passwords">
           <input
             id="reset-password"
             type="password"
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            onBlur={() => f.touch('password')}
             className={fieldClass}
             required
             minLength={8}
           />
         </Field>
-        <Field label="Confirm password" forId="reset-confirm">
+        <Field label="Confirm password" forId="reset-confirm" error={f.shown('confirm')}>
           <input
             id="reset-confirm"
             type="password"
             autoComplete="new-password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
+            onBlur={() => f.touch('confirm')}
             className={fieldClass}
             required
             minLength={8}
