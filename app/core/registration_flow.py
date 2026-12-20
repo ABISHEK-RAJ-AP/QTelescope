@@ -38,7 +38,7 @@ def validate_new_account_fields(
 ) -> Tuple[str, str, str]:
     u = normalize_username(username)
     e = normalize_email(email)
-    bound_password(password)
+    bound_password(password, u)
     if u in (settings.ADMIN_USERNAME, settings.USER_USERNAME, settings.SUPERADMIN_USERNAME):
         raise HTTPException(status_code=409, detail="That username is reserved.")
     reject_client_requested_privileged_role(role)

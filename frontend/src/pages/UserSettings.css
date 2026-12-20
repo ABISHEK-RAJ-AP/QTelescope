@@ -1087,3 +1087,6 @@
 @media (max-width: 600px) {
   .us-status__value { white-space: normal; overflow-wrap: anywhere; font-size: 1rem; }
 }
+
+.us-hint { margin: -4px 0 0; font-size: 0.8125rem; color: var(--text-muted); }
+.us-hint--error { color: var(--status-critical, #b42318); }

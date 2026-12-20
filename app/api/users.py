@@ -61,7 +61,7 @@ class UserInviteBody(BaseModel):
     full_name: str = Field(default="", max_length=120)
     org: str = Field(default="", max_length=200)
     role: str = Field(default="Operator", min_length=2, max_length=40)
-    password: str = Field(min_length=6, max_length=128)
+    password: str = Field(min_length=1, max_length=128)
 
 
 class CustomRoleBody(BaseModel):
@@ -81,8 +81,8 @@ class TotpDisableBody(BaseModel):
 
 class PasswordChangeBody(BaseModel):
     current_password: str = Field(min_length=1)
-    new_password: str = Field(min_length=6)
-    confirm_password: str = Field(min_length=6)
+    new_password: str = Field(min_length=1, max_length=256)
+    confirm_password: str = Field(min_length=1, max_length=256)
 
 
 def _profile(username: str, session_role: Optional[str] = None) -> Dict[str, Any]:
@@ -343,7 +343,7 @@ def invite_user(
 
     username = normalize_username(body.username)
     email = normalize_email(body.email)
-    bound_password(body.password)
+    bound_password(body.password, body.username)
     if username in (settings.ADMIN_USERNAME, settings.USER_USERNAME, settings.SUPERADMIN_USERNAME):
         raise HTTPException(status_code=409, detail="That username is reserved.")
     users = load_all_users()
@@ -437,6 +437,9 @@ def change_password(
         raise HTTPException(status_code=401, detail="Authentication required.")
     if body.new_password != body.confirm_password:
         raise HTTPException(status_code=400, detail="Password confirmation does not match.")
+    from app.core.identity import bound_password
+
+    bound_password(body.new_password, username)
     from app.api.auth import _hash_password, _verify_password
     from app.core.config import settings
     from app.core.sessions import revoke_other_sessions
@@ -452,7 +455,7 @@ def change_password(
     if _verify_password(body.current_password, stored):
         current_ok = True
     if not current_ok:
-        raise HTTPException(status_code=401, detail="Current password is incorrect.")
+        raise HTTPException(status_code=400, detail="Current password is incorrect.")
     rec["password_hash"] = _hash_password(body.new_password)
     upsert_user(username, rec)
     if token:

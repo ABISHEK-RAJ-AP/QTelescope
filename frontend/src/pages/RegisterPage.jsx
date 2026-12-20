@@ -36,6 +36,7 @@ import { markOnboardingPending } from '@/lib/onboardingState'
 import { dismissRegistrationOtpToast, notifyRegistrationOtp, notifyWarn } from '@/lib/toast'
 import { COPY } from '@/copy/operator.js'
 import '@/styles/register-cert.css'
+import { passwordProblem } from '../lib/passwordPolicy.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -214,7 +215,7 @@ export function RegisterPage() {
     if (!u || u.length < 3) next.username = 'At least 3 characters.';
     if (!email.trim()) next.email = 'Required.';
     else if (!EMAIL_RE.test(email.trim())) next.email = 'Enter a valid email.';
-    if (!password || password.length < 6) next.password = 'At least 6 characters.';
+    { const pwIssue = passwordProblem(password, u); if (pwIssue) next.password = pwIssue; }
     if (password !== confirmPassword) next.confirmPassword = 'Passwords must match.';
     if (!captchaCode.trim()) next.captcha = 'Enter the image characters.';
     if (!orgValue) next.org = 'Complete organisation details on the previous step.';

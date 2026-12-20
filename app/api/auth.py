@@ -245,15 +245,15 @@ class UsernameRemindRequest(BaseModel):
 
 class ResetPasswordRequest(BaseModel):
     token: str = Field(min_length=8)
-    new_password: str = Field(min_length=6)
-    confirm_password: str = Field(min_length=6)
+    new_password: str = Field(min_length=1, max_length=256)
+    confirm_password: str = Field(min_length=1, max_length=256)
     captcha_id: str = ""
     captcha_code: str = ""
 
 
 class RegisterRequest(BaseModel):
     username: str = Field(min_length=3, max_length=32)
-    password: str = Field(min_length=6, max_length=256)
+    password: str = Field(min_length=1, max_length=256)
     full_name: Optional[str] = Field(default="", max_length=120)
     email: str = Field(max_length=254)
     org: Optional[str] = Field(default="C-DAC", max_length=80)
@@ -724,6 +724,7 @@ def reset_password(req: ResetPasswordRequest, request: Request):
     _consume_captcha(req.captcha_id, req.captcha_code)
     if req.new_password != req.confirm_password:
         raise HTTPException(status_code=400, detail="Password confirmation does not match.")
+    bound_password(req.new_password)  # before the token is consumed, so the user can retry
     username = consume_reset_token(req.token)
     if not username:
         raise HTTPException(status_code=400, detail="Reset link is invalid or expired.")

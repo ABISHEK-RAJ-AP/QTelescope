@@ -21,6 +21,7 @@ import { formatISTTime } from '@/utils/time';
 import { COPY } from '@/copy/operator.js';
 import '@/components/observability/confirmDialog.css';
 import { Empty } from '../ui/Empty.jsx';
+import { passwordProblem } from '../../lib/passwordPolicy.js';
 
 const TEST_USER = /^(chg_|mail_|mfa_|e2e_)/i;
 const USER_SORTS = [
@@ -366,7 +367,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
     const next = {};
     if (!invite.username.trim() || invite.username.trim().length < 3) next.username = true;
     if (!invite.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.email.trim())) next.email = true;
-    if ((invite.password || '').length < 6) next.password = true;
+    if (passwordProblem(invite.password || '', invite.username.trim())) next.password = true;
     const orgForInvite = resolveOrgForInvite(me, orgFilter, inviteOrgPick);
     if (!orgForInvite) next.org = true;
     setInviteFieldErr(next);
@@ -751,7 +752,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
                   </select>
                 </Field>
               ) : null}
-              <Field label="Temporary password" forId="inv-pass">
+              <Field label="Temporary password" forId="inv-pass" hint={inviteFieldErr.password ? "At least 8 characters; avoid common passwords." : undefined}>
                 <div className="admin-access-invite__pass-row">
                   <input
                     id="inv-pass"

@@ -6,6 +6,7 @@ import { CaptchaField } from '@/components/CaptchaField'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/services/api'
 import { COPY } from '@/copy/operator.js'
+import { passwordProblem } from '../lib/passwordPolicy.js'
 
 export function ResetPasswordPage() {
   const [params] = useSearchParams()
@@ -23,8 +24,9 @@ export function ResetPasswordPage() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.')
+    const pwIssue = passwordProblem(password)
+    if (pwIssue) {
+      setError(pwIssue)
       return
     }
     if (password !== confirm) {
@@ -72,7 +74,7 @@ export function ResetPasswordPage() {
             <input id="reset-token" value={token} onChange={(e) => setToken(e.target.value)} className={fieldClass} required />
           </Field>
         )}
-        <Field label="New password" forId="reset-password" hint="Min. 6 characters">
+        <Field label="New password" forId="reset-password" hint="At least 8 characters; avoid common passwords">
           <input
             id="reset-password"
             type="password"
@@ -81,7 +83,7 @@ export function ResetPasswordPage() {
             onChange={(e) => setPassword(e.target.value)}
             className={fieldClass}
             required
-            minLength={6}
+            minLength={8}
           />
         </Field>
         <Field label="Confirm password" forId="reset-confirm">
@@ -93,7 +95,7 @@ export function ResetPasswordPage() {
             onChange={(e) => setConfirm(e.target.value)}
             className={fieldClass}
             required
-            minLength={6}
+            minLength={8}
           />
         </Field>
         <CaptchaField

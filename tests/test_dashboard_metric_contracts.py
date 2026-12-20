@@ -20,7 +20,7 @@ def test_inventory_shows_full_registry_not_provider_filter():
 
 
 def test_alerts_list_uses_drawer_not_immediate_full_page():
-    app = (ROOT / "frontend/src/App.jsx").read_text(encoding="utf-8")
+    app = (ROOT / "frontend/src/App.jsx").read_text(encoding="utf-8") + (ROOT / "frontend/src/app/ConsoleContent.jsx").read_text(encoding="utf-8")
     alerts = (ROOT / "frontend/src/pages/AlertsEvents.jsx").read_text(encoding="utf-8")
     assert "onOpenAlertWorkspace" in app
     assert "onOpenAlertWorkspace" in alerts

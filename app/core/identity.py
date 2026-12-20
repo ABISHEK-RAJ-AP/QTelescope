@@ -39,9 +39,10 @@ def normalize_email(raw: str) -> str:
     return value
 
 
-def bound_password(raw: str) -> str:
-    if raw is None or len(raw) < 6:
-        raise HTTPException(status_code=400, detail="Password must be at least 6 characters.")
-    if len(raw) > PASSWORD_MAX:
-        raise HTTPException(status_code=400, detail="Password is too long.")
+def bound_password(raw: str, username: str = "") -> str:
+    from app.core.password_policy import password_problem
+
+    problem = password_problem(raw or "", username)
+    if problem:
+        raise HTTPException(status_code=400, detail=problem)
     return raw

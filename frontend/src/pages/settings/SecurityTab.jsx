@@ -2,16 +2,18 @@ import { api } from '../../services/api';
 import { notifyError, notifySuccess } from '../../lib/toast.js';
 import { formatIST } from '../../utils/time';
 import { SettingsPasswordField } from '../../components/settings/SettingsPasswordField.jsx';
+import { passwordProblem } from '../../lib/passwordPolicy.js';
 
 export function SecurityTab({ mfa, enroll, otp, setOtp, backups, sessions, sessionsBusy, setSessionConfirm, pwCurrent, setPwCurrent, pwNew, setPwNew, pwConfirm, setPwConfirm, pwBusy, setPwBusy, load, startMfa, disableMfa, otherSessionCount }) {
+  const newPwProblem = passwordProblem(pwNew);
   return (
 <>
               <section className="us-card">
                 <header className="us-card__head">
                   <h2 className="us-card__title">Change password</h2>
                   <p className="us-card__desc">
-                    Changing your password signs you out of other active sessions. Use at least 6 characters;
-                    confirmation must match.
+                    Changing your password signs you out of other active sessions. Use at least 8 characters that are not
+                    a common password; confirmation must match.
                   </p>
                 </header>
                 <div className="us-card__body">
@@ -30,6 +32,7 @@ export function SecurityTab({ mfa, enroll, otp, setOtp, backups, sessions, sessi
                       value={pwNew}
                       onChange={(e) => setPwNew(e.target.value)}
                     />
+                    {pwNew && newPwProblem ? <p className="us-hint us-hint--error" role="status">{newPwProblem}</p> : null}
                     <SettingsPasswordField
                       id="us-pw-confirm"
                       label="Confirm new password"
@@ -37,13 +40,14 @@ export function SecurityTab({ mfa, enroll, otp, setOtp, backups, sessions, sessi
                       value={pwConfirm}
                       onChange={(e) => setPwConfirm(e.target.value)}
                     />
+                    {pwConfirm && pwConfirm !== pwNew ? <p className="us-hint us-hint--error" role="status">Passwords do not match.</p> : null}
                   </div>
                 </div>
                 <div className="us-actions us-actions--inset">
                   <button
                     type="button"
                     className="btn btn-primary"
-                    disabled={pwBusy || !pwCurrent || !pwNew}
+                    disabled={pwBusy || !pwCurrent || !pwNew || Boolean(newPwProblem) || pwNew !== pwConfirm}
                     onClick={async () => {
                       setPwBusy(true);
                       try {
