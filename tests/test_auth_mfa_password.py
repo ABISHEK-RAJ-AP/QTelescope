@@ -173,7 +173,7 @@ def test_change_password_requires_current(monkeypatch):
         headers=headers,
         json={"current_password": "wrong", "new_password": "newpass1", "confirm_password": "newpass1"},
     )
-    assert bad.status_code == 401
+    assert bad.status_code == 400  # a 401 would make the SPA end the session
     ok = client.post(
         "/api/v1/users/me/password",
         headers=headers,
