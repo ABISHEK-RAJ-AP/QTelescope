@@ -5,7 +5,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_calendar_groups_and_paginates():
     cal = (ROOT / "frontend/src/components/observability/OpsMonthCalendar.jsx").read_text(encoding="utf-8")
-    alerts = (ROOT / "frontend/src/pages/AlertsEvents.jsx").read_text(encoding="utf-8")
+    alerts = (ROOT / "frontend/src/pages/AlertsEvents.jsx").read_text(encoding="utf-8") + (
+        ROOT / "frontend/src/pages/alerts/AlertListPanel.jsx"
+    ).read_text(encoding="utf-8")
     assert "groupCalendarEvents" in cal
     modal = (ROOT / "frontend/src/components/observability/OpsCalendarDayModal.jsx").read_text(encoding="utf-8")
     assert "EVENT_PAGE" in modal
