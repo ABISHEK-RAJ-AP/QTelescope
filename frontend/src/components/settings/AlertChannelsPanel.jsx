@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { notifyError, notifySuccess } from '../../lib/toast.js';
 import { Toggle } from '../ui/Toggle.jsx';
 import { ConfirmDialog } from '../observability/ConfirmDialog.jsx';
+import { emailProblem, maxLengthProblem, quietHoursProblem, webhookProblem } from '../../lib/validators.js';
 
 const TYPE_ICON = { email: Mail, slack: MessageSquare, webhook: Webhook };
 const BLANK = { name: '', type: 'slack', target: '', min_severity: 'WARNING', backends: [], quiet_on: false, qs: '22:00', qe: '07:00', crit_bypass: true, enabled: true };
@@ -31,6 +32,8 @@ export function AlertChannelsPanel() {
   const [form, setForm] = useState(null); // { id?, ...fields }
   const [busy, setBusy] = useState('');
   const [del, setDel] = useState(null);
+  const [touched, setTouched] = useState({});
+  const [serverErr, setServerErr] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -41,15 +44,25 @@ export function AlertChannelsPanel() {
   useEffect(() => { load(); }, [load]);
 
   const offset = -new Date().getTimezoneOffset();
-  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  const set = (patch) => { setServerErr(''); setForm((f) => ({ ...f, ...patch })); };
+  const touch = (k) => setTouched((t) => ({ ...t, [k]: true }));
+  const closeForm = () => { setForm(null); setTouched({}); setServerErr(''); };
+  const errors = form ? {
+    name: maxLengthProblem(form.name, 80, 'Name'),
+    target: form.type === 'email' ? emailProblem(form.target, { required: true }) : webhookProblem(form.target, data?.allowed_webhook_hosts || []),
+    quiet: form.quiet_on ? quietHoursProblem(form.qs, form.qe) : null,
+  } : {};
+  const shown = (k) => (touched[k] || touched.all ? errors[k] : null) || (k === 'target' ? serverErr : null);
+  const hasErrors = Object.values(errors).some(Boolean);
 
   const save = async () => {
+    if (hasErrors) { setTouched({ all: true }); return; }
     setBusy('save');
     try {
       await api.saveNotificationChannel(toBody(form, offset), form.id);
       notifySuccess(form.id ? 'Channel updated.' : 'Channel added.');
-      setForm(null); await load();
-    } catch (e) { notifyError(e?.message || 'Could not save channel.'); } finally { setBusy(''); }
+      closeForm(); await load();
+    } catch (e) { setServerErr(e?.message || 'Could not save channel.'); notifyError(e?.message || 'Could not save channel.'); } finally { setBusy(''); }
   };
   const test = async (ch) => {
     setBusy(ch.id);
@@ -76,11 +89,13 @@ export function AlertChannelsPanel() {
         {form && (
           <div className="us-card__body us-channel-form">
             <div className="us-grid">
-              <div className="us-field"><label htmlFor="ch-name">Name</label><input id="ch-name" value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="On-call Slack" /></div>
+              <div className="us-field"><label htmlFor="ch-name">Name</label><input id="ch-name" value={form.name} onChange={(e) => set({ name: e.target.value })} onBlur={() => touch('name')} placeholder="On-call Slack" aria-invalid={Boolean(shown('name'))} aria-describedby={shown('name') ? 'ch-name-err' : undefined} />
+                {shown('name') ? <span id="ch-name-err" className="us-field__error" role="alert">{shown('name')}</span> : null}</div>
               <div className="us-field"><label htmlFor="ch-type">Type</label>
                 <select id="ch-type" value={form.type} onChange={(e) => set({ type: e.target.value })}>{(data.types || []).map((t) => <option key={t} value={t}>{t}</option>)}</select></div>
               <div className="us-field us-field--span2"><label htmlFor="ch-target">{form.type === 'email' ? 'Email address' : 'Webhook URL'}</label>
-                <input id="ch-target" value={form.target} onChange={(e) => set({ target: e.target.value })} placeholder={placeholder} autoComplete="off" />
+                <input id="ch-target" value={form.target} onChange={(e) => set({ target: e.target.value })} onBlur={() => touch('target')} placeholder={placeholder} autoComplete="off" aria-invalid={Boolean(shown('target'))} aria-describedby={shown('target') ? 'ch-target-err' : undefined} />
+                {shown('target') ? <span id="ch-target-err" className="us-field__error" role="alert">{shown('target')}</span> : null}
                 <span className="us-field__hint">{form.id ? 'The saved target is hidden: enter a new one to replace it. ' : ''}{form.type !== 'email' ? `Allowed hosts: ${(data.allowed_webhook_hosts || []).join(', ')}` : 'Mail needs outbound SMTP configured on the server.'}</span></div>
               <div className="us-field"><label htmlFor="ch-sev">Minimum severity</label>
                 <select id="ch-sev" value={form.min_severity} onChange={(e) => set({ min_severity: e.target.value })}>{(data.severities || []).map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
@@ -97,6 +112,7 @@ export function AlertChannelsPanel() {
                 <li className="us-toggle-row us-toggle-row--sub">
                   <div className="us-quiet"><label>From <input type="time" value={form.qs} onChange={(e) => set({ qs: e.target.value })} /></label>
                     <label>To <input type="time" value={form.qe} onChange={(e) => set({ qe: e.target.value })} /></label></div>
+                  {errors.quiet ? <span className="us-field__error" role="alert">{errors.quiet}</span> : null}
                   <label className="us-check"><input type="checkbox" checked={form.crit_bypass} onChange={(e) => set({ crit_bypass: e.target.checked })} /> Critical alerts bypass quiet hours</label>
                 </li>
               )}
@@ -104,8 +120,8 @@ export function AlertChannelsPanel() {
                 <Toggle checked={form.enabled} aria-label="Enabled" onChange={(on) => set({ enabled: on })} /></li>
             </ul>
             <div className="us-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setForm(null)}>Cancel</button>
-              <button type="button" className="btn btn-primary" disabled={busy === 'save' || !form.target.trim()} onClick={save}>{busy === 'save' ? 'Saving…' : form.id ? 'Save channel' : 'Add channel'}</button>
+              <button type="button" className="btn btn-secondary" onClick={closeForm}>Cancel</button>
+              <button type="button" className="btn btn-primary" disabled={busy === 'save'} onClick={save}>{busy === 'save' ? 'Saving…' : form.id ? 'Save channel' : 'Add channel'}</button>
             </div>
           </div>
         )}

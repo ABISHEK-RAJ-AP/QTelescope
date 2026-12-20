@@ -28,10 +28,10 @@ def _bearer_token(authorization: Optional[str] = Header(None, alias="Authorizati
 
 
 class ProfilePatch(BaseModel):
-    full_name: Optional[str] = None
-    email: Optional[str] = None
-    org: Optional[str] = None
-    designation: Optional[str] = None
+    full_name: Optional[str] = Field(default=None, max_length=120)
+    email: Optional[str] = Field(default=None, max_length=254)
+    org: Optional[str] = Field(default=None, max_length=200)
+    designation: Optional[str] = Field(default=None, max_length=120)
 
 
 class PreferencesPatch(BaseModel):
@@ -128,7 +128,17 @@ def patch_me_profile(
     if body.full_name is not None:
         rec["full_name"] = body.full_name.strip()
     if body.email is not None:
-        rec["email"] = body.email.strip()
+        new_email = body.email.strip()
+        if new_email:
+            from app.core.identity import normalize_email
+
+            new_email = normalize_email(new_email)
+            if any(
+                name != username and (other.get("email") or "").strip().lower() == new_email
+                for name, other in users.items()
+            ):
+                raise HTTPException(status_code=409, detail="That email address is already used by another account.")
+        rec["email"] = new_email
     if body.org is not None and body.org.strip() != (rec.get("org") or ""):
         # The tenant is derived from org at sign-in, so self-service changes would cross tenants.
         if role not in ("Admin", "SuperAdmin", "PlatformAdmin"):

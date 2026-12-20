@@ -1,6 +1,11 @@
 
 
+import { emailProblem, maxLengthProblem } from '../../lib/validators.js';
+
 export function ProfileTab({ saving, profile, setProfile, profileDirty, saveProfile, createdLabel }) {
+  const emailErr = emailProblem(profile.email);
+  const nameErr = maxLengthProblem(profile.full_name, 120, 'Display name');
+  const invalid = Boolean(emailErr || nameErr);
   return (
 <section className="us-card" aria-labelledby="us-profile-h">
               <header className="us-card__head">
@@ -22,7 +27,9 @@ export function ProfileTab({ saving, profile, setProfile, profileDirty, saveProf
                         value={profile.full_name || ''}
                         onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
                         placeholder="Name shown in the console"
+                        aria-invalid={Boolean(nameErr)}
                       />
+                      {nameErr ? <span className="us-field__error" role="alert">{nameErr}</span> : null}
                     </div>
                     <div className="us-field">
                       <label htmlFor="us-email">Email address</label>
@@ -32,7 +39,10 @@ export function ProfileTab({ saving, profile, setProfile, profileDirty, saveProf
                         value={profile.email || ''}
                         onChange={(e) => setProfile({ ...profile, email: e.target.value })}
                         placeholder="you@organisation.example"
+                        aria-invalid={Boolean(emailErr)}
+                        aria-describedby={emailErr ? 'us-email-err' : undefined}
                       />
+                      {emailErr ? <span id="us-email-err" className="us-field__error" role="alert">{emailErr}</span> : null}
                     </div>
                     <div className="us-field">
                       <label htmlFor="us-org">Organization</label>
@@ -65,7 +75,7 @@ export function ProfileTab({ saving, profile, setProfile, profileDirty, saveProf
                 ) : (
                   <p className="us-actions__hint">Changes apply to your account.</p>
                 )}
-                <button type="button" className="btn btn-primary" disabled={saving || !profileDirty} onClick={saveProfile}>
+                <button type="button" className="btn btn-primary" disabled={saving || !profileDirty || invalid} onClick={saveProfile}>
                   {saving ? 'Saving…' : 'Save changes'}
                 </button>
               </div>

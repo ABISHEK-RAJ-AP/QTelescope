@@ -1090,3 +1090,6 @@
 
 .us-hint { margin: -4px 0 0; font-size: 0.8125rem; color: var(--text-muted); }
 .us-hint--error { color: var(--status-critical, #b42318); }
+
+.us-field__error { display: block; margin-top: 4px; font-size: 0.8125rem; color: var(--status-critical, #b42318); }
+.us-field input[aria-invalid="true"], .us-field select[aria-invalid="true"] { border-color: var(--status-critical, #b42318); }
