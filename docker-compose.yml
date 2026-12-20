@@ -7,7 +7,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=${DATABASE_URL:-sqlite:///./data/qtelescope.db}
+      - DATABASE_URL=${DATABASE_URL:-postgresql+psycopg2://postgres:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/quantum_telemetry}
       - USE_ALEMBIC=${USE_ALEMBIC:-true}
       - ENABLE_MOCK_DATA=${ENABLE_MOCK_DATA:-true}
       - ENVIRONMENT=${ENVIRONMENT:-}
@@ -26,6 +26,9 @@ services:
       - RIGETTI_API_KEY=${RIGETTI_API_KEY:-}
       - IONQ_API_KEY=${IONQ_API_KEY:-}
       - ONPREM_QPU_URL=${ONPREM_QPU_URL:-http://localhost:8080}
+    depends_on:
+      db:
+        condition: service_healthy
     restart: always
 
   frontend:
@@ -39,17 +42,16 @@ services:
       - backend
     restart: always
 
-  # PostgreSQL (activate with --profile postgres; prefer docker-compose.postgres.yml)
+  # PostgreSQL + TimescaleDB: the default database. Telemetry tables become hypertables via Alembic.
   db:
-    profiles: [postgres]
-    image: postgres:16-alpine
-    container_name: quantum_postgres
+    image: timescale/timescaledb:latest-pg16
+    container_name: quantum_timescaledb
     environment:
       POSTGRES_DB: quantum_telemetry
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

@@ -26,6 +26,7 @@ import { ErrorState } from '../components/observability/ErrorState.jsx';
 import { ConfirmDialog } from '../components/observability/ConfirmDialog.jsx';
 import { Toggle } from '../components/ui/Toggle.jsx';
 import { AccessApprovalsPanel } from '../components/admin/AccessApprovalsPanel.jsx';
+import { RigettiConnectionCard } from '../components/admin/RigettiConnectionCard.jsx';
 import {
   canEditPlatformAdminSections,
   canManageUserAccess,
@@ -227,6 +228,8 @@ function Integrations({ providers, health, verification, setVerification, canEdi
               </div>
         )}
       </div>
+
+      <RigettiConnectionCard />
 
       {ldap?.enabled && (
         <div className="card admin-pad" style={{ marginBottom: 14 }}>

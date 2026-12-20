@@ -78,6 +78,37 @@ function jobQueueWaitS(job) {
   return Math.max(0, (sta.getTime() - sub.getTime()) / 1000);
 }
 
+function CalibrationSide({ title, c }) {
+  if (!c) return <DetailModalRow label={title}>Not captured</DetailModalRow>;
+  return (
+    <DetailModalRow label={title}>
+      {c.calibration_identifier} · {c.age_hours_at_moment} h old · {c.freshness_status}
+    </DetailModalRow>
+  );
+}
+
+function JobCalibrationContext({ jobId }) {
+  const [ctx, setCtx] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setCtx(null); setFailed(false);
+    fetchApi(`/jobs/${encodeURIComponent(jobId)}/calibration-context`).then((d) => live && setCtx(d)).catch(() => live && setFailed(true));
+    return () => { live = false; };
+  }, [jobId]);
+  if (failed) return <p className="page-hint">Calibration context could not be loaded.</p>;
+  if (!ctx) return <p className="page-hint">Loading calibration context…</p>;
+  return (
+    <>
+      <DetailModalDl>
+        <CalibrationSide title="At submission" c={ctx.at_submission} />
+        <CalibrationSide title="At execution" c={ctx.at_execution} />
+      </DetailModalDl>
+      {ctx.note && <DetailModalCallout>{ctx.note}</DetailModalCallout>}
+    </>
+  );
+}
+
 function JobDrawerBody({ job, nav }) {
   const m = meta(job.status);
   const queueWait = jobQueueWaitS(job);
@@ -115,6 +146,9 @@ function JobDrawerBody({ job, nav }) {
               : '—'}
           </DetailModalRow>
         </DetailModalDl>
+      </DetailModalSection>
+      <DetailModalSection title="Calibration in force">
+        <JobCalibrationContext jobId={job.job_id} />
       </DetailModalSection>
       <DetailModalRelated>
         <PageRelatedLink onClick={() => nav(buildBackendDetailsPath(job.backend_id, 'execution'))}>Backend execution</PageRelatedLink>
