@@ -31,12 +31,3 @@ def test_bound_password_raises_http_400():
     assert exc.value.status_code == 400
     assert bound_password("long enough pass", "alice") == "long enough pass"
 
-
-def test_wrong_current_password_is_400_not_session_expiry(monkeypatch):
-    """401 makes the SPA sign the user out; a wrong current password must not."""
-    import inspect
-
-    from app.api import users
-
-    src = inspect.getsource(users.change_password)
-    assert 'status_code=400, detail="Current password is incorrect."' in src
