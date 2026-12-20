@@ -252,9 +252,11 @@ from app.api import reliability as reliability_api
 app.include_router(reliability_api.router, prefix=settings.API_V1_STR)
 from app.api import notification_channels as notification_channels_api
 from app.api import rigetti_probe as rigetti_probe_api
+from app.api import resources as resources_api
 
 app.include_router(notification_channels_api.router, prefix=settings.API_V1_STR)
 app.include_router(rigetti_probe_api.router, prefix=settings.API_V1_STR)
+app.include_router(resources_api.router, prefix=settings.API_V1_STR)
 app.include_router(backends.router, prefix=settings.API_V1_STR)
 app.include_router(device_capabilities.router, prefix=settings.API_V1_STR)
 app.include_router(topology.router, prefix=settings.API_V1_STR)
