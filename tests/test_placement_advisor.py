@@ -14,3 +14,14 @@ def test_advisor_returns_advisory_payload():
         assert "exclusions" in out
     finally:
         db.close()
+
+def test_placement_request_rejects_out_of_range_values():
+    import pytest
+    from pydantic import ValidationError
+    from app.services.placement_advisor import PlacementRequest
+
+    assert PlacementRequest(n_qubits=4, shots=1024).depth == 1
+    for bad in ({"n_qubits": 0}, {"n_qubits": 513}, {"n_qubits": 4, "shots": 10_000_001},
+                {"n_qubits": 4, "depth": 0}, {"n_qubits": 4, "n_two_qubit_gates": -1}):
+        with pytest.raises(ValidationError):
+            PlacementRequest(**bad)

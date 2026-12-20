@@ -22,6 +22,7 @@ import { COPY } from '@/copy/operator.js';
 import '@/components/observability/confirmDialog.css';
 import { Empty } from '../ui/Empty.jsx';
 import { passwordProblem } from '../../lib/passwordPolicy.js';
+import { emailProblem } from '../../lib/validators.js';
 
 const TEST_USER = /^(chg_|mail_|mfa_|e2e_)/i;
 const USER_SORTS = [
@@ -365,11 +366,11 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
 
   const validateInvite = () => {
     const next = {};
-    if (!invite.username.trim() || invite.username.trim().length < 3) next.username = true;
-    if (!invite.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.email.trim())) next.email = true;
-    if (passwordProblem(invite.password || '', invite.username.trim())) next.password = true;
+    if (invite.username.trim().length < 3) next.username = 'Use at least 3 characters.';
+    { const ep = emailProblem(invite.email, { required: true }); if (ep) next.email = ep; }
+    { const pp = passwordProblem(invite.password || '', invite.username.trim()); if (pp) next.password = pp; }
     const orgForInvite = resolveOrgForInvite(me, orgFilter, inviteOrgPick);
-    if (!orgForInvite) next.org = true;
+    if (!orgForInvite) next.org = 'Choose an organisation.';
     setInviteFieldErr(next);
     return Object.keys(next).length === 0;
   };
@@ -691,7 +692,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
             )}
             <form className="admin-access-invite__form admin-access-invite__form--modal" onSubmit={submitInvite} noValidate>
               <div className="admin-access-invite__row">
-                <Field label="Username" forId="inv-username">
+                <Field label="Username" forId="inv-username" error={typeof inviteFieldErr.username === 'string' ? inviteFieldErr.username : undefined}>
                   <input
                     id="inv-username"
                     className={`${fieldClass}${inviteFieldErr.username ? ' auth-field--invalid qt-shake' : ''}`}
@@ -701,7 +702,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
                     required
                   />
                 </Field>
-                <Field label="Email" forId="inv-email">
+                <Field label="Email" forId="inv-email" error={typeof inviteFieldErr.email === 'string' ? inviteFieldErr.email : undefined}>
                   <input
                     id="inv-email"
                     type="email"
@@ -737,7 +738,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
                 </Field>
               </div>
               {fleetAdmin && !isOrgPeopleAdmin(me) && !orgFilter.trim() ? (
-                <Field label="Organisation" forId="inv-org-pick">
+                <Field label="Organisation" forId="inv-org-pick" error={typeof inviteFieldErr.org === 'string' ? inviteFieldErr.org : undefined}>
                   <select
                     id="inv-org-pick"
                     className={`${selectFieldClass}${inviteFieldErr.org ? ' auth-field--invalid qt-shake' : ''}`}
@@ -752,7 +753,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
                   </select>
                 </Field>
               ) : null}
-              <Field label="Temporary password" forId="inv-pass" hint={inviteFieldErr.password ? "At least 8 characters; avoid common passwords." : undefined}>
+              <Field label="Temporary password" forId="inv-pass" error={typeof inviteFieldErr.password === 'string' ? inviteFieldErr.password : undefined}>
                 <div className="admin-access-invite__pass-row">
                   <input
                     id="inv-pass"

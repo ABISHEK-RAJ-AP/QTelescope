@@ -10,6 +10,8 @@ import { buildBackendDetailsPath } from '../lib/investigationLinks.js';
 import { PageRelatedLink } from '../components/observability/PageRelatedNav.jsx';
 import './PlacementAdvisor.css';
 import { Empty } from '../components/ui/Empty.jsx';
+import { intProblem } from '../lib/validators.js';
+import { useFieldErrors } from '../hooks/useFieldErrors.js';
 
 const ALGO_OPTIONS = [
   { value: '', label: 'General' },
@@ -17,6 +19,14 @@ const ALGO_OPTIONS = [
   { value: 'qft', label: 'QFT / depth-heavy' },
   { value: 'sampling', label: 'Sampling / readout-heavy' },
 ];
+
+export const FIELD_LIMITS = {
+  n_qubits: { min: 1, max: 512, label: 'Qubits' },
+  n_one_qubit_gates: { min: 0, max: 100_000_000, label: '1Q gates' },
+  n_two_qubit_gates: { min: 0, max: 100_000_000, label: '2Q gates' },
+  depth: { min: 1, max: 10_000_000, label: 'Depth' },
+  shots: { min: 1, max: 10_000_000, label: 'Shots' },
+};
 
 const defaults = {
   n_qubits: 4,
@@ -37,7 +47,12 @@ export const PlacementAdvisor = () => {
   const [autoRan, setAutoRan] = useState(false);
   const { setActions, clearActions } = usePageActions();
 
+  const problems = Object.fromEntries(Object.entries(FIELD_LIMITS).map(([k, o]) => [k, intProblem(form[k], o)]));
+  const f = useFieldErrors(problems);
+  const invalid = Object.values(problems).some(Boolean);
+
   const run = useCallback(() => {
+    if (invalid) { setError('Fix the highlighted fields and run again.'); return; }
     setError(null);
     setBusy(true);
     const body = {
@@ -50,7 +65,7 @@ export const PlacementAdvisor = () => {
       .then((r) => { setResult(r); setLastRun(new Date()); })
       .catch((e) => setError(String(e.message || e)))
       .finally(() => setBusy(false));
-  }, [form]);
+  }, [form, invalid]);
 
   useEffect(() => {
     setActions(<RefreshButton onClick={run} lastRefreshAt={lastRun} label="Re-run advisor" disabled={busy} />);
@@ -64,6 +79,7 @@ export const PlacementAdvisor = () => {
     }
   }, [autoRan, run]);
 
+  const submit = () => { if (f.check(Object.fromEntries(Object.keys(FIELD_LIMITS).map((k) => [k, `pa-${k}`])))) run(); };
   const setNum = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   return (
@@ -79,23 +95,28 @@ export const PlacementAdvisor = () => {
         <div className="pa-grid">
           <label className="outline-field">
             <span>Qubits required</span>
-            <input type="number" className="input-control" min={1} value={form.n_qubits} onChange={setNum('n_qubits')} />
+            <input type="number" id="pa-n_qubits" step={1} className="input-control" min={1} value={form.n_qubits} onChange={setNum('n_qubits')} onBlur={() => f.touch('n_qubits')} aria-invalid={Boolean(f.shown('n_qubits'))} aria-describedby={f.shown('n_qubits') ? 'pa-n_qubits-err' : undefined} />
+            {f.shown('n_qubits') ? <span id="pa-n_qubits-err" className="pa-field-error" role="alert">{f.shown('n_qubits')}</span> : null}
           </label>
           <label className="outline-field">
             <span>1Q gates (est.)</span>
-            <input type="number" className="input-control" min={0} value={form.n_one_qubit_gates} onChange={setNum('n_one_qubit_gates')} />
+            <input type="number" id="pa-n_one_qubit_gates" step={1} className="input-control" min={0} value={form.n_one_qubit_gates} onChange={setNum('n_one_qubit_gates')} onBlur={() => f.touch('n_one_qubit_gates')} aria-invalid={Boolean(f.shown('n_one_qubit_gates'))} aria-describedby={f.shown('n_one_qubit_gates') ? 'pa-n_one_qubit_gates-err' : undefined} />
+            {f.shown('n_one_qubit_gates') ? <span id="pa-n_one_qubit_gates-err" className="pa-field-error" role="alert">{f.shown('n_one_qubit_gates')}</span> : null}
           </label>
           <label className="outline-field">
             <span>2Q gates (est.)</span>
-            <input type="number" className="input-control" min={0} value={form.n_two_qubit_gates} onChange={setNum('n_two_qubit_gates')} />
+            <input type="number" id="pa-n_two_qubit_gates" step={1} className="input-control" min={0} value={form.n_two_qubit_gates} onChange={setNum('n_two_qubit_gates')} onBlur={() => f.touch('n_two_qubit_gates')} aria-invalid={Boolean(f.shown('n_two_qubit_gates'))} aria-describedby={f.shown('n_two_qubit_gates') ? 'pa-n_two_qubit_gates-err' : undefined} />
+            {f.shown('n_two_qubit_gates') ? <span id="pa-n_two_qubit_gates-err" className="pa-field-error" role="alert">{f.shown('n_two_qubit_gates')}</span> : null}
           </label>
           <label className="outline-field">
             <span>Depth</span>
-            <input type="number" className="input-control" min={1} value={form.depth} onChange={setNum('depth')} />
+            <input type="number" id="pa-depth" step={1} className="input-control" min={1} value={form.depth} onChange={setNum('depth')} onBlur={() => f.touch('depth')} aria-invalid={Boolean(f.shown('depth'))} aria-describedby={f.shown('depth') ? 'pa-depth-err' : undefined} />
+            {f.shown('depth') ? <span id="pa-depth-err" className="pa-field-error" role="alert">{f.shown('depth')}</span> : null}
           </label>
           <label className="outline-field">
             <span>Shots</span>
-            <input type="number" className="input-control" min={1} value={form.shots} onChange={setNum('shots')} />
+            <input type="number" id="pa-shots" step={1} className="input-control" min={1} value={form.shots} onChange={setNum('shots')} onBlur={() => f.touch('shots')} aria-invalid={Boolean(f.shown('shots'))} aria-describedby={f.shown('shots') ? 'pa-shots-err' : undefined} />
+            {f.shown('shots') ? <span id="pa-shots-err" className="pa-field-error" role="alert">{f.shown('shots')}</span> : null}
           </label>
           <label className="outline-field">
             <span>Workload</span>
@@ -105,7 +126,7 @@ export const PlacementAdvisor = () => {
           </label>
         </div>
         <div className="pa-actions">
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={run}>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={submit}>
             {busy ? 'Running…' : 'Rank backends'}
           </button>
           <PageRelatedLink onClick={() => nav('/app/resources/health')}>Health vector</PageRelatedLink>

@@ -21,3 +21,5 @@
 .pa-caution { margin-top: 4px; font-size: 12px; }
 .pa-layout { font-size: 12px; word-break: break-all; }
 .pa-table .font-mono { font-variant-numeric: tabular-nums; }
+.pa-field-error { font-size: var(--font-size-micro-label, 0.75rem); color: var(--accent-rose); }
+.pa-grid input[aria-invalid='true'] { border-color: var(--accent-rose); }

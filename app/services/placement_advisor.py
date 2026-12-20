@@ -16,10 +16,10 @@ from app.services.health_vector_builder import cached_health_vector
 
 class PlacementRequest(BaseModel):
     n_qubits: int = Field(ge=1, le=512)
-    n_one_qubit_gates: int = Field(default=0, ge=0)
-    n_two_qubit_gates: int = Field(default=0, ge=0)
-    depth: int = Field(default=1, ge=1)
-    shots: int = Field(default=1024, ge=1)
+    n_one_qubit_gates: int = Field(default=0, ge=0, le=100_000_000)
+    n_two_qubit_gates: int = Field(default=0, ge=0, le=100_000_000)
+    depth: int = Field(default=1, ge=1, le=10_000_000)
+    shots: int = Field(default=1024, ge=1, le=10_000_000)
     algorithm_family: Optional[str] = None
     urgency: Optional[str] = None  # low | normal | high
 

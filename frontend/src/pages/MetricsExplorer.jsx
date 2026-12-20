@@ -274,7 +274,7 @@ export const MetricsExplorer = () => {
           </label>
           <label className="outline-field">
             <span>Save as</span>
-            <input className="input-control" placeholder="Required name" aria-label="Save query as" value={saveName} onChange={(e) => setSaveName(e.target.value)} required />
+            <input className="input-control" placeholder="Required name" aria-label="Save query as" maxLength={80} value={saveName} onChange={(e) => setSaveName(e.target.value)} />
           </label>
           <div className="ops-filter__actions">
             <button type="button" className="btn btn-primary" disabled={!saveName.trim() || !selectedBackend} onClick={onSave}>Save query</button>

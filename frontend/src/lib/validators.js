@@ -44,3 +44,14 @@ export function urlProblem(value, { required = false } = {}) {
   try { url = new URL(v); } catch { return 'Enter a full URL, for example https://qpu.example.org/api.'; }
   return url.protocol === 'http:' || url.protocol === 'https:' ? null : 'The URL must start with http:// or https://.';
 }
+
+/** Whole-number range check for numeric inputs. @returns {string|null} */
+export function intProblem(value, { min = 0, max = Number.MAX_SAFE_INTEGER, label = 'Value' } = {}) {
+  const v = String(value ?? '').trim();
+  if (v === '') return `${label} is required.`;
+  const n = Number(v);
+  if (!Number.isInteger(n)) return `${label} must be a whole number.`;
+  if (n < min) return `${label} must be at least ${min}.`;
+  if (n > max) return `${label} must be at most ${max.toLocaleString('en-US')}.`;
+  return null;
+}
