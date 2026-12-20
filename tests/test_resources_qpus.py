@@ -26,6 +26,17 @@ def test_qpu_resources_reports_only_what_is_stored_and_hides_hidden_backends():
         assert 2.9 <= rows["res_up"]["calibration_age_hours"] <= 3.1
         assert rows["res_down"]["available"] is False
         assert rows["res_down"]["pending_jobs"] is None and rows["res_down"]["calibration_at"] is None
+        assert rows["res_up"]["drain_recommended"] is False and rows["res_up"]["drain_reasons"] == []
+        assert rows["res_down"]["drain_recommended"] is True and "MAINTENANCE" in rows["res_down"]["drain_reasons"][0]
     finally:
         db.rollback()
         db.close()
+
+
+def test_drain_reasons_flag_stale_calibration_but_not_unknown():
+    from app.api.resources import drain_reasons
+    from app.core.config import settings
+
+    assert drain_reasons("ONLINE", None) == []
+    assert drain_reasons("ONLINE", settings.CALIBRATION_STALE_HOURS + 1)[0].startswith("Calibration is")
+    assert len(drain_reasons("OFFLINE", settings.CALIBRATION_STALE_HOURS + 1)) == 2

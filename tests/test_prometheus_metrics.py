@@ -12,6 +12,8 @@ def test_metrics_open_in_dev_and_well_formed(monkeypatch):
     r = client.get("/metrics")
     assert r.status_code == 200
     assert "# TYPE qtelescope_backend_online gauge" in r.text
+    assert "# TYPE qtelescope_backend_drain_recommended gauge" in r.text
+    assert "# TYPE qtelescope_backend_calibration_age_hours gauge" in r.text
 
 
 def test_metrics_token_required_when_set(monkeypatch):

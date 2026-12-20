@@ -14,6 +14,7 @@ from app.core.database import get_db
 from app.core.env_profile import is_production_profile
 from app.core.timeutil import utcnow
 from app.models.entities import BackendModel, BackendTelemetryModel
+from app.api.resources import build_qpu_resources
 
 router = APIRouter(tags=["Observability"])
 
@@ -74,4 +75,12 @@ def metrics(authorization: Optional[str] = Header(None), db: Session = Depends(g
     gauge("qtelescope_backend_pending_jobs", "Pending jobs from the latest telemetry (omitted when unknown).", jobs)
     gauge("qtelescope_backend_qubits", "Qubit count of the backend.", qubits)
     gauge("qtelescope_backend_telemetry_age_seconds", "Seconds since the latest telemetry sample.", age)
+    cal_age, drain = [], []
+    for r in build_qpu_resources(db):
+        lab = f'backend="{_label(r["backend_id"])}",provider="{_label(r["provider_id"])}"'
+        if r["calibration_age_hours"] is not None:  # unknown calibration is omitted, never reported as 0
+            cal_age.append(f"qtelescope_backend_calibration_age_hours{{{lab}}} {r['calibration_age_hours']}")
+        drain.append(f"qtelescope_backend_drain_recommended{{{lab}}} {1 if r['drain_recommended'] else 0}")
+    gauge("qtelescope_backend_calibration_age_hours", "Hours since the latest calibration snapshot (omitted when unknown).", cal_age)
+    gauge("qtelescope_backend_drain_recommended", "1 when the QPU is not ONLINE or its calibration is stale; advisory only.", drain)
     return PlainTextResponse("\n".join(out) + "\n", media_type="text/plain; version=0.0.4")

@@ -13,6 +13,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.queues import _latest_telemetry_map
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.rbac import require_operator
 from app.models.entities import BackendModel, CalibrationSnapshotModel
@@ -22,6 +23,17 @@ router = APIRouter(prefix="/resources", tags=["Fleet"])
 
 def _iso(value: dt.datetime | None) -> str | None:
     return value.isoformat() if value else None
+
+
+def drain_reasons(status: str | None, calibration_age_hours: float | None) -> List[str]:
+    """Why a scheduler should stop placing new work on this QPU. Unknown calibration is not a reason."""
+    reasons: List[str] = []
+    if status != "ONLINE":
+        reasons.append(f"Registry status is {status or 'unknown'}.")
+    limit = settings.CALIBRATION_STALE_HOURS
+    if calibration_age_hours is not None and calibration_age_hours > limit:
+        reasons.append(f"Calibration is {calibration_age_hours:.1f} h old (limit {limit:g} h).")
+    return reasons
 
 
 def build_qpu_resources(db: Session) -> List[Dict[str, Any]]:
@@ -37,6 +49,8 @@ def build_qpu_resources(db: Session) -> List[Dict[str, Any]]:
     for b in db.query(BackendModel).filter(BackendModel.is_hidden.is_(False)).order_by(BackendModel.backend_id):
         t = tel.get(b.backend_id)
         cal_ts = last_cal.get(b.backend_id)
+        cal_age = round((now - cal_ts).total_seconds() / 3600, 2) if cal_ts else None
+        reasons = drain_reasons(b.operational_status, cal_age)
         out.append(
             {
                 "backend_id": b.backend_id,
@@ -52,7 +66,9 @@ def build_qpu_resources(db: Session) -> List[Dict[str, Any]]:
                 "estimated_wait_seconds": t.estimated_wait_time if t else None,
                 "telemetry_at": _iso(t.timestamp) if t else None,
                 "calibration_at": _iso(cal_ts),
-                "calibration_age_hours": round((now - cal_ts).total_seconds() / 3600, 2) if cal_ts else None,
+                "calibration_age_hours": cal_age,
+                "drain_recommended": bool(reasons),
+                "drain_reasons": reasons,
             }
         )
     return out
@@ -60,7 +76,11 @@ def build_qpu_resources(db: Session) -> List[Dict[str, Any]]:
 
 @router.get("/qpus")
 def list_qpu_resources(db: Session = Depends(get_db), _: str = Depends(require_operator)):
-    """`available` means the registry reports the QPU ONLINE. Null fields mean the provider did not report them."""
+    """`available` means the registry reports the QPU ONLINE. Null fields mean the provider did not report them.
+
+    `drain_recommended` is advice for a scheduler (QPU not ONLINE, or calibration older than CALIBRATION_STALE_HOURS).
+    Q-TeleScope never drains or reserves anything itself.
+    """
     return {
         "as_of": dt.datetime.now(dt.timezone.utc).isoformat(),
         "observe_only": True,
