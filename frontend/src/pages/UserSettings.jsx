@@ -278,20 +278,12 @@ export function UserSettings({ currentUser, onUserUpdate }) {
 
   return (
     <div className="page-stack us-page">
-      <section className="us-status" aria-label="Account at a glance">
-        <div className="us-status__tile"><span className="us-status__label">Role</span><strong className="us-status__value">{displayRole}</strong></div>
-        <div className="us-status__tile"><span className="us-status__label">Organization</span><strong className="us-status__value">{profile.org || 'Not set'}</strong></div>
-        <button type="button" className={`us-status__tile us-status__tile--btn${mfa?.enabled ? ' is-ok' : ' is-warn'}`} onClick={() => setTab('security')}>
-          <span className="us-status__label">Two-factor</span>
-          <strong className="us-status__value">{mfa?.enabled ? 'On' : 'Off'}</strong>
-          <span className="us-status__sub">{mfa?.enabled ? 'Authenticator app active' : 'Set up in Security'}</span>
-        </button>
-        <button type="button" className="us-status__tile us-status__tile--btn" onClick={() => setTab('security')}>
-          <span className="us-status__label">Other sessions</span>
-          <strong className="us-status__value">{otherSessionCount}</strong>
-          <span className="us-status__sub">{otherSessionCount ? "Review in Security" : "Only this device"}</span>
-        </button>
-      </section>
+      {!mfa?.enabled && (
+        <div className="us-note us-note--warn us-banner" role="status">
+          <span><strong>Two-factor authentication is off.</strong> Add an authenticator app to protect this account.</span>
+          <button type="button" className="btn btn-secondary btn--sm" onClick={() => setTab('security')}>Set up</button>
+        </div>
+      )}
 
       <div className="us-shell">
         <aside className="us-sidebar">

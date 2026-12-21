@@ -16,9 +16,9 @@ export function ProfileTab({ saving, profile, setProfile, profileDirty, saveProf
               </header>
               <div className="us-card__body">
                   <div className="us-grid us-grid--profile">
-                    <div className="us-field us-field--readonly">
-                      <span className="us-field__label">Username</span>
-                      <p className="us-readonly-value">{profile.username}</p>
+                    <div className="us-field">
+                      <label htmlFor="us-username">Username</label>
+                      <input id="us-username" value={profile.username || ''} readOnly aria-readonly="true" className="us-locked" />
                     </div>
                     <div className="us-field">
                       <label htmlFor="us-full-name">Display name</label>
@@ -63,9 +63,9 @@ export function ProfileTab({ saving, profile, setProfile, profileDirty, saveProf
                         placeholder="Operations engineer"
                       />
                     </div>
-                    <div className="us-field us-field--readonly">
-                      <span className="us-field__label">Account created</span>
-                      <p className="us-readonly-value">{createdLabel || 'Not recorded'}</p>
+                    <div className="us-field">
+                      <label htmlFor="us-created">Account created</label>
+                      <input id="us-created" value={createdLabel || 'Not recorded'} readOnly aria-readonly="true" className="us-locked" />
                     </div>
                   </div>
                 </div>
