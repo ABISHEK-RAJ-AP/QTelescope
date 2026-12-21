@@ -72,7 +72,7 @@ cd "$ROOT"
 
 if [[ "$SKIP_TESTS" != "1" ]]; then
   echo "==> Tests (quick)"
-  python -m pytest tests/test_bootstrap_security.py tests/test_incidents_list_batch.py tests/test_password_reset_ttl.py -q || true
+  python -m pytest tests/test_bootstrap_security.py tests/test_incidents_list_batch.py tests/test_password_reset_ttl.py tests/test_password_policy.py tests/test_placement_advisor.py tests/test_resources_qpus.py tests/test_prometheus_metrics.py -q || true
   (cd frontend && npm run test) || true
 fi
 
@@ -106,6 +106,16 @@ fi
 echo "==> Health check"
 sleep 1
 STACK_VERIFY_SKIP_INFRA="${STACK_VERIFY_SKIP_INFRA:-1}" NGINX_PORT="${NGINX_PORT:-4173}" "${ROOT}/scripts/verify-stack.sh"
+
+echo "==> Extra checks"
+API="http://127.0.0.1:8000"
+for p in healthz readyz; do
+  printf '%s: ' "$p"; curl -s -m 5 -o /dev/null -w '%{http_code}\n' "$API/$p" || echo fail
+done
+if [[ -f "${ROOT}/.env" ]] && ! grep -Eq '^SECRET_KEY=.{16,}' "${ROOT}/.env"; then
+  echo "WARN: SECRET_KEY in .env is missing or short; set a long random value (sealed secrets and TOTP depend on it)." >&2
+fi
+echo "Grafana dashboard: deployment/grafana/qtelescope-fleet.json (scrape /metrics with METRICS_TOKEN)"
 
 echo ""
 echo "Done. Hard-refresh browser (Ctrl+Shift+R)."
