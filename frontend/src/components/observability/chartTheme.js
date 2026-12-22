@@ -113,9 +113,9 @@ export function baseTooltip(isDark) {
     backgroundColor: t.tooltipBg,
     borderColor: t.tooltipBorder,
     borderWidth: 1,
-    textStyle: { color: t.tooltipText, fontSize: scaledFont(12) },
+    textStyle: { color: t.tooltipText, fontSize: scaledFont(14) },
     confine: true,
-    extraCssText: 'max-width: 320px; white-space: normal; line-height: 1.45;',
+    extraCssText: 'max-width: 380px; white-space: normal; line-height: 1.5; padding: 10px 12px;',
   };
 }
 

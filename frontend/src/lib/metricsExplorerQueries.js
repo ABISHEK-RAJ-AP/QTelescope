@@ -25,9 +25,12 @@ export function listSavedQueries() {
 }
 
 export function saveQuery(entry) {
+  const name = String(entry.name || 'Untitled').trim().slice(0, 80);
+  // Same name (any case) replaces the old query instead of piling up duplicates.
+  const same = readRaw().find((q) => String(q.name || '').toLowerCase() === name.toLowerCase());
   const next = {
-    id: entry.id || `mq_${Date.now()}`,
-    name: String(entry.name || 'Untitled').trim().slice(0, 80),
+    id: entry.id || same?.id || `mq_${Date.now()}`,
+    name,
     metricId: entry.metricId,
     primaryBackend: entry.primaryBackend || '',
     compareBackend: entry.compareBackend || '',
@@ -36,8 +39,10 @@ export function saveQuery(entry) {
   };
   const all = readRaw().filter((q) => q.id !== next.id);
   all.unshift(next);
-  if (typeof window !== 'undefined') {
+  try {
     window.localStorage.setItem(METRICS_EXPLORER_STORAGE_KEY, JSON.stringify(all.slice(0, 20)));
+  } catch {
+    return null; // storage full or blocked
   }
   return next;
 }

@@ -7,12 +7,14 @@ import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import { ChartPanel } from '../components/observability/ChartPanel.jsx';
 import { useAppScope } from '../hooks/useAppScope.js';
 import { EmptyState } from '../components/observability/EmptyState.jsx';
+import { notifyError, notifySuccess, notifyWarn } from '../lib/toast.js';
 import { RefreshButton } from '../components/ui/RefreshButton.jsx';
 import { usePageActions } from '../context/PageActionsContext.jsx';
 import { baseTooltip, getChartTheme, getChartSemanticColors } from '../components/observability/chartTheme.js';
 import { readTelemetryWindowHours, telemetryLimitForHours, writeTelemetryWindowHours } from '../utils/telemetryWindow';
 import {
   EXPLORER_METRICS,
+  deleteSavedQuery,
   listSavedQueries,
   saveQuery,
 } from '../lib/metricsExplorerQueries.js';
@@ -75,6 +77,7 @@ export const MetricsExplorer = () => {
   const [lastRefresh, setLastRefresh] = useState(null);
   const [saved, setSaved] = useState([]);
   const [saveName, setSaveName] = useState('');
+  const [activeSaved, setActiveSaved] = useState('');
   const { setActions, clearActions } = usePageActions();
 
   const metricDef = useMemo(() => EXPLORER_METRICS.find((m) => m.id === metricId) || EXPLORER_METRICS[0], [metricId]);
@@ -179,23 +182,35 @@ export const MetricsExplorer = () => {
   );
 
   const applySaved = (q) => {
+    setActiveSaved(q?.id || '');
     if (!q) return;
     setMetricId(q.metricId);
-    if (q.primaryBackend) setBackend(q.primaryBackend);
-    setCompareBackend(q.compareBackend || '');
+    const known = (id) => backends.some((b) => b.backend_id === id);
+    if (q.primaryBackend && known(q.primaryBackend)) setBackend(q.primaryBackend);
+    else if (q.primaryBackend) notifyWarn(`Backend ${q.primaryBackend} is no longer registered; keeping the current one.`);
+    setCompareBackend(q.compareBackend && known(q.compareBackend) ? q.compareBackend : '');
     if (q.hours) setWindowHours(q.hours);
   };
 
   const onSave = () => {
     if (!saveName.trim() || !selectedBackend) return;
-    saveQuery({
+    const rec = saveQuery({
       name: saveName.trim(),
       metricId,
       primaryBackend: selectedBackend,
       compareBackend,
       hours: windowHours,
     });
+    if (!rec) { notifyError('Could not save: browser storage is full or blocked.'); return; }
     setSaveName('');
+    setActiveSaved(rec.id);
+    refreshSaved();
+    notifySuccess(`Saved “${rec.name}”.`);
+  };
+
+  const onDeleteSaved = () => {
+    deleteSavedQuery(activeSaved);
+    setActiveSaved('');
     refreshSaved();
   };
 
@@ -256,17 +271,17 @@ export const MetricsExplorer = () => {
         <h3 className="page-section-title" style={{ marginTop: 0 }}>Saved queries</h3>
         <div className="page-toolbar-unified">
           <label className="outline-field">
-            <span>Saved queries</span>
+            <span>Load</span>
             <select
               className="input-control"
-              value=""
+              value={activeSaved}
               aria-label="Saved queries"
               onChange={(e) => {
                 const q = saved.find((s) => s.id === e.target.value);
                 applySaved(q);
               }}
             >
-              <option value="">Select saved query…</option>
+              <option value="">None</option>
               {saved.map((q) => (
                 <option key={q.id} value={q.id}>{q.name}</option>
               ))}
@@ -274,10 +289,11 @@ export const MetricsExplorer = () => {
           </label>
           <label className="outline-field">
             <span>Save as</span>
-            <input className="input-control" placeholder="Required name" aria-label="Save query as" maxLength={80} value={saveName} onChange={(e) => setSaveName(e.target.value)} />
+            <input className="input-control" placeholder="Name" aria-label="Save query as" maxLength={80} value={saveName} onChange={(e) => setSaveName(e.target.value)} />
           </label>
           <div className="ops-filter__actions">
             <button type="button" className="btn btn-primary" disabled={!saveName.trim() || !selectedBackend} onClick={onSave}>Save query</button>
+            {activeSaved ? <button type="button" className="btn btn-secondary" onClick={onDeleteSaved}>Delete selected</button> : null}
           </div>
         </div>
       </section>

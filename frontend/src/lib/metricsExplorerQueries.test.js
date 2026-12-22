@@ -27,6 +27,14 @@ describe('metricsExplorerQueries', () => {
     expect(window.localStorage.getItem(METRICS_EXPLORER_STORAGE_KEY)).toBeTruthy();
   });
 
+  it('replaces a query saved under the same name', () => {
+    saveQuery({ name: 'Lab', metricId: 'cal_age', hours: 12 });
+    saveQuery({ name: 'lab', metricId: 'pending_jobs', hours: 24 });
+    const rows = listSavedQueries();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].metricId).toBe('pending_jobs');
+  });
+
   it('deletes a saved query', () => {
     const q = saveQuery({ name: 'A', metricId: 'cal_age', primaryBackend: 'x', hours: 12 });
     deleteSavedQuery(q.id);
