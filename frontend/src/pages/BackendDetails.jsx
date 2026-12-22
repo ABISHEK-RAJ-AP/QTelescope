@@ -33,7 +33,6 @@ import { unableToLoad, unableToLoadLabel } from '../constants/messages.js';
 import { formatBackendTitle } from '../lib/displayLabels.js';
 import { formatWaitFromResolved, resolveWaitSeconds } from '../lib/queueWaitDisplay.js';
 import { CouplingGraphPreview } from '../components/backends/CouplingGraphPreview.jsx';
-import { ScopeBanner } from '../components/ds/ScopeBanner.jsx';
 import './BackendDetails.css';
 import { Empty } from '../components/ui/Empty.jsx';
 
@@ -503,11 +502,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                 <h3>Qubit health <Link className="bd-link" to={link('/app/resources/health')}>Resource health</Link></h3>
                 {hv?.counts ? <StateBar counts={hv.counts} label={backend.backend_name} /> : <p className="page-hint">{secErr('qubit health') ? unableToLoad('qubit health scores') : 'No health vector for this backend.'}</p>}
                 {infra?.telemetry_source === 'simulated:param_hpc' ? (
-                  <ScopeBanner
-                    title="PARAM host metrics"
-                    variant="warn"
-                    items={['CPU, memory, and GPU figures are simulated HPC telemetry — not live PARAM cluster reads.']}
-                  />
+                  <p className="page-hint">Example host metrics, not live PARAM cluster readings.</p>
                 ) : null}
                 {infra && (
                   <dl className="bd-props" style={{ marginTop: 14 }}>

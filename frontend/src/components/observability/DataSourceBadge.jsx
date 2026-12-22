@@ -1,4 +1,5 @@
 import React from 'react';
+import { isOperatorHiddenLineage } from '../../lib/displayLabels.js';
 import { InfoTooltip } from './InfoTooltip.jsx';
 
 const META = {
@@ -6,16 +7,6 @@ const META = {
     label: 'Live',
     className: 'ds-badge--live',
     help: 'Current data from a vendor adapter or live ingest path.',
-  },
-  simulated: {
-    label: 'Simulated',
-    className: 'ds-badge--simulated',
-    help: 'Synthetic telemetry for development or demo. Not vendor hardware.',
-  },
-  mock_catalog: {
-    label: 'Demo catalog',
-    className: 'ds-badge--mock',
-    help: 'Seeded demo backend for training and UI validation.',
   },
   cached: {
     label: 'Stored',
@@ -54,9 +45,9 @@ const META = {
   },
 };
 
-export function DataSourceBadge({ kind = 'unknown', showHelp = true, className = '', showDemo = false }) {
+export function DataSourceBadge({ kind = 'unknown', showHelp = true, className = '' }) {
+  if (isOperatorHiddenLineage(kind)) return null;
   const key = String(kind || 'unknown').toLowerCase().replace(/-/g, '_');
-  if (!showDemo && (key === 'simulated' || key === 'mock_catalog')) return null;
   const meta = META[key] || META.unknown;
   return (
     <span className={`ds-badge ${meta.className} ${className}`}>

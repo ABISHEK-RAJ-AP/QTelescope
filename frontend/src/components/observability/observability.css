@@ -385,8 +385,6 @@
 }
 
 .ds-badge--live { border-color: rgba(5, 150, 105, 0.4); color: var(--accent-emerald); }
-.ds-badge--simulated,
-.ds-badge--mock { border-color: color-mix(in srgb, var(--text-muted) 45%, transparent); color: var(--text-secondary); }
 .ds-badge--cached { border-color: color-mix(in srgb, var(--accent) 40%, transparent); color: var(--accent); }
 .ds-badge--stale,
 .ds-badge--error { border-color: rgba(225, 29, 72, 0.35); color: var(--accent-rose); }

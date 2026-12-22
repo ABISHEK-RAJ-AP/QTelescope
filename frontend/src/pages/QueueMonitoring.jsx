@@ -26,6 +26,7 @@ import { formatIST } from '../utils/time';
 import { DataPanelToolbar, SortableTh } from '../components/observability/DataViewToolbar.jsx';
 import { ListPager } from '../components/observability/ListPager.jsx';
 import { comparePending, formatPendingJobs, formatWaitFromResolved, resolveWaitSeconds } from '../lib/queueWaitDisplay.js';
+import { isOperatorHiddenLineage } from '../lib/displayLabels.js';
 import './QueueMonitoring.css';
 import { Empty } from '../components/ui/Empty.jsx';
 
@@ -51,16 +52,10 @@ function WaitValue({ q, an, className = 'qm-num' }) {
   const d = waitDisplay(q, an);
   return <span className={className} title={d.title}>{d.text}</span>;
 }
-// "simulated:ibm_quantum" -> { kind: 'simulated', who: 'ibm_quantum' }
-const parseSource = (s) => {
-  if (!s) return null;
-  const [kind, who] = s.split(':');
-  return { kind, who };
-};
 const SourceTag = ({ source }) => {
-  const p = parseSource(source);
-  if (!p || p.kind === 'simulated' || p.kind === 'mock_catalog') return null;
-  return <span className="qm-src" data-kind={p.kind} title={`Latest telemetry sample source: ${source}`}>{p.kind}</span>;
+  if (!source || isOperatorHiddenLineage(source)) return null;
+  const [kind] = source.split(':', 1);
+  return <span className="qm-src" data-kind={kind} title={`Latest telemetry sample source: ${source}`}>{kind}</span>;
 };
 
 function QueueDrawerBody({ q, an, hist, jobs, nav }) {

@@ -34,14 +34,16 @@ describe('formatRuleLabel', () => {
 });
 
 describe('platformDataModeScopeItems', () => {
-  it('surfaces mock catalog when enabled', () => {
-    const items = platformDataModeScopeItems({ enable_mock_data: true, platform_data_mode: 'live' });
-    expect(items.some((s) => /mock catalog/i.test(s))).toBe(true);
+  it('keeps demo disclosure at platform level without raw source labels', () => {
+    expect(platformDataModeScopeItems({ enable_mock_data: true, platform_data_mode: 'live' }))
+      .toEqual(['Fleet may include demo data.']);
+    for (const mode of ['simulated', 'mixed']) {
+      expect(platformDataModeScopeItems({ platform_data_mode: mode })).toEqual(['Fleet may include demo data.']);
+    }
   });
 
-  it('surfaces non-live platform mode', () => {
-    const items = platformDataModeScopeItems({ enable_mock_data: false, platform_data_mode: 'mixed' });
-    expect(items.some((s) => /mixed/i.test(s))).toBe(true);
+  it('does not show a demo notice for a live-only fleet', () => {
+    expect(platformDataModeScopeItems({ platform_data_mode: 'live' })).toEqual([]);
   });
 
   it('surfaces hybrid demo providers', () => {
@@ -50,6 +52,6 @@ describe('platformDataModeScopeItems', () => {
       platform_data_mode: 'live',
       hybrid_demo: { enabled: true, live_providers: ['ibm_quantum'] },
     });
-    expect(items.some((s) => /ibm_quantum/i.test(s))).toBe(true);
+    expect(items).toEqual(['Live collection: IBM Quantum. Other backends may include demo data.']);
   });
 });

@@ -1,4 +1,5 @@
 import React from 'react';
+import { isOperatorHiddenLineage } from '../../lib/displayLabels.js';
 import { DataSourceBadge, DATA_SOURCE_META } from './DataSourceBadge.jsx';
 
 /** Map product vocabulary → DataSourceBadge kinds. */
@@ -20,7 +21,7 @@ export function normalizeProvenanceKind(kind) {
  */
 export function ProvenanceChip({ kind = 'unknown', asOf, detail, className = '', compact = false }) {
   const normalized = normalizeProvenanceKind(kind);
-  if (normalized === 'simulated' || normalized === 'mock_catalog') return null;
+  if (isOperatorHiddenLineage(normalized)) return null;
 
   const meta = DATA_SOURCE_META[normalized] || DATA_SOURCE_META.unknown;
   const hasExpand = Boolean(asOf || detail);

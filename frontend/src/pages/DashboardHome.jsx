@@ -26,9 +26,9 @@ import { LayoutCustomizeToggle } from '../components/settings/LayoutCustomizeTog
 import { DashboardBentoGrid } from '../components/dashboard/DashboardBentoGrid.jsx';
 import { usePageLayout } from '../hooks/usePageLayout.js';
 import { buildBackendDetailsPath, buildTimelineInvestigationLocation } from '../lib/investigationLinks.js';
-import { STALE_MIN, ageMinutes, fmtAge, groupTimeline, excludedFromLiveFleet, lineageByProvider, sevBadge } from './fleetData.js';
+import { STALE_MIN, ageMinutes, fmtAge, groupTimeline, excludedFromLiveFleet, sevBadge } from './fleetData.js';
 import { STATE_TIER } from './backendUtils.js';
-import { FleetDataSourceBadge, StateBar } from './fleetShared.jsx';
+import { StateBar } from './fleetShared.jsx';
 import { dropAlertsCoveredByIncidents } from './opsHelpers.js';
 import { FLEET_TELEMETRY_EMPTY, unableToLoad } from '../constants/messages.js';
 import {
@@ -198,7 +198,6 @@ function DashboardHomeInner() {
 
   const alertSummary = d.alertsSummary;
   const providers = useMemo(() => d.centre?.collectors?.providers || d.platform?.collectors?.providers || [], [d.centre, d.platform]);
-  const lineage = useMemo(() => lineageByProvider(providers), [providers]);
 
   const rows = useMemo(() => {
     const byId = new Map();
@@ -211,7 +210,6 @@ function DashboardHomeInner() {
       const warn = alertSummary?.warning_by_backend?.[b.backend_id] ?? 0;
       return {
         ...b,
-        lineage: b.data_lineage || lineage[b.provider_id] || (providers.length ? 'unknown' : null),
         pending: q?.pending_jobs,
         calFresh: cal?.freshness_status,
         crit,
@@ -221,7 +219,7 @@ function DashboardHomeInner() {
       const rank = { RED: 0, YELLOW: 1, UNKNOWN: 2, GREEN: 3 };
       return (rank[a.router] ?? 2) - (rank[b.router] ?? 2) || b.crit - a.crit;
     });
-  }, [d.backends, d.health, d.queues, d.calibrations, alertSummary, lineage, providers.length]);
+  }, [d.backends, d.health, d.queues, d.calibrations, alertSummary]);
 
   const collectorBad = providers.filter((p) => {
     const age = ageMinutes(p.last_success_at);
@@ -533,10 +531,7 @@ function DashboardHomeInner() {
                 {rows.map((r) => (
                   <div key={r.backend_id} className="fo-row fo-row--compact" role="row">
                     <div role="cell" className="fo-cell-name">
-                      <div className="fo-name-row" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                        <Link className="fo-name" to={buildBackendDetailsPath(r.backend_id)}>{formatBackendTitle(r)}</Link>
-                        <FleetDataSourceBadge lineage={r.lineage} />
-                      </div>
+                      <Link className="fo-name" to={buildBackendDetailsPath(r.backend_id)}>{formatBackendTitle(r)}</Link>
                       <div className="fo-meta">{r.qpu_modality || <Empty />} · cal {r.calFresh || <Empty />} · {r.pending ?? <Empty />} queued</div>
                     </div>
                     <div role="cell"><StateBar counts={r.counts} /></div>

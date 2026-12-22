@@ -42,7 +42,8 @@ const DEMO_LINEAGES = new Set(['simulated', 'mock_catalog']);
 
 /** Lineages we do not surface in operator chrome (VIP / lab runs). */
 export function isOperatorHiddenLineage(lineage) {
-  return DEMO_LINEAGES.has(String(lineage || '').toLowerCase());
+  const [kind] = String(lineage || '').trim().toLowerCase().replace(/-/g, '_').split(':', 1);
+  return DEMO_LINEAGES.has(kind);
 }
 
 const DEMO_NAME_SUFFIX = /\s*\((simulated\s+)?demo catalog\)\s*/i;
@@ -159,23 +160,19 @@ export function formatPlatformDataMode(mode) {
   return formatEnumLabel(m);
 }
 
-/** Honest demo / hybrid copy for platform health scope banner (Phase 1.2). */
+/** Deployment-level context without repeating a source badge on every backend. */
 export function platformDataModeScopeItems(dataPlatform) {
   if (!dataPlatform) return [];
-  const items = [];
-  if (dataPlatform.enable_mock_data) {
-    items.push('Mock catalog enabled (ENABLE_MOCK_DATA) — fleet may include simulated backends.');
+  const hybrid = dataPlatform.hybrid_demo;
+  const providers = hybrid?.live_providers || hybrid?.providers || [];
+  if (hybrid?.enabled && providers.length) {
+    return [`Live collection: ${providers.map((id) => formatProviderLabel(id)).join(', ')}. Other backends may include demo data.`];
   }
   const mode = String(dataPlatform.platform_data_mode || '').toLowerCase();
-  if (mode && mode !== 'live') {
-    items.push(`Platform data mode: ${mode}. Check lineage badges on inventory and overview.`);
+  if (dataPlatform.enable_mock_data || isOperatorHiddenLineage(mode) || mode === 'mixed' || hybrid?.enabled) {
+    return ['Fleet may include demo data.'];
   }
-  const hybrid = dataPlatform.hybrid_demo;
-  if (hybrid?.enabled) {
-    const live = (hybrid.live_providers || hybrid.providers || []).join(', ') || '—';
-    items.push(`Hybrid demo: live ingest for ${live}; other providers may stay simulated.`);
-  }
-  return items;
+  return [];
 }
 
 const ENV_CHANNEL_LABELS = {
