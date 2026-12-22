@@ -42,8 +42,13 @@ export const WALKTHROUGHS = [
   page('compare', '/app/telemetry/compare', 'compare', 'Compare backends', 'Put up to four machines side by side before choosing one.', [
     s('.page-enter .page-panel', 'Pick backends', 'Select one to four machines and their figures are compared.'),
   ]),
+  page('benchmarks', '/app/benchmarks', 'benchmarks', 'Benchmarks', 'How well each machine performs, side by side and over time.', [
+    s('.bm-tabs', 'Five views', 'Scorecard, trends, imported results, error correction and what data each provider sends.'),
+    s('.bm-body', 'Measured, not run', 'Figures come from calibration data or results you import. Nothing is executed on the hardware.'),
+  ]),
   page('placement', '/app/resources/placement', 'resources', 'Placement advisor', 'Answers which machine suits a particular job.', [
     s('.pa-page section:nth-of-type(1)', 'Describe the job', 'Qubits needed, gate counts, depth and shots.'),
+    s('.pa-insights', 'Chip map and error budget', 'The suggested qubits on the chip, what causes most of the failures, and how the estimate falls as the circuit grows.'),
     s('.pa-page section:nth-of-type(2)', 'Ranking', 'Backends ordered by estimated success probability, with the qubits to use. It is an estimate, not a run.'),
   ]),
   page('jobs', '/app/execution/jobs', 'execution', 'Job monitoring', 'Jobs that have been observed on the backends. The platform does not submit them.', [
@@ -70,7 +75,7 @@ export const WALKTHROUGHS = [
   ]),
   page('reports', '/app/reports', 'reports', 'Reports and evidence', 'Take the data out, or freeze it as proof.', [
     s(t('page-reports-export'), 'Export', 'Inventory, calibration or alerts as CSV, JSON, HTML or PDF.'),
-    s(t('page-evidence'), 'Evidence snapshots', 'A bundle with a checksum, so later changes can be detected.'),
+    s('.rp-tabs button:nth-child(2)', 'Evidence snapshots', 'The second tab freezes data into a bundle with a checksum, so later changes can be detected.'),
   ]),
   page('platform', '/app/platform/health', 'platform', 'Platform health', 'Checks the monitoring system itself, not the quantum hardware.', [
     s(t('page-platform'), 'Our own services', 'Database, collectors, data freshness and response times.'),

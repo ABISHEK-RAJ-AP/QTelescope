@@ -26,6 +26,8 @@ export function buildAppPath(state) {
   switch (mainTopic) {
     case 'home':
       return '/app/overview';
+    case 'benchmarks':
+      return '/app/benchmarks';
     case 'platform':
       return '/app/platform/health';
     case 'investigate':
@@ -122,6 +124,10 @@ export function parseAppPath(pathname) {
   if (head === 'operate') {
     out.mainTopic = 'operations';
     out.operationsSubTab = 'centre';
+    return out;
+  }
+  if (head === 'benchmarks') {
+    out.mainTopic = 'benchmarks';
     return out;
   }
   if (head === 'platform') {

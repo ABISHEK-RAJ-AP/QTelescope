@@ -47,3 +47,4 @@ export const IncidentDetailPage = lazyNamed(() => import('./pages/IncidentDetail
 export const AlertDetailPage = lazyNamed(() => import('./pages/AlertDetailPage.jsx'), 'AlertDetailPage');
 export const DesignSystemGallery = lazyNamed(() => import('./pages/DesignSystemGallery.jsx'), 'DesignSystemGallery');
 export const GovernanceWorkspace = lazyNamed(() => import('./pages/GovernanceWorkspace.jsx'), 'GovernanceWorkspace');
+export const Benchmarks = lazyNamed(() => import('./pages/Benchmarks.jsx'), 'Benchmarks');

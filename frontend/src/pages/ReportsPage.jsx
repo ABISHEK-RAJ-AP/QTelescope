@@ -70,6 +70,7 @@ export const ReportsPage = () => {
   const [snapBusy, setSnapBusy] = useState(false);
   const [manifest, setManifest] = useState(null); // {snap, state, body}
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [tab, setTab] = useState('export');
 
   const load = useCallback((force = false) => {
     const warm = !force && peekApiCache('/reports/batch') !== undefined;
@@ -181,7 +182,10 @@ export const ReportsPage = () => {
 
   return (
     <div className="page-stack rp">
-      <section className="card rp-card" aria-labelledby="rp-export-h" data-tour="page-reports-export">
+      <nav className="rp-tabs" role="tablist" aria-label="Reports">
+        {[['export', 'Export a report'], ['evidence', 'Evidence snapshots']].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}</button>)}
+      </nav>
+      {tab === 'export' && <section className="card rp-card" aria-labelledby="rp-export-h" data-tour="page-reports-export">
         <h3 id="rp-export-h" className="rp-h">Export a report</h3>
         <div className="rp-export">
           <div>
@@ -253,9 +257,9 @@ export const ReportsPage = () => {
             </div>
           </div>
         )}
-      </section>
+      </section>}
 
-      <section className="card rp-card" aria-labelledby="rp-ev-h" data-tour="page-evidence">
+      {tab === 'evidence' && <section className="card rp-card" aria-labelledby="rp-ev-h" data-tour="page-evidence">
         <h3 id="rp-ev-h" className="rp-h">Evidence snapshots</h3>
         <p className="rp-desc rp-desc--compact">Tamper-evident bundles with SHA-256 checksums.</p>
         <div className="rp-snap-form">
@@ -305,7 +309,7 @@ export const ReportsPage = () => {
           </table>
         </div>
         </div>
-      </section>
+      </section>}
 
       <DetailDrawer
         open={!!manifest}

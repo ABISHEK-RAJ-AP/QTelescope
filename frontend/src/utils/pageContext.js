@@ -90,6 +90,11 @@ export function resolvePageContext(state) {
       title = 'Operator console';
       description = 'Prioritized acknowledgement, investigation, and remediation queue.';
       break;
+    case 'benchmarks':
+      breadcrumbs.push({ label: 'Benchmarks' });
+      title = 'Benchmarks';
+      description = 'How well each machine performs, from calibration data and imported results.';
+      break;
     case 'platform':
       breadcrumbs.push({ label: 'Platform health' });
       title = 'Platform health';
