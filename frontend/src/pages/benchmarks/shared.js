@@ -19,21 +19,21 @@ export function formatMetric(key, value) {
 export function suppression(rows) {
   const groups = {};
   for (const r of rows) {
-    const key = `${r.backend_id}|${r.decoder || 'unnamed'}`;
+    const key = JSON.stringify([r.backend_id, r.code || '', r.decoder || 'unnamed', r.decoder_setup || '']);
     groups[key] ||= {};
     const at = groups[key][r.distance];
     if (!at || at.measured_at < r.measured_at) groups[key][r.distance] = r;
   }
   return Object.entries(groups).map(([key, byDistance]) => {
-    const [backend_id, decoder] = key.split('|');
+    const [backend_id, code, decoder, setup] = JSON.parse(key);
     const points = Object.values(byDistance).sort((a, b) => a.distance - b.distance);
     const factors = points.slice(1).flatMap((p, i) => (p.distance - points[i].distance === 2 && p.value > 0
       ? [{ from: points[i].distance, to: p.distance, value: points[i].value / p.value }] : []));
-    return { backend_id, decoder, points, factors };
+    return { backend_id, code, decoder, setup, points, factors };
   });
 }
 
-export const CSV_HEADER = 'kind,backend_id,name,value,unit,higher_is_better,measured_at,source,distance,rounds,decoder,latency_us';
+export const CSV_HEADER = 'kind,backend_id,name,value,unit,higher_is_better,measured_at,source,distance,rounds,decoder,latency_us,code,decoder_setup,shots';
 
 /** Plain CSV: no quoted commas. Returns rows ready to send; throws with the line number. */
 export function parseResultsCsv(text) {
@@ -48,7 +48,7 @@ export function parseResultsCsv(text) {
     if (cells.length > head.length) throw new Error(`Line ${i + 2}: more values than columns (commas inside a value are not supported).`);
     const row = {};
     head.forEach((h, j) => { if (cells[j]) row[h] = cells[j]; });
-    for (const k of ['value', 'distance', 'rounds', 'latency_us']) {
+    for (const k of ['value', 'distance', 'rounds', 'latency_us', 'shots']) {
       if (row[k] === undefined) continue;
       row[k] = Number(row[k]);
       if (!Number.isFinite(row[k])) throw new Error(`Line ${i + 2}: ${k} is not a number.`);

@@ -49,6 +49,10 @@ class Result(BaseModel):
     distance: Optional[int] = Field(default=None, ge=2, le=199)
     rounds: Optional[int] = Field(default=None, ge=1, le=10_000_000)
     decoder: str = Field(default="", max_length=80)
+    # Logical error rates compare only like with like: same code and same decoder setup.
+    code: str = Field(default="", max_length=80)
+    decoder_setup: str = Field(default="", max_length=120)
+    shots: Optional[int] = Field(default=None, ge=1, le=10**12)
     latency_us: Optional[float] = Field(default=None, ge=0, le=1e12)
 
 

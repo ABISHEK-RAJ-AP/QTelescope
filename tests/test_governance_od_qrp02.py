@@ -64,8 +64,8 @@ def test_reservations_crud(client, tmp_path, monkeypatch):
         json={
             "resource_ref": "asset-demo-1",
             "project_id": "proj-1",
-            "window_start": "2026-11-03T09:00:00Z",
-            "window_end": "2026-11-03T11:00:00Z",
+            "window_start": "2099-11-03T09:00:00Z",
+            "window_end": "2099-11-03T11:00:00Z",
             "purpose": "Calibration window",
         },
     )
@@ -98,8 +98,8 @@ def test_reservation_conflict_and_window_validation(client, tmp_path, monkeypatc
         headers=ADMIN,
         json={
             "resource_ref": "qpu-1",
-            "window_start": "2026-11-03T09:00:00Z",
-            "window_end": "2026-11-03T11:00:00Z",
+            "window_start": "2099-11-03T09:00:00Z",
+            "window_end": "2099-11-03T11:00:00Z",
             "purpose": "First hold",
         },
     )
@@ -109,8 +109,8 @@ def test_reservation_conflict_and_window_validation(client, tmp_path, monkeypatc
         headers=ADMIN,
         json={
             "resource_ref": "qpu-1",
-            "window_start": "2026-11-03T10:00:00Z",
-            "window_end": "2026-11-03T12:00:00Z",
+            "window_start": "2099-11-03T10:00:00Z",
+            "window_end": "2099-11-03T12:00:00Z",
             "purpose": "Overlapping hold",
         },
     )
@@ -124,8 +124,8 @@ def test_reservation_conflict_and_window_validation(client, tmp_path, monkeypatc
         headers=ADMIN,
         json={
             "resource_ref": "qpu-1",
-            "window_start": "2026-11-03T12:00:00Z",
-            "window_end": "2026-11-03T11:00:00Z",
+            "window_start": "2099-11-03T12:00:00Z",
+            "window_end": "2099-11-03T11:00:00Z",
             "purpose": "Backwards",
         },
     )

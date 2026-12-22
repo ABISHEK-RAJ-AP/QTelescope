@@ -3,14 +3,8 @@ import { Link } from 'react-router-dom';
 import { navChildActive, goStateForNavChild } from '../appSidebarNav.js';
 import { NAV_HELP_PRIMARY, navChildGoState, navChildIsActive, navBranchIsActive, defaultBranchGoState } from '../appPrimaryNav.js';
 import { QtTeleScopeMark } from '../components/brand/QtTeleScopeMark.jsx';
+import { initials } from '../pages/settings/settingsHelpers.js';
 import { visibleAdminNav } from '../lib/permissions.js';
-
-function initialsFor(user) {
-  const n = user?.full_name || user?.username || '?';
-  const parts = String(n).trim().split(/\s+/);
-  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  return String(n).slice(0, 2).toUpperCase();
-}
 
 export function ConsoleSidebar({ currentUser, collapsed, setCollapsed, hoverExpand, setHoverExpand, mobileNavOpen, setMobileNavOpen, mobileShell, mainTopic, telemetrySubTab, consoleHomePath, setLogoutDlg, expandedBranches, setExpandedBranches, go, tourSidebarOpen, effectiveCollapsed, shellNavState, navGroups, displayName }) {
   const adminNav = visibleAdminNav(currentUser);
@@ -184,7 +178,7 @@ export function ConsoleSidebar({ currentUser, collapsed, setCollapsed, hoverExpa
             title={`${displayName} — account settings`}
             onClick={() => go({ mainTopic: 'settings' })}
           >
-            <div className="sidebar-footer__avatar">{initialsFor(currentUser)}</div>
+            <div className="sidebar-footer__avatar">{initials(currentUser?.full_name, currentUser?.username)}</div>
             {!effectiveCollapsed && (
               <div className="sidebar-footer__meta">
                 <div className="sidebar-footer__name">{displayName}</div>
