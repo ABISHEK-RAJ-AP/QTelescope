@@ -65,15 +65,15 @@ def _raise(exc: CapacityError) -> None:
 
 
 class AssetIn(BaseModel):
-    provider_id: str
-    native_asset_id: str
-    asset_class: str
+    provider_id: str = Field(..., max_length=256)
+    native_asset_id: str = Field(..., max_length=256)
+    asset_class: str = Field(..., max_length=256)
     execution_class: Literal["simulated", "hardware"]
 
 
 class ImportIn(BaseModel):
-    provider_id: str
-    csv_text: str
+    provider_id: str = Field(..., max_length=256)
+    csv_text: str = Field(..., max_length=200000)
 
 
 class ManifestIn(BaseModel):
@@ -91,19 +91,19 @@ class AssetLifecycleIn(BaseModel):
 
 class AuthorizeIn(BaseModel):
     execution_class: Literal["simulated", "hardware"]
-    backend_id: str | None = None
+    backend_id: str | None = Field(None, max_length=256)
 
 
 class DispatchAttemptIn(BaseModel):
-    idempotency_key: str
+    idempotency_key: str = Field(..., max_length=256)
     execution_class: Literal["simulated", "hardware"]
-    backend_id: str | None = None
+    backend_id: str | None = Field(None, max_length=256)
 
 
 class ReconcileIn(BaseModel):
     outcome: Literal["confirmed", "failed", "unresolved"]
-    external_job_id: str | None = None
-    reason: str | None = None
+    external_job_id: str | None = Field(None, max_length=256)
+    reason: str | None = Field(None, max_length=2000)
     connector_icd_version: str | None = Field(default="manual-v1", max_length=64)
 
 
@@ -117,22 +117,22 @@ class MeterSampleIn(BaseModel):
 
 
 class DryRunIn(BaseModel):
-    workload_id: str
+    workload_id: str = Field(..., max_length=256)
 
 
 class PoolIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
-    description: str | None = None
+    description: str | None = Field(None, max_length=2000)
 
 
 class PoolMemberIn(BaseModel):
-    asset_id: str
+    asset_id: str = Field(..., max_length=256)
 
 
 class CompatibilityIn(BaseModel):
-    asset_id: str
+    asset_id: str = Field(..., max_length=256)
     execution_class: Literal["simulated", "hardware"] | None = None
-    asset_class: str | None = None
+    asset_class: str | None = Field(None, max_length=256)
     lifecycle_states: List[str] | None = None
 
 

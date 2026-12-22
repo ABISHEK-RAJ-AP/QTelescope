@@ -578,7 +578,7 @@ export const JobMonitoring = () => {
           </label>
           <label className="outline-field">
             <span>Search</span>
-            <input className="input-control" type="search" value={search} placeholder="Job, calibration, reason" aria-label="Search jobs" onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+            <input maxLength={100} className="input-control" type="search" value={search} placeholder="Job, calibration, reason" aria-label="Search jobs" onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
           </label>
         </DataPanelToolbar>
         {layout === 'grid' ? (

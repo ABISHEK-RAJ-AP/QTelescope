@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -65,6 +66,7 @@ class DeviceSetting(BaseModel):
     location: str = Field(default="", max_length=120)
     contact: str = Field(default="", max_length=120)
     notes: str = Field(default="", max_length=500)
+    access_instructions: str = Field(default="", max_length=1000)
 
 
 class PolicyIn(BaseModel):
@@ -113,6 +115,23 @@ def check_booking(body: CheckIn, role: str = Depends(get_current_role), tenant_i
     _require("reservations:read", role)
     found = controls.violations(controls.load_policy(tenant_id), body.model_dump(), list_reservations(tenant_id), approving=body.approving)
     return {"allowed": not found, "violations": found}
+
+
+@router.get("/access-check")
+def access_check(
+    resource_ref: str = Query(min_length=1, max_length=256),
+    project_id: str = Query(min_length=1, max_length=128),
+    role: str = Depends(get_current_role),
+    tenant_id: str = Depends(get_current_tenant),
+) -> Dict[str, Any]:
+    """For the system that runs jobs: does this project hold this device right now?"""
+    _require("reservations:read", role)
+    now = datetime.now(timezone.utc)
+    for row in list_reservations(tenant_id, state="active", resource_ref=resource_ref):
+        start, end = controls.utc(row.get("window_start")), controls.utc(row.get("window_end"))
+        if row.get("project_id") == project_id and start and end and start <= now < end:
+            return {"allowed": True, "reservation_id": row["reservation_id"], "until": end.isoformat()}
+    return {"allowed": False, "reservation_id": None, "until": None}
 
 
 @router.get("/resources")

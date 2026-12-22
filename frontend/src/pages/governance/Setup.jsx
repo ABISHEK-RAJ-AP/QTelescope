@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { formatIST } from '../../utils/time.js';
+import { InlineAlert } from '../../components/observability/InlineAlert.jsx';
 import { Steps } from './Steps.jsx';
 import { DIMENSIONS, projectName, toInput } from './shared.js';
 
@@ -20,7 +21,7 @@ const SWITCHES = [
 const RATES = [['per_reservation_hour', 'Per booked hour'], ['per_qpu_second', 'Per QPU second'], ['per_1k_shots', 'Per 1,000 shots']];
 const STEPS = ['Booking rules', 'Devices', 'Project limits', 'Blocked periods', 'Rates', 'Review'];
 const num = (v) => (v === '' ? null : Number(v));
-export const EMPTY_DEVICE = { bookable: true, max_hours: null, location: '', contact: '', notes: '' };
+export const EMPTY_DEVICE = { bookable: true, max_hours: null, location: '', contact: '', notes: '', access_instructions: '' };
 
 /** Fields for one device's booking settings; shared by the setup step and the inventory dialog. */
 export function DeviceFields({ value, onChange }) {
@@ -32,6 +33,7 @@ export function DeviceFields({ value, onChange }) {
       <label>Longest booking here (hours)<input type="number" min={0.25} max={720} step="any" value={v.max_hours ?? ''} onChange={(e) => set({ max_hours: num(e.target.value) })} /></label>
       <label>Location<input value={v.location} maxLength={120} onChange={(e) => set({ location: e.target.value })} /></label>
       <label>Contact<input value={v.contact} maxLength={120} onChange={(e) => set({ contact: e.target.value })} /></label>
+      <label className="gv-form__wide">How to use it once approved (no passwords or keys)<textarea rows={3} maxLength={1000} value={v.access_instructions} onChange={(e) => set({ access_instructions: e.target.value })} /></label>
       <label className="gv-form__wide">Notes for people booking<input value={v.notes} maxLength={500} onChange={(e) => set({ notes: e.target.value })} /></label>
     </div>
   );
@@ -42,6 +44,13 @@ export function Setup({ policy, devices, canEdit, onSave }) {
   const [step, setStep] = useState(0);
   const [error, setError] = useState('');
   const dirty = JSON.stringify(draft) !== JSON.stringify(policy);
+  // Warn before a reload or tab close throws away edits.
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
   const rule = (k, v) => setDraft({ ...draft, rules: { ...draft.rules, [k]: v } });
   const list = (key, i, patch) => setDraft({ ...draft, [key]: draft[key].map((x, j) => (j === i ? { ...x, ...patch } : x)) });
   const remove = (key, i) => setDraft({ ...draft, [key]: draft[key].filter((_, j) => j !== i) });
@@ -162,7 +171,7 @@ export function Setup({ policy, devices, canEdit, onSave }) {
           </dl>
         )}
       </fieldset>
-      {error ? <p className="gv-problem" role="alert">{error}</p> : null}
+      {error ? <InlineAlert tone="error">{error}</InlineAlert> : null}
       <div className="gv-foot">
         <button type="button" className="btn btn-secondary" disabled={!step} onClick={(e) => go(e, step - 1)}>Back</button>
         <span className="gv-note">{dirty ? 'Unsaved changes' : 'Saved'}</span>

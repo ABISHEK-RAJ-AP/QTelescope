@@ -68,19 +68,19 @@ class CustomRoleBody(BaseModel):
     id: Optional[str] = Field(None, min_length=2, max_length=40)
     label: str = Field("", max_length=80)
     permissions: List[str] = Field(default_factory=list)
-    clone_from: Optional[str] = None
+    clone_from: Optional[str] = Field(None, max_length=256)
 
 
 class TotpConfirmBody(BaseModel):
-    code: str
+    code: str = Field(..., max_length=16)
 
 
 class TotpDisableBody(BaseModel):
-    code: str
+    code: str = Field(..., max_length=16)
 
 
 class PasswordChangeBody(BaseModel):
-    current_password: str = Field(min_length=1)
+    current_password: str = Field(min_length=1, max_length=256)
     new_password: str = Field(min_length=1, max_length=256)
     confirm_password: str = Field(min_length=1, max_length=256)
 

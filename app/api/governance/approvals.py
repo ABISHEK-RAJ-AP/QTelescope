@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any, Dict, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -34,7 +34,7 @@ class ApprovalDecide(BaseModel):
 
 
 class WithdrawBody(BaseModel):
-    comment: Optional[str] = None
+    comment: Optional[str] = Field(None, max_length=2000)
 
 
 def _item(s: WorkloadSubmissionModel) -> Dict[str, Any]:

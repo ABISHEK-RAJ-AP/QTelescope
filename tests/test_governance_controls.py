@@ -103,3 +103,14 @@ def test_device_settings_close_or_cap_one_device():
 
 def test_a_past_request_cannot_be_approved():
     assert _check(_policy(), _row(-5, 1), approving=True) == ["This booking's time has already passed."]
+
+
+def test_access_check_allows_only_the_holding_project(monkeypatch):
+    from app.api.governance import controls as api
+    now = datetime.now(timezone.utc)
+    held = {**_row(-1, 3, state="active"), "reservation_id": "r1",
+            "window_start": (now - timedelta(hours=1)).isoformat(), "window_end": (now + timedelta(hours=2)).isoformat()}
+    monkeypatch.setattr(api, "list_reservations", lambda *a, **k: [held])
+    ask = lambda project: api.access_check(resource_ref=held["resource_ref"], project_id=project, role="PlatformAdmin", tenant_id="t")
+    assert ask(held["project_id"])["allowed"] is True
+    assert ask("someone-else")["allowed"] is False

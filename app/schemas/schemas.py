@@ -237,51 +237,51 @@ class FleetSummaryResponse(BaseModel):
 
 
 class AlertAcknowledgeRequest(BaseModel):
-    acknowledged_by: str = "admin"
-    comment: Optional[str] = None
+    acknowledged_by: str = Field('admin', max_length=256)
+    comment: Optional[str] = Field(None, max_length=2000)
 
 
 class AlertResolveRequest(BaseModel):
-    resolution_notes: Optional[str] = None
+    resolution_notes: Optional[str] = Field(None, max_length=2000)
 
 # Admin & Settings Schemas
 class ScheduleUpdateSchema(BaseModel):
-    category: str
+    category: str = Field(..., max_length=256)
     interval_seconds: int
     enabled: bool
 
 class AlertRuleSchema(BaseModel):
-    rule_id: str
-    backend_id: Optional[str] = None
-    metric_name: str
-    operator: str
+    rule_id: str = Field(..., max_length=256)
+    backend_id: Optional[str] = Field(None, max_length=256)
+    metric_name: str = Field(..., max_length=256)
+    operator: str = Field(..., max_length=256)
     threshold_value: float
-    severity: str
+    severity: str = Field(..., max_length=256)
     enabled: bool
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=2000)
 
 class AlertRuleCreateSchema(BaseModel):
-    rule_id: Optional[str] = None
-    backend_id: str
-    metric_name: str
-    operator: str
+    rule_id: Optional[str] = Field(None, max_length=256)
+    backend_id: str = Field(..., max_length=256)
+    metric_name: str = Field(..., max_length=256)
+    operator: str = Field(..., max_length=256)
     threshold_value: float
-    severity: str = "WARNING"
+    severity: str = Field('WARNING', max_length=256)
     enabled: bool = True
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=2000)
 
 class AlertRuleUpdateSchema(BaseModel):
-    metric_name: Optional[str] = None
-    operator: Optional[str] = None
+    metric_name: Optional[str] = Field(None, max_length=256)
+    operator: Optional[str] = Field(None, max_length=256)
     threshold_value: Optional[float] = None
-    severity: Optional[str] = None
+    severity: Optional[str] = Field(None, max_length=256)
     enabled: Optional[bool] = None
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=2000)
 
 
 class AlertRulesCopySchema(BaseModel):
-    source_backend_id: str
-    target_backend_id: str
+    source_backend_id: str = Field(..., max_length=256)
+    target_backend_id: str = Field(..., max_length=256)
     replace: bool = True
 
 

@@ -18,10 +18,10 @@ class QuietHours(BaseModel):
 
 
 class ChannelBody(BaseModel):
-    name: str = ""
-    type: str
-    target: str
-    min_severity: str = "WARNING"
+    name: str = Field('', max_length=256)
+    type: str = Field(..., max_length=256)
+    target: str = Field(..., max_length=2048)
+    min_severity: str = Field('WARNING', max_length=256)
     backends: List[str] = []
     alert_types: List[str] = []
     quiet_hours: Optional[QuietHours] = None

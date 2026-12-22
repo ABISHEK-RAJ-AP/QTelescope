@@ -127,7 +127,7 @@ export function QtQuickActionDock({
       {
         id: 'tours',
         label: 'Guided tour',
-        subtitle: 'Sidebar and shortcuts',
+        subtitle: 'Present or explain',
         icon: <HelpCircle size={22} strokeWidth={2} />,
         tone: 'success',
         className: tourSpotlight ? 'quick-action-spotlight' : undefined,
@@ -220,11 +220,11 @@ export function QtQuickActionDock({
     noticeUnread,
   ]);
 
-  const startConsoleTour = () => {
+  const startConsoleTour = (mode) => {
     setTourPanelOpen(false);
     setExpanded(false);
     writeExpanded(false);
-    onStartTour?.();
+    onStartTour?.(mode);
   };
 
   return (
@@ -238,15 +238,21 @@ export function QtQuickActionDock({
             </button>
           </header>
           <ul className="qts-quick-dock__tour-list">
-            <li className="qts-quick-dock__tour-item">
-              <div>
-                <strong>Console sidebar tour</strong>
-                <span>~2 min · overview, telemetry, alerts</span>
-              </div>
-              <button type="button" className="btn btn-primary btn-sm" onClick={startConsoleTour}>
-                Start
-              </button>
-            </li>
+            {[
+              ['present', 'Present the whole console', 'Plays by itself and repeats', 'Play'],
+              ['manual', 'Step through it', 'Every page, with Next and Back', 'Start'],
+              ['page', 'Explain this page', 'Only what is on screen now', 'Explain'],
+            ].map(([mode, title, note, label]) => (
+              <li key={mode} className="qts-quick-dock__tour-item">
+                <div>
+                  <strong>{title}</strong>
+                  <span>{note}</span>
+                </div>
+                <button type="button" className={`btn btn-${mode === 'present' ? 'primary' : 'secondary'} btn-sm`} onClick={() => startConsoleTour(mode)}>
+                  {label}
+                </button>
+              </li>
+            ))}
             <li className="qts-quick-dock__tour-item">
               <div>
                 <strong>Platform setup</strong>

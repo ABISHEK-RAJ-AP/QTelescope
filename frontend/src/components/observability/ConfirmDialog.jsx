@@ -40,7 +40,7 @@ export function ConfirmDialog({ dlg, busy, onCancel, onConfirm, danger = false }
         <p id="confirm-dialog-body" className="confirm-dialog__body">{dlg.body}</p>
         {dlg.input && (
           <label className="confirm-dialog__field">{dlg.input}
-            <textarea ref={ref} className="input-control" rows={3} value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea maxLength={2000} ref={ref} className="input-control" rows={3} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
         )}
         <div className="confirm-dialog__actions">

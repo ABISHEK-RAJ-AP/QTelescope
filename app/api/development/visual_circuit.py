@@ -18,7 +18,7 @@ class VisualCircuitBody(BaseModel):
 
 
 class QasmParseBody(BaseModel):
-    source_text: str = ""
+    source_text: str = Field('', max_length=200000)
 
 
 @router.get("/gate-palette")

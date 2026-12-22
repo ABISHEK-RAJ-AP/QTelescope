@@ -205,7 +205,7 @@ function CredentialModal({
               return (
                 <Field key={field.key} label={field.label} forId={inputId}>
                   <div className="onboarding-secret-field">
-                    <input
+                    <input maxLength={128}
                       id={inputId}
                       name={field.key}
                       type={visible ? 'text' : 'password'}
@@ -229,7 +229,7 @@ function CredentialModal({
             }
             return (
               <Field key={field.key} label={field.label} forId={inputId} error={shownProblem(field)}>
-                <input
+                <input maxLength={200}
                   id={inputId}
                   name={field.key}
                   onBlur={() => setTouchedKeys((k) => ({ ...k, [field.key]: true }))}
@@ -375,7 +375,7 @@ export function OnboardingProviderConnect({ isAdmin, onNotice }) {
       {kind && !loading && providers.filter((p) => (p.kind || 'hardware') === kind).length > 6 && (
         <label className="onboarding-provider-search">
           <span className="sr-only">Search providers</span>
-          <input
+          <input maxLength={100}
             type="search"
             className="input-control"
             placeholder="Search providers…"

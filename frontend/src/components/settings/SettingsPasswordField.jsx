@@ -14,7 +14,7 @@ export function SettingsPasswordField({
     <label className="us-field us-field--password" htmlFor={id}>
       <span className="us-field__label">{label}</span>
       <span className="us-password-wrap">
-        <input
+        <input maxLength={128}
           id={id}
           type={visible ? 'text' : 'password'}
           autoComplete={autoComplete}

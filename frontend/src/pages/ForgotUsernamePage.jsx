@@ -70,7 +70,7 @@ export function ForgotUsernamePage() {
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Field label="Account email" forId="forgot-email" error={f.shown('email')}>
-          <input
+          <input maxLength={254}
             id="forgot-email"
             type="email"
             autoComplete="email"

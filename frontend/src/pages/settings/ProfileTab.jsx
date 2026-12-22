@@ -22,7 +22,7 @@ export function ProfileTab({ saving, profile, setProfile, profileDirty, saveProf
                     </div>
                     <div className="us-field">
                       <label htmlFor="us-full-name">Display name</label>
-                      <input
+                      <input maxLength={200}
                         id="us-full-name"
                         value={profile.full_name || ''}
                         onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
@@ -33,7 +33,7 @@ export function ProfileTab({ saving, profile, setProfile, profileDirty, saveProf
                     </div>
                     <div className="us-field">
                       <label htmlFor="us-email">Email address</label>
-                      <input
+                      <input maxLength={254}
                         id="us-email"
                         type="email"
                         value={profile.email || ''}
@@ -56,7 +56,7 @@ export function ProfileTab({ saving, profile, setProfile, profileDirty, saveProf
                     </div>
                     <div className="us-field">
                       <label htmlFor="us-designation">Designation</label>
-                      <input
+                      <input maxLength={200}
                         id="us-designation"
                         value={profile.designation || ''}
                         onChange={(e) => setProfile({ ...profile, designation: e.target.value })}

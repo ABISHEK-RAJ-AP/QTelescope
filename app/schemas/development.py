@@ -8,10 +8,10 @@ from pydantic import BaseModel, Field, ConfigDict
 
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
-    description: Optional[str] = None
-    project_type: str = Field(default="quantum_circuit")
-    template_id: Optional[str] = None
-    slug: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=2000)
+    project_type: str = Field(default='quantum_circuit', max_length=256)
+    template_id: Optional[str] = Field(None, max_length=256)
+    slug: Optional[str] = Field(None, max_length=256)
     settings: Dict[str, Any] = Field(default_factory=dict)
     capabilities: Dict[str, Any] = Field(default_factory=dict)
     tags: List[str] = Field(default_factory=list)
@@ -21,9 +21,9 @@ class ProjectCreate(BaseModel):
 
 
 class ProjectUpdate(BaseModel):
-    name: Optional[str] = None
-    description: Optional[str] = None
-    project_type: Optional[str] = None
+    name: Optional[str] = Field(None, max_length=256)
+    description: Optional[str] = Field(None, max_length=2000)
+    project_type: Optional[str] = Field(None, max_length=256)
     settings: Optional[Dict[str, Any]] = None
     capabilities: Optional[Dict[str, Any]] = None
     tags: Optional[List[str]] = None
@@ -68,9 +68,9 @@ class ProjectOut(BaseModel):
 
 
 class CircuitCreate(BaseModel):
-    name: str = Field(default="main")
-    source_language: str = Field(default="openqasm3")
-    source_text: str = Field(default="")
+    name: str = Field(default='main', max_length=256)
+    source_language: str = Field(default='openqasm3', max_length=256)
+    source_text: str = Field(default='', max_length=200000)
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
     model_config = ConfigDict(extra="allow")
@@ -91,11 +91,11 @@ class CircuitOut(BaseModel):
 
 
 class SimulateRequest(BaseModel):
-    execution_target_id: Optional[str] = Field(default="simulator_local")
+    execution_target_id: Optional[str] = Field(default='simulator_local', max_length=256)
     shots: int = Field(default=1024, ge=1, le=100000)
     seed: Optional[int] = None
     parameters: Dict[str, Any] = Field(default_factory=dict)
-    circuit_id: Optional[str] = None
+    circuit_id: Optional[str] = Field(None, max_length=256)
 
     model_config = ConfigDict(extra="allow")
 
@@ -123,7 +123,7 @@ class CompilationRunOut(BaseModel):
 
 
 class EstimationRequest(BaseModel):
-    execution_target_id: str = Field(default="simulator_local")
+    execution_target_id: str = Field(default='simulator_local', max_length=256)
     shots: int = Field(default=1024, ge=1, le=100000)
     optimization_level: int = Field(default=1, ge=0, le=3)
 
@@ -139,7 +139,7 @@ class EstimationOut(BaseModel):
 
 
 class PreflightRequest(BaseModel):
-    execution_target_id: str = Field(default="simulator_local")
+    execution_target_id: str = Field(default='simulator_local', max_length=256)
     optimization_level: int = Field(default=1, ge=0, le=3)
 
     model_config = ConfigDict(extra="allow")
@@ -160,10 +160,10 @@ class PreflightReportOut(BaseModel):
 
 
 class WorkloadSubmissionCreate(BaseModel):
-    project_id: str
-    circuit_id: Optional[str] = None
-    compilation_run_id: Optional[str] = None
-    preflight_report_id: Optional[str] = None
+    project_id: str = Field(..., max_length=256)
+    circuit_id: Optional[str] = Field(None, max_length=256)
+    compilation_run_id: Optional[str] = Field(None, max_length=256)
+    preflight_report_id: Optional[str] = Field(None, max_length=256)
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
     model_config = ConfigDict(extra="allow")
@@ -187,8 +187,8 @@ class WorkloadSubmissionOut(BaseModel):
 
 
 class ExperimentReportCreate(BaseModel):
-    title: Optional[str] = None
-    simulation_job_id: Optional[str] = None
+    title: Optional[str] = Field(None, max_length=256)
+    simulation_job_id: Optional[str] = Field(None, max_length=256)
 
     model_config = ConfigDict(extra="allow")
 

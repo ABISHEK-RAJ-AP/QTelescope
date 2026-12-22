@@ -254,7 +254,7 @@ export const TopologyExplorer = () => {
 
         <label className="outline-field topo-search" role="search">
           <span>Find qubit</span>
-          <input
+          <input maxLength={100}
             className="input-control topo-search__input"
             placeholder="Index or state"
             value={search}

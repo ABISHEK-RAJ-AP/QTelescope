@@ -20,8 +20,8 @@ class PlacementRequest(BaseModel):
     n_two_qubit_gates: int = Field(default=0, ge=0, le=100_000_000)
     depth: int = Field(default=1, ge=1, le=10_000_000)
     shots: int = Field(default=1024, ge=1, le=10_000_000)
-    algorithm_family: Optional[str] = None
-    urgency: Optional[str] = None  # low | normal | high
+    algorithm_family: Optional[str] = Field(None, max_length=256)
+    urgency: Optional[str] = Field(None, max_length=256)
 
 
 def _median_gate_error(q_rows: List[dict], key: str) -> Optional[float]:

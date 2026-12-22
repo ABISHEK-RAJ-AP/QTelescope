@@ -46,7 +46,7 @@ export function Devices({ devices, bookings, policy, canEdit, onBook, onSaveDevi
   return (
     <div className="gv-stack">
       <div className="gv-inline gv-inline--end gv-inline--chips">
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a device or place" aria-label="Find a device" />
+        <input maxLength={100} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a device or place" aria-label="Find a device" />
         <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="State">
           <option value="">Any state</option>{Object.keys(TONE).map((s) => <option key={s}>{s}</option>)}
         </select>

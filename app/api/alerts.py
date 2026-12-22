@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from collections import defaultdict
 from typing import List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from app.core.database import get_db
 from app.models.entities import AlertModel, IncidentAlertModel
 from app.services.incident_service import backend_id_from_alert
@@ -144,7 +144,7 @@ class AlertDetailResponse(AlertResponse):
 
 
 class AlertCommentBody(BaseModel):
-    text: str
+    text: str = Field(..., max_length=2000)
 
 
 @router.get("/{alert_id}", response_model=AlertDetailResponse)

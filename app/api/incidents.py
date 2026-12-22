@@ -38,17 +38,17 @@ class IncidentResponse(BaseModel):
 
 
 class IncidentCommentBody(BaseModel):
-    text: str
+    text: str = Field(..., max_length=2000)
 
 
 class IncidentAckBody(BaseModel):
-    acknowledged_by: str = "operator"
-    owner: Optional[str] = None
-    comment: Optional[str] = None
+    acknowledged_by: str = Field('operator', max_length=256)
+    owner: Optional[str] = Field(None, max_length=256)
+    comment: Optional[str] = Field(None, max_length=2000)
 
 
 class IncidentResolveBody(BaseModel):
-    resolution_notes: str = ""
+    resolution_notes: str = Field('', max_length=2000)
 
 
 class IncidentAssignBody(BaseModel):

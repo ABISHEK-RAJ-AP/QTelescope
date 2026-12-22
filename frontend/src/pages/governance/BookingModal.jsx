@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { InlineAlert } from '../../components/observability/InlineAlert.jsx';
 import { DetailDrawer } from '../../components/observability/DetailDrawer.jsx';
 import { api } from '../../services/api';
 import { formatIST } from '../../utils/time.js';
@@ -152,10 +153,14 @@ export function BookingModal({ preset, devices, projects, settings = {}, onClose
         </dl>
       )}
 
-      {step === 1 && !validTimes ? <p className="gv-problem">End must be after start.</p> : null}
-      {step > 0 && problems?.length ? <ul className="gv-problem" role="alert">{problems.map((p) => <li key={p}>{p}</li>)}</ul> : null}
-      {step > 0 && clear ? <p className="gv-ok" role="status">Passes the booking rules.</p> : null}
-      {error ? <p className="gv-problem" role="alert">{error}</p> : null}
+      {step === 1 && !validTimes ? <InlineAlert tone="error">The end time must be after the start time.</InlineAlert> : null}
+      {step > 0 && problems?.length ? (
+        <InlineAlert tone="error" title="This time cannot be booked">
+          {problems.map((p) => <span key={p}>{p}</span>)}
+        </InlineAlert>
+      ) : null}
+      {step > 0 && clear ? <InlineAlert tone="success">{step === 3 ? 'Ready to send for approval.' : 'This time is available.'}</InlineAlert> : null}
+      {error ? <InlineAlert tone="error">{error}</InlineAlert> : null}
     </DetailDrawer>
   );
 }

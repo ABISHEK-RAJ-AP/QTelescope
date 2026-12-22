@@ -16,7 +16,7 @@ export function WorkspaceTab({ saving, prefs, setPrefs, prefsDirty, savePrefs })
                 <div className="us-grid">
                   <div className="us-field">
                     <label htmlFor="us-tz">Time zone</label>
-                    <input
+                    <input maxLength={200}
                       id="us-tz"
                       value={prefs.timezone || 'Asia/Kolkata'}
                       onChange={(e) => setPrefs({ ...prefs, timezone: e.target.value })}

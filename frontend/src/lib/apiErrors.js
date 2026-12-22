@@ -16,7 +16,16 @@ export function parseApiFailure(status, body, requestId) {
   let code = `HTTP_${status}`;
   let id = requestId || body?.error?.request_id || '';
 
-  if (body?.error?.message) {
+  const fields = body?.error?.details || body?.detail;
+  if (status === 422 && Array.isArray(fields) && fields.length) {
+    const text = fields.slice(0, 3).map((e) => {
+      const name = String(e.loc?.filter((p) => p !== 'body' && p !== 'query').join(' ') || 'input').replaceAll('_', ' ');
+      return `${name.charAt(0).toUpperCase()}${name.slice(1)}: ${String(e.msg || 'is invalid').replace(/^Value error, /, '').replace(/^String /, '').toLowerCase()}`;
+    });
+    message = `${text.join('. ')}.`;
+    code = body.error?.code || code;
+    id = body.error?.request_id || id;
+  } else if (body?.error?.message) {
     message = body.error.message;
     code = body.error.code || code;
     id = body.error.request_id || id;

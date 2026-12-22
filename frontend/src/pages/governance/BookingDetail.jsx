@@ -1,11 +1,12 @@
 import React from 'react';
+import { InlineAlert } from '../../components/observability/InlineAlert.jsx';
 import { DetailDrawer } from '../../components/observability/DetailDrawer.jsx';
 import { formatIST } from '../../utils/time.js';
 import { STATE_LABEL, canCheckIn, hoursBetween, isOver, phase, projectName } from './shared.js';
 
 const LABELS = { active: 'Approve', released: 'Release', cancelled: 'Cancel booking', rejected: 'Reject' };
 
-export function BookingDetail({ row, names, transitions, canManage, onClose, onMove, onCheckIn }) {
+export function BookingDetail({ row, names, device, transitions, canManage, onClose, onMove, onCheckIn }) {
   const next = canManage ? (transitions[row.state] || []).filter((s) => !isOver(row) || s === 'cancelled') : [];
   return (
     <DetailDrawer
@@ -29,6 +30,11 @@ export function BookingDetail({ row, names, transitions, canManage, onClose, onM
         <div><dt>Purpose</dt><dd>{row.purpose}</dd></div>
         <div><dt>Requested by</dt><dd>{row.created_by}</dd></div>
       </dl>
+      {row.state === 'active' && !isOver(row) ? (
+        <InlineAlert tone="info" title="How to use this booking">
+          <span style={{ whiteSpace: 'pre-wrap' }}>{device?.access_instructions || (device?.contact ? `No instructions yet. Ask ${device.contact}.` : 'No instructions yet. Ask your administrator.')}</span>
+        </InlineAlert>
+      ) : null}
       <h4 className="gv-sub">History</h4>
       <ol className="gv-history">
         {(row.history || []).map((h) => (

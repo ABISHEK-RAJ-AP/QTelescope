@@ -1,0 +1,12 @@
+.access-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.access-card h3 { margin: 0; font-size: 1rem; }
+.access-perms { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.access-perms li { font-size: 0.75rem; padding: 2px 8px; border: 1px solid var(--border-color); border-radius: 999px; font-family: var(--font-mono, monospace); }
+.access-form { display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
+.access-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.875rem; font-weight: 600; }
+.access-form select, .access-form textarea { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card); color: var(--text-primary); }
+.access-form button { align-self: flex-start; }
+.access-count { font-size: 0.75rem; font-weight: 400; color: var(--text-muted); }
+.access-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--border-color); padding-top: 10px; }
+.access-row p { margin: 4px 0; overflow-wrap: anywhere; }
+.access-row__actions { display: flex; gap: 8px; align-items: flex-start; }
