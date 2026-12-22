@@ -102,6 +102,13 @@ quantum_monitoring.db
 data/registered_users.json
 data/custom_roles.json
 data/provider_credentials.json
+# Written by the running app; tracking them would block VM updates.
+data/governance_reservations.json
+data/governance_controls.json
+data/role_requests.json
+data/benchmark_results.json
+data/discovery_status.json
+data/incident_comments.jsonl
 data/user_mfa.json
 data/environment_telemetry.json
 data/*.tmp

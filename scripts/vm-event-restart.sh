@@ -10,7 +10,7 @@ source "${ROOT}/scripts/vm-event-public-demo.sh"
 
 if [[ -d "${ROOT}/.git" ]]; then
   echo "==> git pull"
-  git pull --ff-only origin main || {
+  git pull --ff-only origin "${VM_BRANCH:-$(git branch --show-current)}" || {
     echo "WARN: ff-only pull failed" >&2
     exit 1
   }

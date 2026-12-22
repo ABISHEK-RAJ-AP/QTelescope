@@ -23,6 +23,9 @@ services:
       - RIGETTI_API_KEY=${RIGETTI_API_KEY:-}
       - IONQ_API_KEY=${IONQ_API_KEY:-}
       - ONPREM_QPU_URL=${ONPREM_QPU_URL:-http://localhost:8080}
+      - JOB_INGEST_TOKEN=${JOB_INGEST_TOKEN:-}
+    volumes:
+      - appdata:/app/data
     restart: always
 
   # Optional Time-Series Database for High-Frequency Industrial Telemetry
@@ -48,4 +51,5 @@ services:
     restart: unless-stopped
 
 volumes:
+  appdata:
   timescaledb_data:

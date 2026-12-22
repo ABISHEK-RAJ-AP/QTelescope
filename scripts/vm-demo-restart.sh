@@ -9,7 +9,9 @@ source "${ROOT}/scripts/vm-demo-env.sh"
 
 if [[ -d "${ROOT}/.git" ]]; then
   echo "==> git pull"
-  git fetch origin main
+  BRANCH="${VM_BRANCH:-$(git branch --show-current)}"
+  BRANCH="${BRANCH:-main}"
+  git fetch origin "$BRANCH"
   VM_SCRIPTS=(
     scripts/vm-demo-env.sh
     scripts/vm-demo-restart.sh
@@ -21,9 +23,9 @@ if [[ -d "${ROOT}/.git" ]]; then
     echo "==> discarding local edits on VM migration scripts (git stash if you need them)"
     git checkout -- "${VM_SCRIPTS[@]}" 2>/dev/null || true
   fi
-  git pull --ff-only origin main || {
+  git pull --ff-only origin "$BRANCH" || {
     echo "WARN: ff-only pull failed; resolve conflicts manually" >&2
-    echo "Tip: git stash push -m 'vm local' && git pull --ff-only origin main" >&2
+    echo "Tip: git stash push -m 'vm local' && git pull --ff-only origin $BRANCH" >&2
     exit 1
   }
 else
