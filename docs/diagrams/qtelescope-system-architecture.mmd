@@ -1,0 +1,40 @@
+flowchart TB
+  subgraph clients [Clients]
+    Browser[React SPA :5173 / :80]
+  end
+
+  subgraph edge [Edge]
+    Nginx[nginx static + /api proxy]
+  end
+
+  subgraph api [FastAPI app/]
+    Auth[auth + users + sessions]
+    Routers[backends telemetry alerts admin ...]
+    SSE[events SSE stream]
+    Sched[collection scheduler worker]
+    MQTT[facility MQTT subscriber]
+  end
+
+  subgraph data [Data plane]
+    PG[(PostgreSQL / SQLite)]
+    Redis[(Redis optional)]
+    Files[data/*.json users MFA sessions]
+  end
+
+  subgraph external [External]
+    IBM[IBM Quantum API]
+    IonQ[IonQ API]
+    Rigetti[Rigetti API]
+    OnPrem[On-prem QPU HTTP]
+  end
+
+  Browser --> Nginx --> Auth
+  Nginx --> Routers
+  Routers --> PG
+  Routers --> Redis
+  Sched --> external
+  external --> Sched
+  Sched --> PG
+  SSE --> Browser
+  Auth --> Files
+  Auth --> PG
