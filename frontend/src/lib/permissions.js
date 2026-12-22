@@ -204,6 +204,7 @@ export function canSeeNavItem(user, id) {
     return can(user, 'telemetry:read') || can(user, 'backends:read');
   }
   if (id === 'operations') return can(user, 'incidents:read') || can(user, 'alerts:read');
+  if (id === 'benchmarks') return can(user, 'telemetry:read');
   if (id === 'platform') return can(user, 'platform:read');
   if (id === 'execution') return can(user, 'executions:read') || can(user, 'telemetry:read');
   if (id === 'reports') return can(user, 'reports:read');

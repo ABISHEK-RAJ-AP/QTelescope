@@ -8,6 +8,7 @@ export const CONSOLE_ROUTES = [
   { id: 'placement', label: 'Placement advisor', nav: 'resources', group: 'Console', state: { mainTopic: 'resources', resourceSubTab: 'placement' } },
   { id: 'operate', label: 'Operator console', nav: 'operations', group: 'Console', state: { mainTopic: 'operations', operationsSubTab: 'centre' } },
   { id: 'platform', label: 'Platform health', nav: 'platform', group: 'Console', state: { mainTopic: 'platform' } },
+  { id: 'benchmarks', label: 'Benchmarks', nav: 'benchmarks', group: 'Analyze', state: { mainTopic: 'benchmarks' } },
   { id: 'inventory', label: 'Backend inventory', nav: 'backends', group: 'Observe', state: { mainTopic: 'backends', backendSubTab: 'inventory' } },
   { id: 'live', label: 'Live telemetry', nav: 'telemetry', group: 'Analyze', state: { mainTopic: 'telemetry', telemetrySubTab: 'live' } },
   { id: 'metrics-explorer', label: 'Metrics explorer', nav: 'telemetry', group: 'Analyze', state: { mainTopic: 'telemetry', telemetrySubTab: 'explorer' } },

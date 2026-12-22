@@ -213,6 +213,7 @@ def advise_placement(db: Session, body: PlacementRequest) -> Dict[str, Any]:
                 "backend_name": backend.get("backend_name"),
                 "provider_id": backend.get("provider_id"),
                 "estimated_success_probability": None if esp is None else round(esp, 4),
+                "errors": {"one_qubit": e1q, "two_qubit": e2q, "readout": e_ro},
                 "shots_requested": body.shots,
                 "eligible_qubit_count": len(eligible),
                 "green_qubit_count": len(greens),

@@ -1,3 +1,5 @@
+import { CircuitInput } from './placement/CircuitInput.jsx';
+import { Insights } from './placement/Insights.jsx';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
@@ -93,6 +95,7 @@ export const PlacementAdvisor = () => {
             Ranks backends by estimated success probability. Degraded and quarantined qubits are avoided.
           </InfoTooltip>
         </h2>
+        <CircuitInput qubits={form.n_qubits} onFill={(fields) => setForm((v) => ({ ...v, ...fields }))} />
         <div className="pa-grid">
           <label className="outline-field">
             <span>Qubits required</span>
@@ -198,6 +201,7 @@ export const PlacementAdvisor = () => {
           )}
         </section>
       )}
+      {result?.ranked_backends?.length ? <Insights ranked={result.ranked_backends} request={result.request} /> : null}
     </div>
   );
 };

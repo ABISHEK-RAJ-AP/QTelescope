@@ -12,6 +12,7 @@ _startup_log = logging.getLogger("app.startup")
 
 from app.core.config import settings
 from app.api import role_requests as role_requests_api
+from app.api import benchmarks as benchmarks_api
 from app.core.api_auth import ApiAuthMiddleware
 from app.core.request_id import RequestIdMiddleware, request_id_for
 from app.core.slow_request import SlowRequestMiddleware
@@ -288,6 +289,7 @@ app.include_router(events.router, prefix=settings.API_V1_STR)
 app.include_router(auth.router, prefix=settings.API_V1_STR)
 app.include_router(users.router, prefix=settings.API_V1_STR)
 app.include_router(role_requests_api.router, prefix=settings.API_V1_STR)
+app.include_router(benchmarks_api.router, prefix=settings.API_V1_STR)
 app.include_router(environment.router, prefix=settings.API_V1_STR)
 from app.api.governance import controls as governance_controls_api
 if not monitoring_only_enabled():

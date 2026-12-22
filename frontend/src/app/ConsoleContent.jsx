@@ -1,6 +1,6 @@
 import React from 'react';
 import { parseAppPath } from '../appNav.js';
-import { DashboardHome, BackendInventory, BackendDetails, LiveTelemetry, CalibrationStatus, DriftAnalysis, HistoricalTrends, MetricsExplorer, TopologyExplorer, CalibrationTimeline, MetricsCoverage, BackendComparison, AnomalyMonitor, TemporalReplay, JobMonitoring, QueueMonitoring, ResourceHealth, PlacementAdvisor, EnvironmentPage, DeviceCapabilities, AlertsEvents, ReportsPage, AdministrationPage, OperationsCentre, PlatformHealth, OpsTimeline, UserSettings, IncidentDetailPage, AlertDetailPage, DesignSystemGallery, GovernanceWorkspace } from '../appLazyPages.js';
+import { DashboardHome, BackendInventory, BackendDetails, LiveTelemetry, CalibrationStatus, DriftAnalysis, HistoricalTrends, MetricsExplorer, TopologyExplorer, CalibrationTimeline, MetricsCoverage, BackendComparison, AnomalyMonitor, TemporalReplay, JobMonitoring, QueueMonitoring, ResourceHealth, PlacementAdvisor, EnvironmentPage, DeviceCapabilities, AlertsEvents, ReportsPage, AdministrationPage, OperationsCentre, PlatformHealth, OpsTimeline, UserSettings, IncidentDetailPage, AlertDetailPage, DesignSystemGallery, GovernanceWorkspace, Benchmarks } from '../appLazyPages.js';
 import { reservationsOn } from '../lib/previewFlags.js';
 import { canSeeNavItem, canViewAuditLog, visibleAdminNav } from '../lib/permissions.js';
 import { AccessDenied, NotFoundPage } from '../components/shell/RouteStatus.jsx';
@@ -52,6 +52,8 @@ export function ConsoleContent({ currentUser, onUserUpdate, mainTopic, backendSu
           />
         );
 
+      case 'benchmarks':
+        return <Benchmarks />;
       case 'platform':
         return <PlatformHealth />;
 

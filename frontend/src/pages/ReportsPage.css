@@ -229,3 +229,19 @@
 }
 /* Preview rows: one line per row; long text is cut and shown in full on hover. */
 .rp-preview .custom-table td { white-space: nowrap; max-width: 22rem; overflow: hidden; text-overflow: ellipsis; }
+
+.rp-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border-color); }
+.rp-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; font: inherit; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+.rp-tabs button.is-active { color: var(--accent-cyan); border-bottom-color: var(--accent-cyan); }
+.rp-export { grid-template-columns: 1fr; }
+.rp-catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.rp-report { min-height: 92px; }
+.rp-opts { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 16px; padding: 12px; border: 1px solid var(--border-color); border-radius: 12px; }
+.rp-opts > label { min-width: 200px; }
+.rp-formats { display: flex; gap: 0; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+.rp-formats .rp-fmt { min-width: 64px; min-height: 38px; border: 0; border-radius: 0; text-align: center; align-items: center; }
+.rp-formats .rp-fmt small { display: none; }
+.rp-formats .rp-fmt[aria-checked='true'] { background: var(--accent-cyan); color: #fff; box-shadow: none; }
+.rp-opts > .btn { margin-left: auto; }
+.rp-status { flex-basis: 100%; min-height: 0; }
+.rp-status__idle { display: none; }

@@ -23,3 +23,29 @@
 .pa-table .font-mono { font-variant-numeric: tabular-nums; }
 .pa-field-error { font-size: var(--font-size-micro-label, 0.75rem); color: var(--accent-rose); }
 .pa-grid input[aria-invalid='true'] { border-color: var(--accent-rose); }
+.pa-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.pa-preset { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-color); border-radius: 999px; background: none; color: var(--text-secondary); padding: 4px 12px; font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.pa-preset:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+.pa-qasm { width: 100%; font-family: var(--font-mono, monospace); }
+.pa-note { margin: 0; font-size: 0.8125rem; color: var(--text-muted); }
+.pa-insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
+.pa-insights > section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pa-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pa-head select { width: auto; }
+.pa-insights .page-section-title { margin: 0; }
+.pa-chip { margin: 0; }
+.pa-chip svg { width: 100%; max-height: 520px; }
+.pa-chip line { stroke: var(--border-highlight, var(--border-color)); stroke-width: 1.5; }
+.pa-chip line.is-picked { stroke: var(--accent-cyan); stroke-width: 4; }
+.pa-chip circle { fill: var(--bg-card); stroke: var(--text-muted); stroke-width: 1; }
+.pa-chip text { font-size: 8px; text-anchor: middle; fill: var(--text-secondary); pointer-events: none; }
+.pa-chip .is-picked circle { fill: var(--accent-cyan); stroke: var(--accent-cyan); }
+.pa-chip .is-picked text { fill: #fff; font-weight: 700; }
+.pa-chip .is-bad circle { stroke: var(--accent-rose); stroke-width: 2.5; }
+.pa-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--text-muted); margin: 0 4px 0 8px; }
+.pa-key--picked { background: var(--accent-cyan); border-color: var(--accent-cyan); margin-left: 0; }
+.pa-key--bad { border: 2px solid var(--accent-rose); }
+.pa-budget { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pa-budget li { display: grid; grid-template-columns: 110px 1fr 44px; gap: 10px; align-items: center; font-size: 0.875rem; }
+.pa-bar { height: 10px; border-radius: 5px; background: var(--border-color); overflow: hidden; }
+.pa-bar span { display: block; height: 100%; background: var(--accent-amber); }

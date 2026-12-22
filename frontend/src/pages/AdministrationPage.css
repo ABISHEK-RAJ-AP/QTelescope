@@ -1307,42 +1307,24 @@
   flex-direction: column;
   gap: 8px;
 }
+.admin-rules-section .admin-rules-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
 .admin-rule-card {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto auto auto;
-  gap: 12px 16px;
-  align-items: center;
-  padding: 12px 14px;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'name name sev' 'cond cond cond' 'toggle . actions';
+  align-content: space-between;
+  gap: 10px;
+  padding: 14px;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--bg-card);
 }
+.admin-rule-card__identity { grid-area: name; min-width: 0; }
+.admin-rule-card > .badge { grid-area: sev; justify-self: end; align-self: start; }
 .admin-rule-card__name { font-size: 0.875rem; }
-.admin-rule-card__id { display: block; font-size: 0.75rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.admin-rule-card__id { display: none; }
 .admin-rule-card__desc { margin: 4px 0 0; }
-.admin-rule-card__cond {
-  font-size: 0.8125rem;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: var(--bg-card-hover);
-  border: 1px solid var(--border-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.admin-rule-card__toggle { justify-self: start; }
-.admin-rule-card__actions {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-  align-items: center;
-}
-@media (max-width: 960px) {
-  .admin-rule-card {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  .admin-rule-card__cond { white-space: normal; }
-  .admin-rule-card__actions { justify-content: flex-start; }
-}
+.admin-rule-card__cond { grid-area: cond; justify-self: start; font-size: 1rem; font-weight: 700; padding: 4px 10px; border-radius: 6px; background: var(--bg-card-hover); border: 1px solid var(--border-color); }
+.admin-rule-card__toggle { grid-area: toggle; align-self: center; }
+.admin-rule-card__actions { grid-area: actions; display: flex; gap: 6px; align-items: center; }
 
