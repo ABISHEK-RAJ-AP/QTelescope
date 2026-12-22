@@ -8,7 +8,7 @@ from app.core.config import read_env_val
 from app.providers.catalog import BY_ID, catalog_by_id, stored_configured, stored_secret_token, upsert_stored
 from app.providers.ibm_adapter import IBMProviderAdapter
 from app.providers.ionq_adapter import IonQProviderAdapter
-from app.providers.onprem_adapter import OnPremiseProviderAdapter
+from app.providers.onprem_adapter import CustomRestAdapter, OnPremiseProviderAdapter
 from app.providers.rigetti_adapter import RigettiProviderAdapter
 
 _ALIAS_TO_ID = {
@@ -67,7 +67,9 @@ def build_live_adapter(provider_id: str, token: str, endpoint_url: str = ""):
     if pid == "ionq_quantum":
         return IonQProviderAdapter(api_key=token or None)
     if pid == "cdac_quantum":
-        return OnPremiseProviderAdapter(endpoint_url=endpoint_url or None)
+        return OnPremiseProviderAdapter(endpoint_url=endpoint_url or None, token=token or None)
+    if pid == "custom_integration":
+        return CustomRestAdapter(endpoint_url=endpoint_url or None, token=token or None)
     return None
 
 

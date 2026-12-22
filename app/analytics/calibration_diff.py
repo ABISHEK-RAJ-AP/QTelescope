@@ -1,7 +1,7 @@
 """Compare qubit metrics across the two most recent calibration events."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
@@ -41,10 +41,15 @@ def build_calibration_diff(db: Session, backend_id: str, top_n: int = 12) -> Dic
     snaps = (
         db.query(CalibrationSnapshotModel)
         .filter(CalibrationSnapshotModel.backend_id == backend_id)
-        .order_by(CalibrationSnapshotModel.calibration_timestamp.desc())
-        .limit(2)
+        .order_by(CalibrationSnapshotModel.calibration_timestamp.desc(), CalibrationSnapshotModel.timestamp.desc())
+        .limit(200)
         .all()
     )
+    # Every collection stores a snapshot; keep the latest fetch of each different calibration.
+    by_calibration: dict = {}
+    for s in snaps:
+        by_calibration.setdefault(s.calibration_timestamp, s)
+    snaps = list(by_calibration.values())
     if len(snaps) < 2:
         return {
             "backend_id": backend_id,
@@ -55,14 +60,16 @@ def build_calibration_diff(db: Session, backend_id: str, top_n: int = 12) -> Dic
         }
 
     newer, older = snaps[0], snaps[1]
-    new_map = _latest_qubit_map(db, backend_id, newer.calibration_timestamp)
-    old_map = _latest_qubit_map(db, backend_id, older.calibration_timestamp)
+    # Readings are stamped when fetched, so take the ones stored with that fetch.
+    new_map = _latest_qubit_map(db, backend_id, newer.timestamp + timedelta(seconds=5))
+    old_map = _latest_qubit_map(db, backend_id, older.timestamp + timedelta(seconds=5))
 
     deltas: List[Dict[str, Any]] = []
     for idx in sorted(set(new_map.keys()) | set(old_map.keys())):
         n = new_map.get(idx) or {}
         o = old_map.get(idx) or {}
-        if n.get("t1") is None or o.get("t1") is None:
+        # The same stored reading on both sides is not a comparison.
+        if n.get("t1") is None or o.get("t1") is None or n["observed_at"] == o["observed_at"]:
             continue
         dt1 = float(n["t1"]) - float(o["t1"])
         dro = None
@@ -77,6 +84,15 @@ def build_calibration_diff(db: Session, backend_id: str, top_n: int = 12) -> Dic
                 "t1_old_us": o.get("t1"),
             }
         )
+
+    if not deltas:
+        return {
+            "backend_id": backend_id,
+            "degraded": True,
+            "message": "No separate readings for the last two calibrations yet.",
+            "improved": [],
+            "degraded_qubits": [],
+        }
 
     improved = sorted(
         [d for d in deltas if d["t1_delta_us"] > 0.5],
@@ -99,7 +115,10 @@ def build_calibration_diff(db: Session, backend_id: str, top_n: int = 12) -> Dic
             "timestamp": older.calibration_timestamp.isoformat(),
         },
         "qubits_compared": len(deltas),
+        "improved_count": sum(d["t1_delta_us"] > 0.5 for d in deltas),
+        "degraded_count": sum(d["t1_delta_us"] < -0.5 for d in deltas),
+        "readout_worse_count": sum((d["readout_delta"] or 0) > 0.005 for d in deltas),
         "improved": improved,
         "degraded_qubits": degraded_qubits,
-        "methodology": "Per-qubit T1 at last telemetry before each calibration timestamp; improved = ΔT1 > 0.5 µs.",
+        "methodology": "Per-qubit T1 stored with the latest fetch of each calibration; improved = ΔT1 > 0.5 µs.",
     }

@@ -210,7 +210,7 @@ CATALOG: List[Dict[str, Any]] = [
         "name": "Custom integration",
         "vendor": "Custom",
         "modality": "multi-QPU",
-        "adapter": "stub",
+        "adapter": "live",
         "credential_type": "Discovery URL + optional API key",
         "docs": "",
         "fields": [
@@ -237,6 +237,29 @@ _SOFTWARE_IDS = {"aws_braket", "azure_quantum", "qbraid", "custom_integration"}
 for _p in CATALOG:
     # "software" = a platform or API that fronts devices; "hardware" = the device vendor or lab itself.
     _p["kind"] = "software" if _p["id"] in _SOFTWARE_IDS else "hardware"
+
+# What the collector for each provider actually reads. Keys match the connection check.
+DATA_KINDS = [
+    ("devices", "Devices and status"),
+    ("qubits", "Per-qubit calibration"),
+    ("gates", "Gate errors"),
+    ("coupling", "Coupling map"),
+    ("queue", "Queue depth"),
+    ("jobs", "Job history"),
+    ("reservations", "Reservations"),
+]
+_YES, _SITE = "yes", "if_served"
+_READS = {
+    "ibm_quantum": dict.fromkeys(("devices", "qubits", "gates", "coupling", "queue", "jobs"), _YES),
+    "rigetti_quantum": dict.fromkeys(("devices", "qubits", "gates", "coupling"), _YES),
+    "ionq_quantum": {"devices": _YES, "gates": "averages", "coupling": _YES},
+    "cdac_quantum": {"devices": _YES, **{k: _SITE for k, _ in DATA_KINDS[1:]}},
+}
+_READS["custom_integration"] = _READS["cdac_quantum"]
+for _p in CATALOG:
+    _p["data"] = [
+        {"key": k, "label": label, "status": _READS.get(_p["id"], {}).get(k, "no")} for k, label in DATA_KINDS
+    ]
 
 BY_ID = {p["id"]: p for p in CATALOG}
 

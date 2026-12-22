@@ -50,3 +50,13 @@ def test_every_vendor_native_2q_gate_counts_as_coupling_telemetry():
             gate_names=set(names),
         )
         assert edges[0]["coupling_cz_present"] == 1.0, gate
+
+
+def test_no_alert_when_the_source_reports_no_two_qubit_errors_at_all():
+    rules = [AlertRuleModel(rule_id="r_edge", backend_id="lab", metric_name="COUPLING_CZ_MISSING",
+                            operator="<", threshold_value=1.0, severity="WARNING", enabled=True)]
+    ctx = BackendEvalContext(operational=True, pending_jobs=None, estimated_wait_s=None,
+                             calibration_age_hours=None, calibration_freshness="Unknown", qubits=[], gates=[],
+                             edges=[{"source_qubit": 0, "target_qubit": 1}])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    assert evaluate_dynamic_rules("lab", rules, ctx, active_by_key={}, now=now) == []

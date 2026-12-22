@@ -3,6 +3,7 @@ import { CheckCircle2, Eye, EyeOff, KeyRound, Loader2, X } from 'lucide-react';
 import { api } from '@/services/api';
 import { Field, fieldClass } from '@/components/AuthShell';
 import { urlProblem } from '../../lib/validators.js';
+import { ProviderData } from '../backends/ProviderData.jsx';
 
 function isLiveAdapter(p) {
   return p?.adapter === 'live' || p?.adapter_status === 'LIVE';
@@ -65,6 +66,7 @@ function CatalogInfoModal({ provider, onClose }) {
           </button>
         </header>
         <p className="ob-provider-modal__intro">Device discovery is not available for this provider yet. You can store its key from Backend registry → Add backend.</p>
+        <ProviderData provider={provider} />
         <footer className="ob-provider-modal__foot ob-provider-modal__foot--tight">
           <button type="button" className="btn btn-primary" onClick={onClose}>
             Close
@@ -240,6 +242,7 @@ function CredentialModal({
               </Field>
             );
           })}
+          <ProviderData key={provider.id} provider={provider} endpoint={drafts.endpoint_url || provider.endpoint_url} token={drafts.token} />
           {feedback ? (
             <p
               className={`ob-provider-modal__feedback ob-provider-modal__feedback--${feedback.type}`}

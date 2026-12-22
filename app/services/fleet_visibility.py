@@ -10,7 +10,7 @@ from app.core.provenance import MOCK_BACKEND_IDS
 from app.models.entities import BackendModel
 
 KNOWN_PROVIDER_IDS = frozenset(
-    {"ibm_quantum", "rigetti_quantum", "ionq_quantum", "cdac_quantum"}
+    {"ibm_quantum", "rigetti_quantum", "ionq_quantum", "cdac_quantum", "custom_integration"}
 )
 
 

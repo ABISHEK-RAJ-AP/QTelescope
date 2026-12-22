@@ -258,7 +258,11 @@ def evaluate_dynamic_rules(
         if scope == "edge":
             allowed = spec.get("gate_names")
             gate_names = set(allowed) if allowed else None
-            for e in _enrich_coupling_edges(ctx.edges, ctx.gates, gate_names=gate_names):
+            enriched = _enrich_coupling_edges(ctx.edges, ctx.gates, gate_names=gate_names)
+            # A source that reports no two-qubit errors at all says nothing about any one coupler.
+            if not any(e["coupling_cz_present"] for e in enriched):
+                continue
+            for e in enriched:
                 val = float(e["coupling_cz_present"])
                 if not compare(op, val, threshold):
                     continue

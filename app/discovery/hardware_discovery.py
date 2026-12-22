@@ -14,7 +14,7 @@ from app.providers.mock_provider import ProviderScopedMockAdapter
 from app.providers.ibm_adapter import IBMProviderAdapter
 from app.providers.rigetti_adapter import RigettiProviderAdapter
 from app.providers.ionq_adapter import IonQProviderAdapter
-from app.providers.onprem_adapter import OnPremiseProviderAdapter
+from app.providers.onprem_adapter import CustomRestAdapter, OnPremiseProviderAdapter
 from app.collectors.telemetry_collector import TelemetryCollector
 from app.core.config import settings
 from app.core.deployment import airgap_mode_enabled
@@ -72,6 +72,10 @@ class HardwareDiscoveryEngine:
         ionq_key = settings.IONQ_API_KEY or os.getenv("IONQ_API_KEY", "")
         ionq_adapter = IonQProviderAdapter(api_key=ionq_key if ionq_key else None)
         detected_providers.append(("ionq_quantum", ionq_adapter, "IonQ Trapped-Ion Hardware" if ionq_key else "IonQ Forte/Aria Architecture"))
+
+        custom = CustomRestAdapter()
+        if custom.endpoint_url:
+            detected_providers.append(("custom_integration", custom, "Custom integration"))
 
         return detected_providers
 

@@ -323,7 +323,7 @@ def save_provider_credentials(
     if not adapter:
         raise HTTPException(status_code=400, detail=f"Live adapter for '{prov}' is not wired.")
 
-    if prov == "cdac_quantum" and url and not adapter.is_connected:
+    if prov in ("cdac_quantum", "custom_integration") and url and not adapter.is_connected:
         return {
             "status": "UNREACHABLE",
             "provider_id": prov,
@@ -353,6 +353,20 @@ def save_provider_credentials(
         "message": msg,
         "post_save": post,
     }
+
+@router.post("/integrations/check")
+def check_integration(data: GenericCredentialSchema, _: str = Depends(require_admin)):
+    """Try a site or custom API and report what it serves. Saves nothing."""
+    prov = normalize_provider_id(data.provider_id)
+    if prov not in ("cdac_quantum", "custom_integration"):
+        raise HTTPException(status_code=400, detail="This check is for site and custom APIs.")
+    url = resolve_endpoint_url(prov, data.endpoint_url)
+    if not url:
+        raise HTTPException(status_code=400, detail="Enter the API address first.")
+    url = assert_safe_http_url(url, allow_loopback=not is_production_profile())
+    adapter = build_live_adapter(prov, (data.token or "").strip(), url)
+    return {"reachable": adapter.is_connected, "data": adapter.check()}
+
 
 @router.get("/data-sources", response_model=List[ProviderResponse])
 def get_data_sources(db: Session = Depends(get_db), _: str = Depends(require_admin)):
