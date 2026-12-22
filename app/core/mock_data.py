@@ -294,6 +294,22 @@ def get_mock_backend_properties(backend_id: str) -> Dict[str, Any]:
         }
     }
 
+def _eagle_heavy_hex() -> List[tuple]:
+    """IBM 127-qubit heavy-hex: seven rows joined by 24 bridge qubits, 144 couplers."""
+    rows = [range(0, 14), range(18, 33), range(37, 52), range(56, 71), range(75, 90), range(94, 109), range(113, 127)]
+    pairs = [(q, q + 1) for row in rows for q in row[:-1]]
+    for gap in range(6):
+        first_bridge = rows[gap][-1] + 1
+        offset = 0 if gap % 2 == 0 else 2
+        for k in range(4):
+            bridge = first_bridge + k
+            top = rows[gap][offset + 4 * k]
+            # The last row is one qubit shorter and starts one position to the right.
+            bottom = rows[gap + 1][offset + 4 * k - (1 if gap == 5 else 0)]
+            pairs += [(top, bridge), (bridge, bottom)]
+    return pairs
+
+
 def get_mock_connectivity(backend_id: str) -> List[Dict[str, Any]]:
     """Generates physical lattice coupling topology edges."""
     b = MOCK_HARDWARE_BACKENDS.get(backend_id, MOCK_HARDWARE_BACKENDS["ibm_brisbane"])
@@ -301,7 +317,10 @@ def get_mock_connectivity(backend_id: str) -> List[Dict[str, Any]]:
     topology = b["topology_type"]
     edges = []
 
-    if topology == "heavy_hex":
+    if topology == "heavy_hex" and n_qubits == 127:
+        edges = [{"edge_id": f"{backend_id}_e_{a}_{b}", "qubits": [a, b], "directed": False} for a, b in _eagle_heavy_hex()]
+
+    elif topology == "heavy_hex":
         for i in range(n_qubits - 1):
             if i % 3 != 0 or i + 2 >= n_qubits:
                 edges.append({"edge_id": f"{backend_id}_e_{i}_{i+1}", "qubits": [i, i+1], "directed": False})
@@ -342,8 +361,10 @@ def get_mock_jobs(backend_id: str, limit: int = 15) -> List[Dict[str, Any]]:
     ]
 
     for i in range(limit):
-        sub_time = now - datetime.timedelta(minutes=i * 12 + random.randint(1, 8))
         st = statuses[i % len(statuses)]
+        # Open jobs are minutes old; finished ones are spread over the past week.
+        age_min = i * 12 if st in ("RUNNING", "QUEUED") else i * 660 + random.randint(0, 2000)
+        sub_time = now - datetime.timedelta(minutes=age_min + random.randint(1, 8))
         failed = st in ("FAILED", "CANCELLED", "ERROR")
         started = sub_time + datetime.timedelta(seconds=random.randint(3, 15)) if st in ("COMPLETED", "RUNNING") else None
         runtime = round(random.uniform(2.5, 40.0), 2) if st == "COMPLETED" else None
@@ -364,6 +385,8 @@ def get_mock_jobs(backend_id: str, limit: int = 15) -> List[Dict[str, Any]]:
             "calibration_identifier": f"cal_{backend_id}_{now.strftime('%Y%m%d')}",
             "tags": {
                 "source": "simulated",
+                "user": ("demo.researcher", "demo.student", "demo.faculty")[i % 3],
+                "project": ("chemistry", "optimisation")[i % 2],
                 "labels": ["runtime_eval", "benchmark"] if i % 2 == 0 else ["qaoa", "production"],
                 "shots": 1024 + (i * 256) % 4096,
                 "circuit_depth": 8 + i,

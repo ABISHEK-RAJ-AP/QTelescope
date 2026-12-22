@@ -1,6 +1,9 @@
+import React, { useState } from 'react';
+import { ConfirmDialog } from '../../components/observability/ConfirmDialog.jsx';
 
 
 export function PlatformDataModeCard({ dataMode, dataModeBusy, applyRigettiCredibleDemo, applyPlatformDataMode }) {
+  const [confirm, setConfirm] = useState(null);
   return (
 <section className="us-card">
               <header className="us-card__head">
@@ -39,17 +42,18 @@ export function PlatformDataModeCard({ dataMode, dataModeBusy, applyRigettiCredi
                   </button>
                 </div>
                 <p className="us-field__help" style={{ marginTop: 12 }}>
-                  External Rigetti (Cepheus-108Q) pitch: live QCS ISA only — no mock IBM/IonQ peers, orphan alerts cleaned, discovery re-run.
+                  Rigetti only: removes all other backends and their alerts, then reads Rigetti live.
                 </p>
                 <button
                   type="button"
                   className="btn btn-secondary"
                   disabled={dataModeBusy}
-                  onClick={applyRigettiCredibleDemo}
+                  onClick={() => setConfirm({ title: 'Keep only Rigetti backends?', body: 'All other backends and their stored data are deleted from this platform. This cannot be undone.', confirm: 'Delete and switch', danger: true, onConfirm: () => { setConfirm(null); applyRigettiCredibleDemo(); } })}
                 >
-                  Apply Rigetti 108Q credible demo
+                  Switch to Rigetti only
                 </button>
               </div>
+              {confirm ? <ConfirmDialog dlg={confirm} onCancel={() => setConfirm(null)} /> : null}
             </section>
   );
 }

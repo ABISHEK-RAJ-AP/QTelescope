@@ -60,6 +60,30 @@ def get_job_failure_analytics(
         return empty
 
 
+@router.get("/analytics/usage")
+def get_job_usage(
+    days: int = Query(30, ge=1, le=366),
+    db: Session = Depends(get_db),
+    _: str = Depends(require_operator),
+):
+    """Jobs and quantum runtime per user, project and backend."""
+    since = datetime.datetime.utcnow() - datetime.timedelta(days=days)
+    groups: dict = {}
+    for job in db.query(JobRecordModel).filter(JobRecordModel.submitted_at >= since):
+        tags = job.tags if isinstance(job.tags, dict) else {}
+        key = (tags.get("user"), tags.get("project"), job.backend_id)
+        row = groups.setdefault(key, {
+            "user": key[0], "project": key[1], "backend_id": key[2],
+            "jobs": 0, "completed": 0, "failed": 0, "runtime_s": 0.0, "shots": 0,
+        })
+        row["jobs"] += 1
+        row["completed"] += job.status == "COMPLETED"
+        row["failed"] += job.status == "FAILED"
+        row["runtime_s"] += job_timing_fields(job).get("runtime") or 0.0
+        row["shots"] += tags.get("shots") or 0
+    return {"days": days, "rows": sorted(groups.values(), key=lambda r: (-r["runtime_s"], -r["jobs"]))}
+
+
 @router.get("/analytics/timing")
 def get_job_timing_analytics(
     backend_id: Optional[str] = None,

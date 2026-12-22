@@ -422,6 +422,7 @@ export const api = {
     const q = backendId ? `?backend_id=${encodeURIComponent(backendId)}` : '';
     return fetchApi(`/jobs/analytics/timing${q}`);
   },
+  getJobUsage: (days = 30) => fetchApi(`/jobs/analytics/usage?days=${days}`),
   getJobFailureAnalytics: (backendId) => {
     const q = backendId ? `?backend_id=${encodeURIComponent(backendId)}` : '';
     return fetchApi(`/jobs/analytics/failures${q}`);
@@ -515,6 +516,7 @@ export const api = {
   },
   getAlertsSummary: () => fetchApi('/alerts/summary'),
   getFleetSummary: () => fetchApi('/fleet/summary'),
+  getServiceLevels: (days = 7) => fetchApi(`/fleet/service-levels?days=${days}`),
   getAlert: (id) => fetchApi(`/alerts/${encodeURIComponent(id)}`),
   addAlertComment: (id, text) =>
     fetchApi(`/alerts/${encodeURIComponent(id)}/comments`, { method: 'POST', body: JSON.stringify({ text }) }),

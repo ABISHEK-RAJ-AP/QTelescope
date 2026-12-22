@@ -31,6 +31,7 @@ import { EnterpriseDataTable } from '../components/observability/EnterpriseDataT
 import { unableToLoad } from '../constants/messages.js';
 import { COPY } from '../copy/operator.js';
 import './JobMonitoring.css';
+import { JobUsage } from '../components/observability/JobUsage.jsx';
 import { Empty } from '../components/ui/Empty.jsx';
 
 const POLL_MS = 15000;
@@ -549,6 +550,8 @@ export const JobMonitoring = () => {
           )}
         </ChartPanel>
       </section>
+
+      <JobUsage label={label} />
 
       <section className="card jm-table-card dvt-panel" data-tour="page-jobs">
         <DataPanelToolbar

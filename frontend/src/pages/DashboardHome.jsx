@@ -38,6 +38,7 @@ import {
   queueTelemetryLabel,
 } from '../lib/queueMetricCopy.js';
 import './DashboardHome.css';
+import { ServiceLevels } from '../components/dashboard/ServiceLevels.jsx';
 import { ErrorState } from '../components/observability/ErrorState.jsx';
 import { Empty } from '../components/ui/Empty.jsx';
 
@@ -782,6 +783,7 @@ function DashboardHomeInner() {
         </div>
       </div>
       <FleetBackendCards rows={rows} />
+      <ServiceLevels />
       <div className="dashboard-home__charts" data-tour="page-charts">
         <DashboardBentoGrid
           widgets={widgets}
