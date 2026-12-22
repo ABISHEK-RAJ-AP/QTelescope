@@ -1,17 +1,16 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { mergeScopeSearch, parseScopeSearch } from '../../lib/appScopeQuery.js';
+import { mergeScopeSearch } from '../../lib/appScopeQuery.js';
 import '../AlertsEvents.css';
 
 const VIEWS = [
-  ['alerts', 'Active alerts'],
-  ['warnings', 'Warnings'],
+  ['alerts', 'Alerts'],
   ['incidents', 'Incidents'],
 ];
 
 export function AlertWorkspaceNav({ view }) {
   const { search } = useLocation();
-  const active = view === 'incidents' ? view : parseScopeSearch(search).severity === 'WARNING' ? 'warnings' : 'alerts';
+  const active = view === 'incidents' ? view : 'alerts';
 
   return (
     <nav className="al-view-switch" aria-label="Alerts workspace">
@@ -20,7 +19,6 @@ export function AlertWorkspaceNav({ view }) {
         params.delete('view');
         if (key !== 'incidents') {
           params.set('view', 'alerts');
-          if (key === 'warnings') params.set('severity', 'WARNING');
           params.set('status', 'ACTIVE');
         }
         return (

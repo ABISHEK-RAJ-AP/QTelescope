@@ -7,7 +7,7 @@ import { SevBadge } from '../opsShared.jsx';
 export function AlertSummaryPanel({ applySevF, applyStatusF, scopeBackend, setBackend, sevF, sevTotal, stats, statusF }) {
   return (
           <section className="al-summary" aria-label="Alert summary">
-            <CollapsibleSection id="al-matrix-h" title="Severity × status" defaultOpen help="Click a cell to filter. Counts cover the newest loaded alerts." className="card al-card al-pad">
+            <CollapsibleSection id="al-matrix-h" title="Severity × status" defaultOpen={false} help="Click a cell to filter. Counts cover the newest loaded alerts." className="card al-card al-pad">
               <table className="al-matrix">
                 <thead><tr><th scope="col"><span className="sr-only">Severity</span></th>{STATUSES.map((s) => <th key={s} scope="col">{s.toLowerCase()}</th>)}</tr></thead>
                 <tbody>
@@ -28,7 +28,7 @@ export function AlertSummaryPanel({ applySevF, applyStatusF, scopeBackend, setBa
                 </tbody>
               </table>
             </CollapsibleSection>
-            <CollapsibleSection id="al-backend-h" title="Active alerts by backend" defaultOpen help="Click a backend to filter the list." className="card al-card al-pad">
+            <CollapsibleSection id="al-backend-h" title="Active alerts by backend" defaultOpen={false} help="Click a backend to filter the list." className="card al-card al-pad">
               {stats.byBackend.length === 0 ? <p className="page-hint">No active alerts.</p> : (
                 <ul className="al-rank">
                   {stats.byBackend.map((b) => (

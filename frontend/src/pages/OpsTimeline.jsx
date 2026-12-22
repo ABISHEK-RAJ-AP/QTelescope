@@ -12,7 +12,7 @@ import { getChartTheme, baseTooltip, getSeverityChartColors, getChartSemanticCol
 import { useTheme } from '../components/ui/ThemeProvider';
 import { useAppScope } from '../hooks/useAppScope.js';
 import { api, fetchApiCached } from '../services/api';
-import { formatIST } from '../utils/time';
+import { formatIST, formatISTTime } from '../utils/time';
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js';
 import { RefreshButton } from '../components/ui/RefreshButton.jsx';
@@ -31,6 +31,12 @@ const LIMIT = 120; // server cap 200; smaller = faster swim-lane chart
 const CHART_MAX_HEIGHT = 480;
 const KINDS = ['alert', 'incident', 'collector_failure'];
 const KIND_SYMBOL = { alert: 'circle', incident: 'diamond', collector_failure: 'triangle' };
+/** Group key uses "#" for numbers; say it in words on screen. */
+const groupHeadline = (tpl) => tpl
+  .replace(/\b(Coupling|Qubit) #(–#)?/g, '$1s')
+  .replace(/\bQ#/g, 'Multiple qubits')
+  .replace(/#/g, '…');
+
 const ROWS = 25;
 
 export const OpsTimeline = () => {
@@ -136,7 +142,7 @@ export const OpsTimeline = () => {
   const groups = useMemo(() => {
     const map = new Map();
     sorted.forEach((e) => {
-      const tpl = String(timelineEventHeadline(e)).replace(/(?<![A-Za-z])\d+/g, '#');
+      const tpl = String(timelineEventHeadline(e)).replace(/(?<![A-Za-z\d])\d+(?![A-Za-z\d])/g, '#');
       const key = `${e.kind}|${e.backend_id}|${e.severity}|${e.status}|${tpl}|${Math.floor((toMs(e.at) ?? 0) / 3_600_000)}`;
       if (!map.has(key)) map.set(key, { key, tpl, first: e, items: [] });
       map.get(key).items.push(e);
@@ -214,7 +220,9 @@ export const OpsTimeline = () => {
     xAxis: {
       type: 'time',
       ...span,
-      axisLabel: { color: t.textColor, fontSize: 12, hideOverlap: true },
+      // Same zone as the table below, whatever the browser is set to.
+      axisLabel: { color: t.textColor, fontSize: 12, hideOverlap: true, formatter: (ms) => formatISTTime(new Date(ms), false).replace(' IST', '') },
+      name: 'IST',
       axisLine: { lineStyle: { color: t.axisLine } },
       splitLine: { lineStyle: { color: t.splitColor } },
     },
@@ -260,8 +268,6 @@ export const OpsTimeline = () => {
   const pageNow = layout === 'grid' ? eventPage : groupPage;
   const countLabel = [
     `${filtered.length} matching`,
-    ...(groups.length !== filtered.length ? [`${groups.length} groups`] : []),
-    `${events.length} loaded`,
     ...(pagesNow > 1 ? [`page ${pageNow} of ${pagesNow}`] : []),
   ].join(' · ');
   const chartProvenance = `Swim-lane plots all ${filtered.length} matching events in the loaded window (up to ${LIMIT}). The list below shows ${ROWS} events per page. Event-type counts are for the loaded window, not the current filter.`;
@@ -403,7 +409,7 @@ export const OpsTimeline = () => {
                       <td>{kindLabel(e.kind)}</td>
                       <td><SevBadge severity={e.severity} /></td>
                       <td className="ot-title-cell">
-                        {many ? <><span className="ot-count">{g.items.length}×</span> {g.tpl}</> : timelineEventHeadline(e)}
+                        {many ? <><span className="ot-count">{g.items.length}×</span> {groupHeadline(g.tpl)}</> : timelineEventHeadline(e)}
                       </td>
                       <td>{backendNameForId(e.backend_id, backends)}</td>
                       <td>{e.status ? <StatusBadge status={e.status} /> : '—'}</td>

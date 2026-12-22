@@ -20,6 +20,8 @@ const ALGO_OPTIONS = [
   { value: 'sampling', label: 'Sampling / readout-heavy' },
 ];
 
+const ROUTING_LABEL = { GREEN: 'Nominal', YELLOW: 'Watch', RED: 'Degraded', UNKNOWN: 'Unscored' };
+
 export const FIELD_LIMITS = {
   n_qubits: { min: 1, max: 512, label: 'Qubits' },
   n_one_qubit_gates: { min: 0, max: 100_000_000, label: '1Q gates' },
@@ -88,8 +90,7 @@ export const PlacementAdvisor = () => {
         <h2 className="page-section-title" style={{ marginTop: 0 }}>
           Circuit descriptor
           <InfoTooltip label="Placement advisor v1">
-            Deterministic ESP-style ranking from the cached health vector. Honors QUARANTINED and RED qubits.
-            Advisory only — does not submit jobs or change vendor schedulers.
+            Ranks backends by estimated success probability. Degraded and quarantined qubits are avoided.
           </InfoTooltip>
         </h2>
         <div className="pa-grid">
@@ -138,7 +139,14 @@ export const PlacementAdvisor = () => {
 
       {result && (
         <section className="card page-panel">
-          <p className="page-hint">{result.disclaimer}</p>
+          <h2 className="page-section-title" style={{ marginTop: 0 }}>
+            Ranking
+            <InfoTooltip label="How to read this">
+              <p style={{ margin: '0 0 8px' }}>{result.disclaimer}</p>
+              <p style={{ margin: '0 0 8px' }}><b>ESP</b>: estimated success probability for this circuit.</p>
+              <p style={{ margin: 0 }}><b>Layout</b>: suggested starting qubits.</p>
+            </InfoTooltip>
+          </h2>
           {result.exclusions?.length > 0 && (
             <div className="pa-exclusions" role="status">
               <strong>Excluded</strong>
@@ -158,10 +166,10 @@ export const PlacementAdvisor = () => {
                   <tr>
                     <th scope="col">Backend</th>
                     <th scope="col">ESP</th>
-                    <th scope="col">Green qubits</th>
-                    <th scope="col">Router</th>
+                    <th scope="col">Healthy qubits</th>
+                    <th scope="col">Routing</th>
                     <th scope="col">Confidence</th>
-                    <th scope="col">Suggested layout</th>
+                    <th scope="col">Layout</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -171,12 +179,12 @@ export const PlacementAdvisor = () => {
                         <button type="button" className="fs-link" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => nav(buildBackendDetailsPath(row.backend_id, 'overview'))}>
                           {row.backend_name || row.backend_id}
                         </button>
-                        {row.cautions?.length ? <div className="page-hint pa-caution">{row.cautions.join(' · ')}</div> : null}
+                        {row.cautions?.length ? <InfoTooltip label={`Cautions for ${row.backend_name || row.backend_id}`}>{row.cautions.join(' · ')}</InfoTooltip> : null}
                       </td>
-                      <td className="font-mono">{(row.estimated_success_probability * 100).toFixed(2)}%</td>
+                      <td className="font-mono">{row.estimated_success_probability == null ? <Empty /> : `${(row.estimated_success_probability * 100).toFixed(2)}%`}</td>
                       <td>{row.green_qubit_count}/{row.eligible_qubit_count}</td>
-                      <td>{row.advisory_backend_state || <Empty />}</td>
-                      <td>{row.confidence}</td>
+                      <td>{ROUTING_LABEL[row.advisory_backend_state] || <Empty />}</td>
+                      <td style={{ textTransform: 'capitalize' }}>{row.confidence}</td>
                       <td>
                         <code className="pa-layout">{(row.suggested_initial_layout || []).join(', ')}</code>
                       </td>

@@ -102,3 +102,9 @@
 .ot-stat__sub { font-size: 0.8125rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ot-count { display: inline-block; min-width: 2.5em; padding: 1px 8px; margin-right: 4px; border-radius: 999px; background: var(--bg-card-hover); border: 1px solid var(--border-color); font-size: 0.8125rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) { .ot-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.ops-tl .ot-filter-bar.filter-bar.filter-bar--inline,
+.ops-tl .ot-filter-bar.filter-bar--inline .filter-bar__filters { flex-wrap: nowrap; }
+.ops-tl .ot-filter-bar.filter-bar--inline .filter-bar__filters { flex: 0 0 auto; }
+.ops-tl .ot-filter-bar .ot-kinds { flex-wrap: nowrap; flex: 0 0 auto; }
+.ops-tl .ot-filter-bar .ot-chip { white-space: nowrap; }

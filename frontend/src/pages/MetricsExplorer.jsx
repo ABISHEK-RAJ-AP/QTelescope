@@ -1,3 +1,5 @@
+import { Bookmark, X } from 'lucide-react';
+import './MetricsExplorer.css';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
 import { api } from '../services/api';
@@ -78,6 +80,7 @@ export const MetricsExplorer = () => {
   const [saved, setSaved] = useState([]);
   const [saveName, setSaveName] = useState('');
   const [activeSaved, setActiveSaved] = useState('');
+  const [naming, setNaming] = useState(false);
   const { setActions, clearActions } = usePageActions();
 
   const metricDef = useMemo(() => EXPLORER_METRICS.find((m) => m.id === metricId) || EXPLORER_METRICS[0], [metricId]);
@@ -203,14 +206,15 @@ export const MetricsExplorer = () => {
     });
     if (!rec) { notifyError('Could not save: browser storage is full or blocked.'); return; }
     setSaveName('');
+    setNaming(false);
     setActiveSaved(rec.id);
     refreshSaved();
     notifySuccess(`Saved “${rec.name}”.`);
   };
 
-  const onDeleteSaved = () => {
-    deleteSavedQuery(activeSaved);
-    setActiveSaved('');
+  const onDeleteSaved = (id) => {
+    deleteSavedQuery(id);
+    if (id === activeSaved) setActiveSaved('');
     refreshSaved();
   };
 
@@ -229,7 +233,6 @@ export const MetricsExplorer = () => {
   return (
     <div className="page-stack" data-tour="page-metrics-explorer">
       <section className="card page-panel" aria-label="Metrics explorer query">
-        <h3 className="page-section-title" style={{ marginTop: 0 }}>Query</h3>
         <div className="page-toolbar-unified" aria-label="Scope and metrics">
           <label className="outline-field">
             <span>Backend</span>
@@ -265,36 +268,25 @@ export const MetricsExplorer = () => {
             </select>
           </label>
         </div>
-      </section>
-
-      <section className="card page-panel" aria-label="Saved queries">
-        <h3 className="page-section-title" style={{ marginTop: 0 }}>Saved queries</h3>
-        <div className="page-toolbar-unified">
-          <label className="outline-field">
-            <span>Load</span>
-            <select
-              className="input-control"
-              value={activeSaved}
-              aria-label="Saved queries"
-              onChange={(e) => {
-                const q = saved.find((s) => s.id === e.target.value);
-                applySaved(q);
-              }}
-            >
-              <option value="">None</option>
-              {saved.map((q) => (
-                <option key={q.id} value={q.id}>{q.name}</option>
-              ))}
-            </select>
-          </label>
-          <label className="outline-field">
-            <span>Save as</span>
-            <input className="input-control" placeholder="Name" aria-label="Save query as" maxLength={80} value={saveName} onChange={(e) => setSaveName(e.target.value)} />
-          </label>
-          <div className="ops-filter__actions">
-            <button type="button" className="btn btn-primary" disabled={!saveName.trim() || !selectedBackend} onClick={onSave}>Save query</button>
-            {activeSaved ? <button type="button" className="btn btn-secondary" onClick={onDeleteSaved}>Delete selected</button> : null}
-          </div>
+        <div className="mx-views" role="group" aria-label="Saved views">
+          <span className="mx-views__label">Saved views</span>
+          {saved.map((q) => (
+            <span key={q.id} className="mx-view" data-on={q.id === activeSaved || undefined}>
+              <button type="button" onClick={() => applySaved(q)}>{q.name}</button>
+              <button type="button" aria-label={`Delete view ${q.name}`} onClick={() => onDeleteSaved(q.id)}><X size={12} aria-hidden /></button>
+            </span>
+          ))}
+          {naming ? (
+            <form className="mx-views__new" onSubmit={(e) => { e.preventDefault(); onSave(); }}>
+              <input className="input-control" autoFocus aria-label="View name" placeholder="Name this view" maxLength={80} value={saveName} onChange={(e) => setSaveName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setNaming(false); }} />
+              <button type="submit" className="btn btn-primary btn--sm" disabled={!saveName.trim()}>Save</button>
+              <button type="button" className="btn btn-secondary btn--sm" onClick={() => setNaming(false)}>Cancel</button>
+            </form>
+          ) : (
+            <button type="button" className="mx-view mx-view--add" title="Keep this backend, metric and time range for one-click reuse" onClick={() => setNaming(true)}>
+              <Bookmark size={14} aria-hidden /> Save current view
+            </button>
+          )}
         </div>
       </section>
 

@@ -1,0 +1,9 @@
+
+.mx-views { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+.mx-views__label { font-size: 0.8125rem; font-weight: 600; color: var(--text-muted); }
+.mx-view { display: inline-flex; align-items: center; border: 1px solid var(--border-color); border-radius: 999px; overflow: hidden; background: transparent; }
+.mx-view[data-on] { border-color: var(--accent-cyan); }
+.mx-view button { border: 0; background: none; color: var(--text-primary); font: inherit; font-size: 0.875rem; padding: 5px 10px; cursor: pointer; display: inline-flex; align-items: center; }
+.mx-view button + button { padding-inline: 4px 8px; color: var(--text-muted); }
+.mx-view--add { gap: 6px; padding: 5px 12px; font: inherit; font-size: 0.875rem; color: var(--accent-cyan); border-style: dashed; cursor: pointer; }
+.mx-views__new { display: flex; gap: 8px; align-items: center; }

@@ -2152,3 +2152,8 @@
   display: flex;
   gap: 8px;
 }
+
+.ob-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.ob-kind { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 14px 16px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card); color: inherit; cursor: pointer; }
+.ob-kind span { font-size: 13px; color: var(--text-muted); }
+.ob-kind.is-selected { border-color: var(--accent-cyan); box-shadow: inset 0 0 0 1px var(--accent-cyan); }

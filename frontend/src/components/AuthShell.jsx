@@ -73,7 +73,7 @@ export function AuthShell({
               <div className="auth-shell__brand-copy mt-auto shrink-0 space-y-2 pt-1">
                 <p className="auth-shell__product-name">Q-TeleScope</p>
                 <h2 className="text-lg sm:text-xl font-semibold leading-[1.25] tracking-tight text-white">
-                  Observability for superconducting QPU fleets
+                  Observability for quantum processors
                 </h2>
                 <p className="text-sm leading-relaxed text-slate-400 max-w-[38ch]">
                   Coherence, calibration drift, and incidents — one console.

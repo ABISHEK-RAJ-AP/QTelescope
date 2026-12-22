@@ -6,7 +6,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set
 
-from app.alerts.metric_catalog import ALLOWED_OPERATORS, get_spec
+from app.alerts.metric_catalog import NATIVE_2Q_GATE_NAMES, ALLOWED_OPERATORS, get_spec
 from app.models.entities import AlertModel, AlertRuleModel
 
 
@@ -42,7 +42,7 @@ class BackendEvalContext:
     edges: List[Dict[str, Any]] = field(default_factory=list)
 
 
-_DEFAULT_2Q_GATE_NAMES = frozenset({"cz", "cx", "cnot", "iswap", "xx"})
+_DEFAULT_2Q_GATE_NAMES = NATIVE_2Q_GATE_NAMES
 
 
 def _enrich_coupling_edges(
@@ -264,10 +264,8 @@ def evaluate_dynamic_rules(
                     continue
                 suffix = f"{backend_id}_E{e['source_qubit']}_{e['target_qubit']}"
                 key = _resource_key(spec, backend_id, suffix)
-                msg = (
-                    f"Coupling {e['source_qubit']}–{e['target_qubit']} on {backend_id}: "
-                    f"{spec['label']} ({op} {threshold:g})."
-                )
+                # Presence check: the 0/1 flag and its threshold mean nothing to an operator.
+                msg = f"Coupling {e['source_qubit']}–{e['target_qubit']} on {backend_id}: no two-qubit gate error reported."
                 if key in active_keys:
                     AlertEngine._touch_open(
                         active_by_key,

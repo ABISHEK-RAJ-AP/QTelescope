@@ -1,5 +1,7 @@
-import React, { useMemo } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ChartExpandModal } from '../components/observability/ChartExpandModal.jsx';
+import { AlertTriangle, Maximize2 } from 'lucide-react';
 import { InfoTooltip } from '../components/observability/InfoTooltip.jsx';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
 import { useTheme } from '../components/ui/ThemeProvider';
@@ -104,7 +106,7 @@ export function TelemetryCoverageHint({ unknownCount, totalCount, className = ''
     <span className={`bk-coverage-hint${className ? ` ${className}` : ''}`} role="status">
       <AlertTriangle size={14} aria-hidden className="bk-coverage-hint__icon" />
       <span className="bk-coverage-hint__nums" aria-label={`${unknown} of ${total} qubits lack T1/T2 in stored telemetry`}>
-        {unknown}/{total}
+        {unknown} of {total} unscored
       </span>
       <InfoTooltip label="Partial coherence coverage">{COVERAGE_HELP}</InfoTooltip>
     </span>
@@ -158,10 +160,20 @@ export function Sparkline({ values, label, height = 36 }) {
     yAxis: { type: 'value', show: false, scale: true },
     series: [{ type: 'line', data: values, showSymbol: false, lineStyle: { width: 1.5, color: t.textColor }, areaStyle: { opacity: 0.08, color: t.textColor } }],
   }), [values, t.textColor]);
+  const [open, setOpen] = useState(false);
   if (values.length < 2) return <div className="bk-spark bk-muted" style={{ height }}>{COPY.telemetry.notEnoughSamples}</div>;
   return (
-    <div role="img" aria-label={`${label} trend, ${values.length} samples, latest ${values[values.length - 1]}, min ${Math.min(...values)}, max ${Math.max(...values)}`}>
+    <div className="bk-spark-wrap" role="group" aria-label={`${label} trend, ${values.length} samples, latest ${values[values.length - 1]}, min ${Math.min(...values)}, max ${Math.max(...values)}`}>
       <QtECharts option={option} style={{ height, width: '100%' }} opts={{ renderer: 'svg' }} />
+      <button type="button" className="bk-spark__expand" aria-label={`Expand chart: ${label}`} title="Expand" onClick={() => setOpen(true)}>
+        <Maximize2 size={13} aria-hidden />
+      </button>
+      {open && createPortal(
+        <ChartExpandModal title={label} onClose={() => setOpen(false)}>
+          <QtECharts option={{ animation: false, grid: { left: 48, right: 16, top: 16, bottom: 32 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'category', data: values.map((_, i) => i + 1), name: 'sample', axisLabel: { color: t.textColor } }, yAxis: { type: 'value', scale: true, axisLabel: { color: t.textColor } }, series: [{ type: 'line', data: values }] }} style={{ height: '60vh', width: '100%' }} />
+        </ChartExpandModal>,
+        document.body,
+      )}
     </div>
   );
 }

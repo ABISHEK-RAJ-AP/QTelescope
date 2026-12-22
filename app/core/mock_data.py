@@ -241,8 +241,9 @@ def get_mock_backend_properties(backend_id: str) -> Dict[str, Any]:
 
         # Inject controlled outlier for drift demo if IBM
         if backend_id == "ibm_brisbane" and i in [14, 42]:
-            t1_val = clamp_positive_time_us(random.uniform(36.0, 48.0)) or 36.0
-            t2_val = clamp_positive_time_us(random.uniform(28.0, 42.0)) or 28.0
+            t1_val = clamp_positive_time_us(random.uniform(36.0, 38.0) if i == 14 else random.uniform(41.0, 48.0)) or 36.0
+            # q14 is the demo fault: always under the 30 µs T2 floor, so alert screens have one real case.
+            t2_val = clamp_positive_time_us(random.uniform(23.0, 26.0) if i == 14 else random.uniform(32.0, 42.0)) or 25.0
 
         qubits.append({
             "qubit_index": i,
@@ -256,10 +257,15 @@ def get_mock_backend_properties(backend_id: str) -> Dict[str, Any]:
             "readout_length": metrics["readout_length_ns"]
         })
         
+    # Real vendors name gates by their native operation (ecr, ms, cz), not by index.
+    basis = b["basis_gates"]
+    one_q = next((g for g in ("sx", "gpi", "rx", "u3") if g in basis), "sx")
+    two_q = next((g for g in ("ecr", "ms", "cz", "cx") if g in basis), "cz")
+
     gates = []
     for i in range(n_qubits):
         gates.append({
-            "gate_name": f"1q_{i}",
+            "gate_name": one_q,
             "gate_type": "1q",
             "qubits": [i],
             "error_rate": _jitter_rate(metrics["gate_error_1q"]),
@@ -270,7 +276,7 @@ def get_mock_backend_properties(backend_id: str) -> Dict[str, Any]:
     for e in edges:
         q1, q2 = e["qubits"]
         gates.append({
-            "gate_name": f"2q_{q1}_{q2}",
+            "gate_name": two_q,
             "gate_type": "2q",
             "qubits": [q1, q2],
             "error_rate": _jitter_rate(metrics["gate_error_2q"]),
@@ -351,7 +357,10 @@ def get_mock_jobs(backend_id: str, limit: int = 15) -> List[Dict[str, Any]]:
             "completed_at": completed.isoformat() if completed is not None else None,
             "created_at": sub_time.isoformat(),
             "runtime": runtime,
-            "failure_reason": failure_samples[i % len(failure_samples)] if failed else None,
+            "failure_reason": (
+                "Cancelled by user" if st == "CANCELLED"
+                else failure_samples[(i // len(statuses)) % len(failure_samples)] if failed else None
+            ),
             "calibration_identifier": f"cal_{backend_id}_{now.strftime('%Y%m%d')}",
             "tags": {
                 "source": "simulated",

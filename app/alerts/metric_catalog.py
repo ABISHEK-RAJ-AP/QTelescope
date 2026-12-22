@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+# Every vendor's native two-qubit gate. IBM Eagle uses ecr, IonQ uses ms.
+NATIVE_2Q_GATE_NAMES = frozenset({"cz", "cx", "cnot", "iswap", "xx", "ecr", "ms", "rzz", "zz"})
+
 ALLOWED_OPERATORS = frozenset({"<", "<=", ">", ">=", "=="})
 
 # metric_name (upper) → evaluation spec
@@ -75,7 +78,7 @@ ALERT_METRIC_SPECS: Dict[str, Dict[str, Any]] = {
         "scope": "gate",
         "field": "gate_error",
         "gate_qubits": 2,
-        "gate_names": frozenset({"cz", "iswap", "xx", "cnot", "cx"}),
+        "gate_names": NATIVE_2Q_GATE_NAMES,
         "default_operator": ">",
         "direction": "high",
         "alert_type": "HIGH_GATE_CZ",
@@ -86,7 +89,7 @@ ALERT_METRIC_SPECS: Dict[str, Dict[str, Any]] = {
         "unit": "",
         "scope": "edge",
         "field": "coupling_cz_present",
-        "gate_names": frozenset({"cz", "iswap", "xx", "cnot", "cx"}),
+        "gate_names": NATIVE_2Q_GATE_NAMES,
         "default_operator": "<",
         "direction": "low",
         "alert_type": "DEAD_COUPLING_EDGE",

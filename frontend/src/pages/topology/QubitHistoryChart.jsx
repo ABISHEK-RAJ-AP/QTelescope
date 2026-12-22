@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { QtECharts } from '../../components/observability/QtECharts.jsx';
+import { ExpandableChart } from '../../components/observability/ExpandableChart.jsx';
 import { getChartTheme, baseTooltip } from '../../components/observability';
 import { getChartSemanticColors } from '../../components/observability/chartTheme.js';
 import { formatISTTime } from '../../utils/time';
@@ -51,7 +51,7 @@ export function QubitHistoryChart({ history, metric, isDark }) {
   }, [history, metric, th, isDark, sem]);
 
   if (!option) return <p className="topo-hist-empty">No historical data for {metric.toUpperCase()}.</p>;
-  return <QtECharts option={option} style={{ height: 160 }} notMerge />;
+  return <ExpandableChart title="Qubit history" option={option} height={200} notMerge />;
 }
 
 /** Calibration comparison panel */

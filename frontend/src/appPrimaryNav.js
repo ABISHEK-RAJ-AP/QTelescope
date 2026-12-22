@@ -83,7 +83,7 @@ export function navBranchIsActive(branchId, state, { hasChildren = true } = {}) 
   if (!hasChildren) return state.mainTopic === branchId;
   switch (branchId) {
     case 'telemetry':
-      return state.mainTopic === 'telemetry';
+      return state.mainTopic === 'telemetry' && state.telemetrySubTab !== 'compare';
     case 'execution':
       return state.mainTopic === 'execution';
     case 'resources':

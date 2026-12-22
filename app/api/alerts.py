@@ -16,7 +16,7 @@ from app.schemas.schemas import (
 )
 from app.core.rbac import get_current_username, require_permission
 from app.core.audit_log import record_audit
-from app.services.alert_comments import add_comment as add_alert_comment, list_comments as list_alert_comments
+from app.services.alert_comments import add_comment as add_alert_comment, list_comments as list_alert_comments, comment_counts
 
 router = APIRouter(prefix="/alerts", tags=["Alerts & Events"])
 
@@ -61,7 +61,11 @@ def get_alerts(
         query = query.filter(AlertModel.resource_id == resource_id)
         
     alerts = query.order_by(AlertModel.detected_at.desc()).offset(offset).limit(limit).all()
-    return [parse_alert_response(a) for a in alerts]
+    counts = comment_counts()
+    out = [parse_alert_response(a) for a in alerts]
+    for item in out:
+        item.comment_count = counts.get(item.alert_id, 0)
+    return out
 
 
 def _build_alerts_summary(db: Session) -> AlertSummaryResponse:
@@ -201,6 +205,7 @@ def acknowledge_alert(
 
     invalidate_operational_cache()
     if (req.comment or "").strip():
+        add_alert_comment(alert_id, author=actor, role=role, text=f"Acknowledged: {req.comment.strip()}")
         record_audit(
             "alert.acknowledge",
             actor=actor,
@@ -231,6 +236,7 @@ def resolve_alert(
 
     invalidate_operational_cache()
     if (body.resolution_notes or "").strip():
+        add_alert_comment(alert_id, author=actor, role=role, text=f"Resolved: {body.resolution_notes.strip()}")
         record_audit(
             "alert.resolve",
             actor=actor,

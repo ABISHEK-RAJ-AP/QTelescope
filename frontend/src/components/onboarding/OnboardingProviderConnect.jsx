@@ -12,6 +12,7 @@ function providerStatus(p, verBy) {
   const live = isLiveAdapter(p);
   if (!live) return { key: 'catalog', label: '', action: 'Details' };
   const v = verBy[p.id];
+  if (p.id === 'rigetti_quantum' && !v?.verified) return { key: 'idle', label: 'Token may be needed', action: 'Manage' };
   if (p.is_configured && v?.verified) {
     return { key: 'verified', label: 'Verified', action: 'Manage' };
   }
@@ -63,6 +64,7 @@ function CatalogInfoModal({ provider, onClose }) {
             <X size={18} />
           </button>
         </header>
+        <p className="ob-provider-modal__intro">Device discovery is not available for this provider yet. You can store its key from Backend registry → Add backend.</p>
         <footer className="ob-provider-modal__foot ob-provider-modal__foot--tight">
           <button type="button" className="btn btn-primary" onClick={onClose}>
             Close
@@ -297,6 +299,7 @@ export function OnboardingProviderConnect({ isAdmin, onNotice }) {
   const [loading, setLoading] = useState(true);
   const [modalId, setModalId] = useState(null);
   const [query, setQuery] = useState('');
+  const [kind, setKind] = useState(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -331,12 +334,13 @@ export function OnboardingProviderConnect({ isAdmin, onNotice }) {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return providers;
-    return providers.filter((p) => {
+    const ofKind = providers.filter((p) => (p.kind || 'hardware') === kind);
+    if (!q) return ofKind;
+    return ofKind.filter((p) => {
       const hay = `${p.name || ''} ${p.vendor || ''} ${p.modality || ''} ${p.id || ''}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [providers, query]);
+  }, [providers, query, kind]);
 
   const { integrations, catalog } = useMemo(() => {
     const integrationsList = [];
@@ -353,12 +357,19 @@ export function OnboardingProviderConnect({ isAdmin, onNotice }) {
   return (
     <>
       <p className="onboarding-slide-body onboarding-connect-intro">
-        Choose a provider with a live adapter to save credentials. You can add or change integrations anytime under
-        Administration → Integrations.
-        {!isAdmin ? ' Only administrators can save credentials; you may browse and skip this step to continue.' : null}
+        What do you want to connect first? You can skip this and add it later.
+        {!isAdmin ? ' Only administrators can save credentials.' : null}
       </p>
+      <div className="ob-kinds" role="radiogroup" aria-label="Connection type">
+        {[['hardware', 'Quantum hardware', 'A vendor QPU, on-prem controller or lab sensors'], ['software', 'Software platform or API', 'A cloud platform or your own discovery API']].map(([id, title, hint]) => (
+          <button key={id} type="button" role="radio" aria-checked={kind === id} className={`ob-kind${kind === id ? ' is-selected' : ''}`} onClick={() => { setKind(id); setQuery(''); }}>
+            <strong>{title}</strong>
+            <span>{hint}</span>
+          </button>
+        ))}
+      </div>
 
-      {!loading && providers.length > 3 && (
+      {kind && !loading && providers.filter((p) => (p.kind || 'hardware') === kind).length > 6 && (
         <label className="onboarding-provider-search">
           <span className="sr-only">Search providers</span>
           <input
@@ -372,7 +383,7 @@ export function OnboardingProviderConnect({ isAdmin, onNotice }) {
         </label>
       )}
 
-      {loading ? (
+      {!kind ? null : loading ? (
         <p className="onboarding-empty-note" role="status">Loading provider catalog…</p>
       ) : filtered.length === 0 ? (
         <p className="onboarding-empty-note" role="status">
@@ -382,7 +393,7 @@ export function OnboardingProviderConnect({ isAdmin, onNotice }) {
         <>
           {integrations.length > 0 && (
             <>
-              <h3 className="onboarding-section-title onboarding-section-title--spaced-sm">Available integrations</h3>
+              <h3 className="onboarding-section-title onboarding-section-title--spaced-sm">Discovers devices</h3>
               <div className="ob-provider-grid ob-provider-grid--tiles" role="list" aria-label="Configurable integrations">
                 {integrations.map((p) => (
                   <ProviderTile key={p.id} p={p} verBy={verBy} onOpen={setModalId} />
@@ -392,7 +403,7 @@ export function OnboardingProviderConnect({ isAdmin, onNotice }) {
           )}
           {catalog.length > 0 && (
             <>
-              <h3 className="onboarding-section-title onboarding-section-title--spaced">More providers</h3>
+              <h3 className="onboarding-section-title onboarding-section-title--spaced">Stores key only · no discovery yet</h3>
               <div className="ob-provider-grid ob-provider-grid--tiles ob-provider-grid--catalog" role="list" aria-label="More providers">
                 {catalog.map((p) => (
                   <ProviderTile key={p.id} p={p} verBy={verBy} onOpen={setModalId} />

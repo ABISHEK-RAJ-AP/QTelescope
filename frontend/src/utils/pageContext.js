@@ -1,6 +1,6 @@
 /** Route-aware page titles and breadcrumbs for the app shell (Sprint 1). */
 
-import { formatBackendTitle, formatEnumLabel } from '../lib/displayLabels.js';
+import { formatEnumLabel } from '../lib/displayLabels.js';
 
 const TELEMETRY_LABELS = {
   live: 'Live telemetry',
@@ -29,6 +29,7 @@ const EXECUTION_LABELS = {
 
 const RESOURCE_LABELS = {
   health: 'Health vector',
+  placement: 'Placement advisor',
   environment: 'Environment',
   capabilities: 'Device capabilities',
   metrics: 'Metrics coverage',
@@ -104,11 +105,10 @@ export function resolvePageContext(state) {
       breadcrumbs.push({ label: 'Backends' });
       if (sub === 'details' && selectedBackendId) {
         breadcrumbs.push({ label: BACKEND_LABELS.inventory });
-        const displayName = formatBackendTitle({ backend_id: selectedBackendId });
         const ws = backendWorkspaceTab && backendWorkspaceTab !== 'overview'
           ? ` · ${formatEnumLabel(backendWorkspaceTab)}`
           : '';
-        title = `${displayName}${ws}`;
+        title = `Backend workspace${ws}`;
         description = 'Overview, qubits, calibration, connectivity, execution, and alerts for this backend.';
       } else {
         title = BACKEND_LABELS.inventory;
@@ -145,7 +145,9 @@ export function resolvePageContext(state) {
       description =
         sub === 'health'
           ? 'Fleet qubit health vector, trends, and routing recommendations.'
-          : sub === 'environment'
+          : sub === 'placement'
+            ? 'Rank backends for a circuit. Advisory only.'
+            : sub === 'environment'
             ? 'Facility and environmental measurements by backend.'
             : 'Provider and backend metric coverage matrix.';
       break;

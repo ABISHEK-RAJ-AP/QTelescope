@@ -1,3 +1,4 @@
+import { ExpandableChart } from '../components/observability/ExpandableChart.jsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
@@ -51,7 +52,7 @@ const sevOf = (s) => {
 };
 const deviation = (h) => (h.latest_value != null && h.latest_ewma ? ((h.latest_value - h.latest_ewma) / Math.abs(h.latest_ewma)) * 100 : null);
 
-function QubitDrawerBody({ hit, metric, modality, nav }) {
+function QubitDrawerBody({ hit, metric, nav }) {
   const { resolved } = useTheme();
   const isDark = resolved === 'dark';
   const th = getChartTheme(isDark);
@@ -76,7 +77,7 @@ function QubitDrawerBody({ hit, metric, modality, nav }) {
       const l = formatISTTime(cpTs, false);
       marks.push({ xAxis: labels.includes(l) ? l : labels[0], name: 'change point', label: { formatter: 'change point', color: th.textColor }, lineStyle: { color: sem.critical, type: 'dashed' } });
     }
-    if (state.detail?.latest_ewma != null) marks.push({ yAxis: state.detail.latest_ewma, name: 'EWMA', label: { formatter: 'EWMA', color: th.textColor }, lineStyle: { color: sem.info, type: 'dotted' } });
+    if (state.detail?.latest_ewma != null) marks.push({ yAxis: state.detail.latest_ewma, name: 'Average', label: { formatter: 'Average', color: th.textColor }, lineStyle: { color: sem.info, type: 'dotted' } });
     return {
       backgroundColor: 'transparent',
       grid: { left: 8, right: 16, top: 24, bottom: 8, containLabel: true },
@@ -97,32 +98,25 @@ function QubitDrawerBody({ hit, metric, modality, nav }) {
     : null);
   return (
     <DetailModalBody>
-      {modality && modality !== 'superconducting' && (
-        <DetailModalCallout>Modality {modality}: values use different scales than superconducting backends. Do not compare across modalities.</DetailModalCallout>
-      )}
       {state.err && <ErrorState compact variant="inline" message={unableToLoad('qubit detail')} />}
-      <DetailModalHero note="Advisory analysis only — not an execution authorization.">
+      <DetailModalHero>
         <DetailModalDl>
           <DetailModalRow label="Latest">{fmtMetric(state.detail?.latest_value ?? hit.latest_value, metric)}</DetailModalRow>
-          <DetailModalRow label="EWMA">{fmtMetric(state.detail?.latest_ewma ?? hit.latest_ewma, metric)}</DetailModalRow>
-          <DetailModalRow label="Deviation vs EWMA">
+          <DetailModalRow label="Recent average">{fmtMetric(state.detail?.latest_ewma ?? hit.latest_ewma, metric)}</DetailModalRow>
+          <DetailModalRow label="Change from average">
             {devPct == null ? '—' : `${devPct >= 0 ? '+' : ''}${fmtNum(devPct, 2)}%`}
-          </DetailModalRow>
-          <DetailModalRow label="Classification">
-            <span className={`badge ${sevOf(state.detail?.status || hit.status).badge}`}>
-              {state.detail?.status || hit.status}
-            </span>
           </DetailModalRow>
         </DetailModalDl>
       </DetailModalHero>
       {flagLines.length > 0 && (
-        <DetailModalSection title="Detected flags">
-          <ul className="dm-detail__reasons" style={{ margin: 0, paddingLeft: 18 }}>
+        <details>
+          <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>Why it was flagged ({flagLines.length})</summary>
+          <ul className="dm-detail__reasons" style={{ margin: '8px 0 0', paddingLeft: 18 }}>
             {state.detail.flags.map((f, i) => (
-              <li key={`${describeAnomalyFlag(f)}-${i}`}>{describeAnomalyFlag(f)}</li>
+              <li key={`${describeAnomalyFlag(f)}-${i}`}>{describeAnomalyFlag(f).replace(/-?\d+\.\d{3,}/g, (n) => Number(n).toFixed(1))}</li>
             ))}
           </ul>
-        </DetailModalSection>
+        </details>
       )}
       <DetailModalSection title={`${METRICS[metric].label} history (${series.length} stored samples)`}>
         {state.loading ? <p className="page-hint">Loading…</p> : series.length < 2 ? (
@@ -130,13 +124,10 @@ function QubitDrawerBody({ hit, metric, modality, nav }) {
         ) : (
           <>
             {isStale(last.timestamp) && <DetailModalCallout>Stale: newest sample {formatISTTime(last.timestamp)}.</DetailModalCallout>}
-            <QtECharts option={option} style={{ height: 280, width: '100%' }} />
+            <ExpandableChart title={`Q${hit.qubit_index} · ${METRICS[metric].label}`} option={option} height={280} />
           </>
         )}
-        <p className="page-hint" style={{ margin: '10px 0 0' }}>
-          {state.detail?.methodology || 'EWMA control chart.'}
-          {cpTs ? ` Change point: ${formatIST(cpTs, false)}.` : ''}
-        </p>
+        {cpTs ? <p className="page-hint" style={{ margin: '10px 0 0' }}>Change point: {formatIST(cpTs, false)}</p> : null}
       </DetailModalSection>
       <DetailModalRelated>
         <PageRelatedLink onClick={() => nav(healthLink(hit.backend_id, hit.qubit_index))}>Resource health</PageRelatedLink>
@@ -228,7 +219,7 @@ export const AnomalyMonitor = () => {
               `<b>${h.backend_name || h.backend_id} · Q${h.qubit_index}</b>`,
               `${h.status} · ${METRICS[metric].label} ${fmtMetric(h.latest_value, metric)}`,
               h.latest_ewma != null ? `EWMA ${fmtMetric(h.latest_ewma, metric)}` : null,
-              dev != null ? `Δ vs EWMA ${dev >= 0 ? '+' : ''}${dev.toFixed(1)}%` : null,
+              dev != null ? `vs average ${dev >= 0 ? '+' : ''}${dev.toFixed(1)}%` : null,
               'Click for history',
             ].filter(Boolean).join('<br/>');
           },
@@ -292,7 +283,7 @@ export const AnomalyMonitor = () => {
         <>
           <div className="tm-kpis">
             <div className="tm-kpi"><div className="tm-kpi__label">Series scanned</div><div className="tm-kpi__value">{Number.isFinite(data?.series_scanned) ? <AnimatedNumber value={data.series_scanned} /> : '—'}</div><div className="tm-kpi__sub">{scopeBackend ? 'Selected backend' : `${data?.backends_scanned ?? '—'} backends`}</div></div>
-            <div className="tm-kpi" data-tone="crit"><div className="tm-kpi__label">Anomalies</div><div className="tm-kpi__value" style={{ color: count('ANOMALY') ? 'var(--accent-rose)' : undefined }}><AnimatedNumber value={count('ANOMALY')} /></div><div className="tm-kpi__sub">of {hits.length} flagged</div></div>
+            <div className="tm-kpi" data-tone="crit"><div className="tm-kpi__label">Anomalies</div><div className="tm-kpi__value" style={{ color: count('ANOMALY') ? 'var(--accent-rose)' : undefined }}><AnimatedNumber value={count('ANOMALY')} /></div><div className="tm-kpi__sub">in latest scan</div></div>
             <div className="tm-kpi" data-tone="warn"><div className="tm-kpi__label">Warnings</div><div className="tm-kpi__value" style={{ color: count('WARNING') ? 'var(--accent-amber)' : undefined }}><AnimatedNumber value={count('WARNING')} /></div><div className="tm-kpi__sub">in view</div></div>
             <div className="tm-kpi"><div className="tm-kpi__label">Change points</div><div className="tm-kpi__value"><AnimatedNumber value={count('CHANGE_POINT')} /></div><div className="tm-kpi__sub">in view</div></div>
           </div>
@@ -316,7 +307,7 @@ export const AnomalyMonitor = () => {
               <div className="table-container">
                 <table className="custom-table">
                   <thead>
-                    <tr><th>Backend</th><th>Qubit</th><th>Latest</th><th>EWMA</th><th>|z|</th></tr>
+                    <tr><th>Backend</th><th>Qubit</th><th>Latest</th><th>Recent average</th><th>Score</th></tr>
                   </thead>
                   <tbody>
                     {(data.watch_list || []).filter((w) => !scopeBackend || w.backend_id === scopeBackend).map((w) => (
@@ -376,7 +367,7 @@ export const AnomalyMonitor = () => {
                       <SortableTh sort={sort} sortKey="qubit" onToggle={setSort} defaultDir="asc">Qubit</SortableTh>
                       <SortableTh sort={sort} sortKey="status" onToggle={setSort} defaultDir="asc">Status</SortableTh>
                       <th className="tm-num">Latest</th>
-                      <th className="tm-num">EWMA</th>
+                      <th className="tm-num">Recent average</th>
                       <SortableTh sort={sort} sortKey="dev" onToggle={setSort} defaultDir="desc" className="tm-num">Dev %</SortableTh>
                       <th className="tm-num">Change pt</th>
                       <th>Investigate</th>
@@ -426,7 +417,7 @@ export const AnomalyMonitor = () => {
         size="lg"
         onClose={() => setSelected(null)}
       >
-        {selected && <QubitDrawerBody hit={selected} metric={metric} modality={modOf(selected.backend_id)} nav={navigate} />}
+        {selected && <QubitDrawerBody hit={selected} metric={metric} nav={navigate} />}
       </DetailDrawer>
     </div>
   );

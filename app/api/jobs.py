@@ -1,9 +1,12 @@
+import datetime
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from typing import List, Optional
+from typing import List, Literal, Optional
 from app.core.database import get_db
+from app.core.rbac import require_operator
 from app.models.entities import BackendModel, CalibrationSnapshotModel, JobRecordModel
 from app.schemas.schemas import JobRecordResponse
 from app.api.job_meta import enrich_job_response_fields
@@ -79,6 +82,65 @@ def get_job_timing_analytics(
             "methodology": "Unavailable — job_records schema or query failed.",
             "degraded": True,
         }
+
+
+class JobIn(BaseModel):
+    job_id: str = Field(min_length=1, max_length=128)
+    backend_id: str
+    status: Literal["QUEUED", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"]
+    submitted_at: datetime.datetime
+    started_at: Optional[datetime.datetime] = None
+    completed_at: Optional[datetime.datetime] = None
+    failure_reason: Optional[str] = Field(default=None, max_length=2000)
+    source: str = Field(default="external", max_length=64)
+    user: Optional[str] = Field(default=None, max_length=128)
+    project: Optional[str] = Field(default=None, max_length=128)
+    shots: Optional[int] = Field(default=None, ge=1)
+    circuit_depth: Optional[int] = Field(default=None, ge=0)
+    n_two_qubit_gates: Optional[int] = Field(default=None, ge=0)
+    initial_layout: Optional[List[int]] = Field(default=None, max_length=1024)
+
+
+class JobBatch(BaseModel):
+    jobs: List[JobIn] = Field(min_length=1, max_length=500)
+
+
+def _utc_naive(value: Optional[datetime.datetime]) -> Optional[datetime.datetime]:
+    if value is None or value.tzinfo is None:
+        return value
+    return value.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+
+
+@router.post("/ingest")
+def ingest_jobs(payload: JobBatch, db: Session = Depends(get_db), _: str = Depends(require_operator)):
+    """Jobs reported by a gateway or scheduler (e.g. Qniverse, a Slurm epilog). Re-sending updates."""
+    known = set(_provider_map(db))
+    saved, errors = 0, []
+    for item in payload.jobs:
+        if item.backend_id not in known:
+            errors.append(f"{item.job_id}: unknown backend_id {item.backend_id}")
+            continue
+        row = db.get(JobRecordModel, item.job_id)
+        if row is not None and row.backend_id != item.backend_id:
+            errors.append(f"{item.job_id}: already recorded on another backend")
+            continue
+        if row is None:
+            row = JobRecordModel(job_id=item.job_id, backend_id=item.backend_id, submitted_at=_utc_naive(item.submitted_at))
+            db.add(row)
+        row.status = item.status
+        for field in ("started_at", "completed_at"):
+            if getattr(item, field) is not None:
+                setattr(row, field, _utc_naive(getattr(item, field)))
+        if item.failure_reason:
+            row.failure_reason = item.failure_reason
+        if row.started_at and row.completed_at:
+            row.runtime = max(0.0, (row.completed_at - row.started_at).total_seconds())
+        meta = {k: getattr(item, k) for k in ("source", "user", "project", "shots", "circuit_depth", "n_two_qubit_gates", "initial_layout")}
+        row.tags = {**(row.tags if isinstance(row.tags, dict) else {}), **{k: v for k, v in meta.items() if v is not None}}
+        db.flush()
+        saved += 1
+    db.commit()
+    return {"saved": saved, "errors": errors}
 
 
 @router.get("", response_model=List[JobRecordResponse])

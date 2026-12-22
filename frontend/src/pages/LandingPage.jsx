@@ -28,7 +28,7 @@ const CAPABILITIES = [
   {
     icon: Activity,
     title: 'Live telemetry',
-    body: 'SSE streams of error rates, readout fidelity, and backend status.',
+    body: 'Live error rates, readout fidelity, and backend status.',
   },
   {
     icon: Cpu,
@@ -101,11 +101,11 @@ const WORKFLOW_STEPS = [
 const FAQ = [
   {
     q: 'What is Q-TeleScope?',
-    a: 'Operations console for superconducting QPU fleets, lab controllers, and simulators: telemetry, calibration, queues, and alerts.',
+    a: 'Operations console for quantum processors and simulators: telemetry, calibration, queues, and alerts.',
   },
   {
     q: 'How does live monitoring work?',
-    a: 'Collectors poll vendor APIs and lab controllers. The UI streams updates over SSE (T1, T2, gate fidelity).',
+    a: 'Collectors poll vendor APIs and lab controllers. The console updates live (T1, T2, gate fidelity).',
   },
   {
     q: 'Does it work without internet?',
@@ -167,7 +167,7 @@ export function LandingPage() {
         <p className="landing-hero__eyebrow">Q-TeleScope</p>
         <h1 className="landing-hero__title text-balance max-w-6xl">
           Quantum observability for{' '}
-          <span className="landing-hero__accent">superconducting QPUs</span>
+          <span className="landing-hero__accent">quantum processors</span>
         </h1>
         <p className="landing-hero__lead mt-10 max-w-3xl text-pretty">
           Monitor T1 and T2 coherence, gate fidelity, calibration drift, and incidents for multi-backend fleets.
@@ -186,19 +186,6 @@ export function LandingPage() {
             </Link>
           ) : null}
         </div>
-        <p className="mt-8 text-sm text-neutral-500 dark:text-neutral-400">
-          <Link to="/login" className="font-semibold text-cyan-700 hover:text-cyan-600 dark:text-cyan-400 dark:hover:text-cyan-300">
-            Sign in
-          </Link>
-          {registrationOpen ? (
-            <>
-              {' · '}
-              <Link to="/register" className="font-semibold text-cyan-700 hover:text-cyan-600 dark:text-cyan-400 dark:hover:text-cyan-300">
-                Create an account
-              </Link>
-            </>
-          ) : null}
-        </p>
         <div className="landing-hero__fade pointer-events-none absolute inset-x-0 bottom-0 h-32" aria-hidden />
       </section>
 

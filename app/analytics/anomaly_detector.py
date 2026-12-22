@@ -83,9 +83,13 @@ def analyze_metric_series(
     ewma = _ewma_series(values)
     sigs = _ewma_sigma(values, ewma)
     flags: List[Dict[str, Any]] = []
+
     latest_severity = "NORMAL"
 
+    # A spread taken from a handful of samples is not meaningful, so judge only after MIN_POINTS.
     for i, v in enumerate(values):
+        if i < MIN_POINTS:
+            continue
         residual = abs(v - ewma[i])
         sigma = sigs[i]
         if sigma > 1e-12:
@@ -102,8 +106,9 @@ def analyze_metric_series(
         elif z >= Z_WARN:
             sev = "WARNING"
             reason = "ewma_z_warn"
-        if sev != "NORMAL":
+        if i == len(values) - 1:
             latest_severity = sev
+        if sev != "NORMAL":
             ts = points[i].get("timestamp")
             flags.append(
                 {

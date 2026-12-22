@@ -1,6 +1,8 @@
+import { backendRegistryHoverTitle } from './backendCommon.jsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
+import { ExpandableChart } from '../components/observability/ExpandableChart.jsx';
 import { api, peekApiCache } from '../services/api';
 import { unableToLoad } from '../constants/messages.js';
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
@@ -19,7 +21,6 @@ import { usePageActions } from '../context/PageActionsContext.jsx';
 import { formatBackendTitle, formatEnumLabel, formatModalityLabel } from '../lib/displayLabels.js';
 import { STATE_TIER } from './backendUtils.js';
 import { mergeScopeSearch } from '../lib/appScopeQuery.js';
-import { backendRegistryHoverTitle, TelemetryCoverageCallout } from './backendCommon.jsx';
 import { formatISTTime } from '../utils/time.js';
 import './ResourceHealth.css';
 import { Empty } from '../components/ui/Empty.jsx';
@@ -120,11 +121,23 @@ function QubitDrawerBody({ qubit, detail }) {
       <div className="hv-drawer-state">
         <span className={`badge badge-${qubit.state === 'GREEN' ? 'healthy' : qubit.state === 'YELLOW' ? 'warning' : qubit.state === 'RED' ? 'critical' : 'info'}`}>{qubit.state}</span>
         <span>{STATE_MEANING[qubit.state]}</span>
-        {quarantined && <span className="badge badge-warning">Advisory quarantine</span>}
+        {quarantined && <span className="badge badge-warning">Quarantined</span>}
         {physicsFlags.map((f) => (
           <span key={f} className="badge badge-warning" title={PHYSICS_FLAG_HELP[f] || f}>Data: {f.replace(/_/g, ' ')}</span>
         ))}
       </div>
+      <div className="hv-facts">
+        {[['T1', qubit.t1 ?? qubitRecord?.t1, (v) => `${v.toFixed(1)} µs`], ['T2', qubit.t2 ?? qubitRecord?.t2, (v) => `${v.toFixed(1)} µs`], ['Readout error', qubit.readout_error, (v) => `${(v * 100).toFixed(2)}%`]].map(([label, v, show]) => (
+          <div key={label}><span>{label}</span><strong>{Number.isFinite(v) ? show(v) : '—'}</strong></div>
+        ))}
+      </div>
+      <p className="page-hint" style={{ margin: 0 }}>
+        {(explain?.summary) || (qubit.reasons || []).join(' · ') || 'No scoring rules triggered.'}
+      </p>
+
+
+      <details className="hv-why">
+        <summary>How this was scored</summary>
       {(p01 != null || p10 != null) && (
         <>
           <h4>Readout error</h4>
@@ -136,10 +149,6 @@ function QubitDrawerBody({ qubit, detail }) {
           <p className="page-hint">C_exec uses the aggregate error. Directional values are shown for reference.</p>
         </>
       )}
-      <p className="page-hint" style={{ margin: 0 }}>
-        {(explain?.summary) || (qubit.reasons || []).join(' · ') || 'No scoring rules triggered.'}
-      </p>
-
       <h4>Rule evidence</h4>
       {!explain?.components?.length ? (
         <p className="page-hint">{detail ? 'Component breakdown unavailable.' : 'Loading rule evidence…'}</p>
@@ -154,11 +163,13 @@ function QubitDrawerBody({ qubit, detail }) {
         );
       })}
 
+      </details>
+
       <h4>T1 / T2 history</h4>
       {series.length ? (
         <>
           {series.length === 1 && <p className="page-hint">No stored {series[0].name === 'T1' ? 'T2' : 'T1'} samples in this history.</p>}
-          <QtECharts option={option} style={{ height: 200 }} />
+          <ExpandableChart title={`Q${qubit.qubit_index} · T1 / T2 history`} option={option} height={200} />
         </>
       ) : (
         <p className="page-hint">{!detail ? 'Loading coherence history…' : !history ? 'Coherence history could not be loaded.' : 'No usable T1 or T2 samples in this history.'}</p>
@@ -166,7 +177,7 @@ function QubitDrawerBody({ qubit, detail }) {
 
       <p className="hv-provenance">
         {qubit.health_model_version ? `Model ${qubit.health_model_version} · ` : ''}
-        Stored telemetry and calibration snapshot; advisory routing only.
+        Latest telemetry and calibration.
       </p>
     </div>
   );
@@ -283,11 +294,6 @@ export const ResourceHealth = () => {
   }, [active, selected]);
 
   const qubits = useMemo(() => active?.qubits || [], [active]);
-  const gridCols = useMemo(() => {
-    const n = qubits.length;
-    if (!n) return 8;
-    return Math.min(16, Math.max(4, Math.ceil(Math.sqrt(n))));
-  }, [qubits.length]);
   const mode = COLOR_MODES[colorBy];
   const scale = useMemo(() => (mode.key ? metricScaler(qubits, mode) : null), [qubits, mode]);
   const visible = (q) => (stateFilter === 'ALL' || q.state === stateFilter)
@@ -299,7 +305,7 @@ export const ResourceHealth = () => {
       .map((q) => ({ value: [q.t1, q.readout_error], qubit: q.qubit_index, state: q.state, status: q.status }));
     return {
       grid: { left: 48, right: 12, top: 36, bottom: 36, containLabel: true },
-      legend: { data: ['GREEN', 'YELLOW', 'RED'], textStyle: { color: th.textColor }, top: 0, right: 0 },
+      legend: { data: ['GREEN', 'YELLOW', 'RED'].map((s) => STATE_TIER[s]), textStyle: { color: th.textColor }, top: 0, right: 0 },
       tooltip: itemTooltip(resolved === 'dark', (p) => formatQubitHealthTooltip(
         { qubit_index: p.data.qubit, state: p.data.state, value: p.value },
         [
@@ -309,16 +315,16 @@ export const ResourceHealth = () => {
       )),
       xAxis: { type: 'log', name: 'T1 (µs)', nameLocation: 'middle', nameGap: 26, nameTextStyle: { color: th.textColor }, axisLabel: { color: th.textColor }, splitLine: { lineStyle: { color: th.splitColor } } },
       yAxis: { type: 'value', name: 'Readout error', nameTextStyle: { color: th.textColor }, axisLabel: { color: th.textColor }, splitLine: { lineStyle: { color: th.splitColor } } },
-      series: ['GREEN', 'YELLOW', 'RED'].map((s) => ({ name: s, type: 'scatter', symbolSize: 9, itemStyle: { color: stateColor(s), opacity: 0.85 }, data: pts(s) })),
+      series: ['GREEN', 'YELLOW', 'RED'].map((s) => ({ name: STATE_TIER[s], type: 'scatter', symbolSize: 9, itemStyle: { color: stateColor(s), opacity: 0.85 }, data: pts(s) })),
     };
   }, [qubits, resolved]);
 
   const applyRouter = () => {
     const redQ = fleet.RED;
     setConfirmDlg({
-      title: `Quarantine ${redQ} RED qubit${redQ === 1 ? '' : 's'}?`,
-      body: 'Marks advisory quarantine in this platform DB only. Vendor schedulers and hardware routing are not changed.',
-      confirm: 'Apply advisory quarantine',
+      title: `Quarantine ${redQ} degraded qubit${redQ === 1 ? '' : 's'}?`,
+      body: 'Applies in this platform only. The vendor scheduler is not changed.',
+      confirm: 'Quarantine',
       danger: true,
       onConfirm: async () => {
         setBusy(true);
@@ -333,9 +339,9 @@ export const ResourceHealth = () => {
     const releasing = q.status === 'QUARANTINED';
     if (releasing) {
       setConfirmDlg({
-        title: `Release advisory quarantine · Q${q.qubit_index}?`,
-        body: `Clears the advisory quarantine for this backend (${active.backend_id}) in the platform database only. Vendor schedulers and hardware routing are unchanged.`,
-        confirm: 'Release advisory quarantine',
+        title: `Release quarantine · Q${q.qubit_index}?`,
+        body: `${active.backend_id} · this platform only.`,
+        confirm: 'Release quarantine',
         onConfirm: async () => {
           setBusy(true);
           try { await api.releaseQubit(active.backend_id, q.qubit_index); load(); selectQubit(q.qubit_index); } finally { setBusy(false); setConfirmDlg(null); }
@@ -344,9 +350,9 @@ export const ResourceHealth = () => {
       return;
     }
     setConfirmDlg({
-      title: `Advisory quarantine · Q${q.qubit_index}?`,
-      body: `Records an advisory quarantine for this backend (${active.backend_id}) in the platform database only. Vendor schedulers and hardware routing are unchanged.`,
-      confirm: 'Apply advisory quarantine',
+      title: `Quarantine · Q${q.qubit_index}?`,
+      body: `${active.backend_id} · this platform only. The vendor scheduler is not changed.`,
+      confirm: 'Quarantine',
       danger: true,
       onConfirm: async () => {
         setBusy(true);
@@ -371,24 +377,24 @@ export const ResourceHealth = () => {
       <section className="hv-summary">
         <div className="card page-panel">
           <div className="hv-kpis">
-            <div className="hv-kpi"><div className="hv-kpi__label">Qubits scored</div><div className="hv-kpi__value">{fleet.total}</div><div className="hv-kpi__sub">{backends.length} backends{physicsFlagCount ? ` · ${physicsFlagCount} data flags on this backend` : ''}</div></div>
+            <div className="hv-kpi"><div className="hv-kpi__label">Qubits scored</div><div className="hv-kpi__value">{fleet.total - fleet.UNKNOWN}<span className="hv-kpi__of"> / {fleet.total}</span></div><div className="hv-kpi__sub">{fleet.UNKNOWN ? `${fleet.UNKNOWN} lack data` : `${backends.length} backends`}{physicsFlagCount ? ` · ${physicsFlagCount} data flags` : ''}</div></div>
             {['GREEN', 'YELLOW', 'RED'].map((s) => (
               <div key={s} className={`hv-kpi hv-kpi--${s}`}>
-                <div className="hv-kpi__label">{s}</div>
+                <div className="hv-kpi__label">{STATE_TIER[s]}</div>
                 <div className="hv-kpi__value">{fleet[s]}</div>
                 <div className="hv-kpi__sub">{STATE_MEANING[s]}</div>
               </div>
             ))}
           </div>
           <div style={{ marginTop: 14 }}><StateBar counts={fleet} total={fleet.total} /></div>
-          <div className="hv-coverage">
-            <TelemetryCoverageCallout unknownCount={fleet.UNKNOWN} totalCount={fleet.total} />
-          </div>
-          <div style={{ marginTop: 14, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-secondary" onClick={applyRouter} disabled={busy || fleet.RED === 0}>
-              {busy ? 'Applying…' : `Advisory-quarantine all RED (${fleet.RED})`}
-            </button>
-            <InfoTooltip label="Advisory actions">Advisory actions apply to routing recommendations for this fleet. Platform DB only — does not change vendor schedulers.</InfoTooltip>
+          <div className="hv-actionbar">
+            <span className="page-hint">{fleet.RED ? `${fleet.RED} degraded qubit${fleet.RED === 1 ? '' : 's'} can be quarantined.` : 'No degraded qubits to quarantine.'}</span>
+            <InfoTooltip label="Advisory actions">Changes recommendations in this platform only. Unscored qubits have no telemetry.</InfoTooltip>
+            {fleet.RED > 0 && (
+              <button type="button" className="btn btn-primary btn--sm" onClick={applyRouter} disabled={busy}>
+                {busy ? 'Applying…' : `Quarantine degraded (${fleet.RED})`}
+              </button>
+            )}
           </div>
         </div>
 
@@ -462,7 +468,6 @@ export const ResourceHealth = () => {
                     <li>YELLOW: η_cal &gt; {payload?.routing_gates?.eta_yellow_max ?? 1.5} or δ_cal &gt; {payload?.routing_gates?.delta_cal_yellow_min ?? 2}</li>
                     <li>RED: T1 below backend floor, environment CRITICAL, or any qubit RED</li>
                   </ul>
-                  <p className="hv-model-tip__note">Advisory readiness — not vendor calibration or scheduler exclusion.</p>
                   {active.confidence !== 'high' ? (
                     <p className="hv-model-tip__note">
                       Scoring confidence is &quot;{active.confidence}&quot;: some inputs are missing
@@ -484,7 +489,7 @@ export const ResourceHealth = () => {
                 className="hv-grid"
                 role="list"
                 aria-label="Qubit health map"
-                style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(44px, 1fr))`, maxWidth: `min(100%, ${gridCols * 52}px)` }}
+                style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(44px, 1fr))' }}
               >
                 {qubits.map((q) => {
                   const s = scale ? scale(q[mode.key]) : null;
@@ -517,7 +522,7 @@ export const ResourceHealth = () => {
                     <span>{mode.higherIsBetter ? 'worse' : 'better'}</span><span className="hv-ramp" /><span>{mode.higherIsBetter ? 'better' : 'worse'}</span>
                     <span>◆ red · ● yellow marker = router state · hatched = no value</span>
                   </>
-                ) : STATES.map((s) => <span key={s}><i style={{ background: stateColor(s) }} />{s} · {STATE_MEANING[s]}</span>)}
+                ) : STATES.map((s) => <span key={s}><i style={{ background: stateColor(s) }} />{STATE_TIER[s] || s}</span>)}
               </div>
             </>
           )}
@@ -536,7 +541,7 @@ export const ResourceHealth = () => {
         >
           <QtECharts
             option={scatter}
-            style={{ height: 320 }}
+            style={{ height: 320, width: '100%' }}
             onEvents={{ click: (p) => p?.data?.qubit != null && selectQubit(p.data.qubit) }}
           />
         </ChartPanel>
@@ -555,7 +560,7 @@ export const ResourceHealth = () => {
               <button type="button" className="fs-link" style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0 }} onClick={() => nav(buildBackendDetailsPath(active.backend_id, 'calibration'))}>Calibration</button>
             </nav>
             <button type="button" className="btn btn-primary" onClick={toggleQuarantine}>
-              {selectedQubit.status === 'QUARANTINED' ? 'Release advisory quarantine' : 'Advisory quarantine'}
+              {selectedQubit.status === 'QUARANTINED' ? 'Release quarantine' : 'Quarantine'}
             </button>
           </div>
         )}
@@ -576,3 +581,25 @@ export const ResourceHealth = () => {
     </div>
   );
 };
+
+/** The same qubit popup, opened from another page without leaving it. */
+export function QubitHealthModal({ backendId, title, qubit, onClose }) {
+  const [detail, setDetail] = useState(null);
+  const index = qubit?.qubit_index;
+  useEffect(() => {
+    setDetail(null);
+    if (index == null) return undefined;
+    let live = true;
+    Promise.all([
+      api.getHealthExplainQubit(backendId, index).catch(() => null),
+      api.getQubitHistory(backendId, index).catch(() => null),
+      api.getQubitDetail(backendId, index).catch(() => null),
+    ]).then(([explain, history, qubitRecord]) => { if (live) setDetail({ explain, history, qubitRecord }); });
+    return () => { live = false; };
+  }, [backendId, index]);
+  return (
+    <InsightModal open={!!qubit} size="xl" title={qubit ? `${title} · Q${index}` : ''} onClose={onClose}>
+      {qubit && <QubitDrawerBody qubit={qubit} detail={detail} />}
+    </InsightModal>
+  );
+}

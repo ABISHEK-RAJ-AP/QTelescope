@@ -38,6 +38,11 @@ def _fidelity_to_error(rows: List[dict], fidelity_key: str) -> Optional[float]:
     return fmean(errs) if errs else None
 
 
+def _first_known(*values):
+    """First value that exists. 0.0 counts: a perfect simulator is not missing data."""
+    return next((v for v in values if v is not None), None)
+
+
 def _eligible_qubits(q_rows: List[dict]) -> List[dict]:
     out = []
     for r in q_rows:
@@ -49,6 +54,35 @@ def _eligible_qubits(q_rows: List[dict]) -> List[dict]:
     return out
 
 
+def _pick_layout(rows: List[dict], edges: List[dict], n: int) -> List[int]:
+    """Lowest-error group of n qubits, connected on the coupling map when there is one."""
+    cost = {
+        r["qubit_index"]: (r.get("readout_error") or 0.0) + (r.get("gate_error_1q") or 0.0)
+        for r in rows
+    }
+    ranked = sorted(cost, key=lambda q: (cost[q], q))
+    near: Dict[int, set] = {}
+    for e in edges:
+        a, b = e["source_qubit"], e["target_qubit"]
+        if a in cost and b in cost:
+            near.setdefault(a, set()).add(b)
+            near.setdefault(b, set()).add(a)
+    if not near:
+        return ranked[:n]
+    best: List[int] = []
+    for seed in ranked[:20]:
+        group = [seed]
+        frontier = set(near.get(seed, ()))
+        while frontier and len(group) < n:
+            nxt = min(frontier, key=lambda q: (cost[q], q))
+            group.append(nxt)
+            frontier |= near.get(nxt, set())
+            frontier -= set(group)
+        if len(group) == n and (not best or sum(map(cost.get, group)) < sum(map(cost.get, best))):
+            best = group
+    return best or ranked[:n]
+
+
 def _esp_estimate(
     e1q: Optional[float],
     e2q: Optional[float],
@@ -56,6 +90,7 @@ def _esp_estimate(
     n1: int,
     n2: int,
     shots: int,
+    n_qubits: int = 1,
 ) -> Optional[float]:
     """Advisory product of (1-error). Shot count is not a success multiplier.
 
@@ -65,7 +100,7 @@ def _esp_estimate(
     del shots
     if e1q is None or e2q is None or e_ro is None:
         return None
-    base = (1.0 - float(e1q)) ** max(n1, 1) * (1.0 - float(e2q)) ** max(n2, 0) * (1.0 - float(e_ro))
+    base = (1.0 - float(e1q)) ** max(n1, 1) * (1.0 - float(e2q)) ** max(n2, 0) * (1.0 - float(e_ro)) ** max(n_qubits, 1)
     if not math.isfinite(base):
         return None
     return max(0.0, min(1.0, base))
@@ -129,23 +164,23 @@ def advise_placement(db: Session, body: PlacementRequest) -> Dict[str, Any]:
             continue
         pending = pending_by.get(bid)
 
-        e1q = (
-            _median_gate_error(q_rows, "gate_error_1q")
-            or _fidelity_to_error(q_rows, "F_1q")
-            or backend.get("gate_error_1q")
+        e1q = _first_known(
+            _median_gate_error(q_rows, "gate_error_1q"),
+            _fidelity_to_error(q_rows, "F_1q"),
+            backend.get("gate_error_1q"),
         )
-        e2q = (
-            _median_gate_error(q_rows, "gate_error_2q")
-            or _fidelity_to_error(q_rows, "F_2q")
-            or backend.get("gate_error_2q")
+        e2q = _first_known(
+            _median_gate_error(q_rows, "gate_error_2q"),
+            _fidelity_to_error(q_rows, "F_2q"),
+            backend.get("gate_error_2q"),
         )
-        e_ro = _median_gate_error(q_rows, "readout_error") or backend.get("readout_error")
+        e_ro = _first_known(_median_gate_error(q_rows, "readout_error"), backend.get("readout_error"))
 
         family = (body.algorithm_family or "").lower()
         if family in ("qaoa", "vqe") and e2q is not None and e2q > 0.03:
             reasons.append("HIGH_2Q_ERROR_FOR_VARIATIONAL")
 
-        esp = _esp_estimate(e1q, e2q, e_ro, body.n_one_qubit_gates, body.n_two_qubit_gates, body.shots)
+        esp = _esp_estimate(e1q, e2q, e_ro, body.n_one_qubit_gates, body.n_two_qubit_gates, body.shots, body.n_qubits)
         confidence = backend.get("confidence") or "limited"
         if unknowns:
             confidence = "limited"
@@ -163,8 +198,11 @@ def advise_placement(db: Session, body: PlacementRequest) -> Dict[str, Any]:
                 "advisory_backend_state": backend.get("router"),
                 "confidence": confidence,
                 "cautions": reasons,
-                "suggested_initial_layout": [q["qubit_index"] for q in greens[: body.n_qubits]]
-                or [q["qubit_index"] for q in eligible[: body.n_qubits]],
+                "suggested_initial_layout": _pick_layout(
+                    greens if len(greens) >= body.n_qubits else eligible,
+                    edges_by.get(bid, []),
+                    body.n_qubits,
+                ),
             }
         )
 

@@ -200,6 +200,7 @@ class AlertResponse(BaseModel):
     status: str
     acknowledged_by: Optional[str]
     resolved_at: Optional[datetime.datetime]
+    comment_count: int = 0
 
 
 class AlertListScope(BaseModel):

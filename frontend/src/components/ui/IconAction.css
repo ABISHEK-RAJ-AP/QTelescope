@@ -1,0 +1,10 @@
+.ia { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: 0 0 auto; min-width: 34px; height: 34px; padding: 0 8px; border: 1px solid var(--border-color); border-radius: 9px; background: var(--bg-card); color: var(--text-secondary); cursor: pointer; text-decoration: none; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.ia:hover { color: var(--accent-cyan); border-color: var(--accent-cyan); }
+.ia:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+.ia--primary { background: var(--accent-cyan); border-color: var(--accent-cyan); color: #fff; }
+.ia--primary:hover { color: #fff; filter: brightness(1.08); }
+.ia--ok:hover { color: var(--accent-emerald); border-color: var(--accent-emerald); }
+.ia--danger:hover { color: var(--accent-rose); border-color: var(--accent-rose); }
+.ia__n { font-size: 0.75rem; font-weight: 700; }
+.ia[data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 4px 8px; border-radius: 6px; background: var(--text-primary); color: var(--bg-card); font-size: 0.75rem; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; z-index: 30; }
+.ia[data-tip]:hover::after, .ia[data-tip]:focus-visible::after { opacity: 1; }

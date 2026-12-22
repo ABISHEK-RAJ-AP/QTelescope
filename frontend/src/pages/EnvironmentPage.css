@@ -26,10 +26,13 @@
 .env-icon-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
 .env-icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 40px; height: 40px; border-radius: 8px;
+  gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 8px; font-size: 0.875rem;
   border: 1px solid var(--border-color); background: var(--bg-card-hover);
   color: var(--text-secondary); cursor: pointer;
 }
 .env-icon-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
 .env-icon-btn:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
 .env-matrix-details > summary { cursor: pointer; list-style: none; }
+
+.env-sources { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.env-sources .page-status-msg { flex-basis: 100%; }

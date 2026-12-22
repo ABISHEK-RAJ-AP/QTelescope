@@ -22,7 +22,9 @@ def _delta_hours(prev_ts: Any, cur_ts: Any) -> Optional[float]:
     t0, t1 = _parse_ts(prev_ts), _parse_ts(cur_ts)
     if not t0 or not t1:
         return None
-    return max((t1 - t0).total_seconds() / 3600.0, 1e-9)
+    seconds = (t1 - t0).total_seconds()
+    # An hourly rate from samples under a minute apart is noise, not drift.
+    return seconds / 3600.0 if seconds >= 60 else None
 
 
 class DriftAnalyzer:

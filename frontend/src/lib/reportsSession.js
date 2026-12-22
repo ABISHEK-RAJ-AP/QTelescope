@@ -44,7 +44,9 @@ export const REPORT_COLUMN_LABELS = {
 };
 
 export function reportColumnLabel(key) {
-  return REPORT_COLUMN_LABELS[key] || String(key || '').replace(/_/g, ' ');
+  if (REPORT_COLUMN_LABELS[key]) return REPORT_COLUMN_LABELS[key];
+  const words = String(key || '').replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function parseExportHistory(stored) {
