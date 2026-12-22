@@ -25,3 +25,10 @@ describe('formatMetric', () => {
     expect(formatMetric('error_2q', 0)).toBe('0.00%');
   });
 });
+
+it('does not compare results from different codes or decoder settings', () => {
+  const row = (distance, code, decoder_setup) => ({ backend_id: 'b', decoder: 'm', code, decoder_setup, distance, value: 0.01, measured_at: '2026-01-01' });
+  const groups = suppression([row(3, 'surface', 'a'), row(5, 'other', 'a'), row(5, 'surface', 'b')]);
+  expect(groups).toHaveLength(3);
+  expect(groups.flatMap((g) => g.factors)).toHaveLength(0);
+});

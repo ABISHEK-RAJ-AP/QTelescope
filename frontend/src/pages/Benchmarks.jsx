@@ -121,13 +121,13 @@ function ResultsTable({ rows, names, qec, canEdit, onDelete }) {
   return (
     <div className="bm-scroll">
       <table className="bm-table">
-        <thead><tr><th>Measured</th><th>Backend</th>{qec ? <><th>Decoder</th><th>Distance</th><th>Logical error / round</th><th>Rounds</th><th>Latency (µs)</th></> : <><th>Benchmark</th><th>Value</th></>}<th>Source</th><th>Added by</th>{canEdit ? <th aria-label="Actions" /> : null}</tr></thead>
+        <thead><tr><th>Measured</th><th>Backend</th>{qec ? <><th>Code</th><th>Decoder</th><th>Distance</th><th>Logical error / round</th><th>Rounds</th><th>Shots</th><th>Latency (µs)</th></> : <><th>Benchmark</th><th>Value</th></>}<th>Source</th><th>Added by</th>{canEdit ? <th aria-label="Actions" /> : null}</tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.id}>
               <td>{r.measured_at.slice(0, 10)}</td>
               <td>{names[r.backend_id] || r.backend_id}</td>
-              {qec ? <><td>{r.decoder || '—'}</td><td>{r.distance}</td><td>{r.value.toExponential(2)}</td><td>{r.rounds ?? '—'}</td><td>{r.latency_us ?? '—'}</td></> : <><td>{r.name}</td><td>{r.value} {r.unit}</td></>}
+              {qec ? <><td>{r.code || '—'}</td><td>{r.decoder || '—'}{r.decoder_setup ? <small className="bm-note"> {r.decoder_setup}</small> : null}</td><td>{r.distance}</td><td>{r.value.toExponential(2)}</td><td>{r.rounds ?? '—'}</td><td>{r.shots?.toLocaleString() ?? '—'}</td><td>{r.latency_us ?? '—'}</td></> : <><td>{r.name}</td><td>{r.value} {r.unit}</td></>}
               <td className="bm-source">{r.source || '—'}</td>
               <td>{r.added_by}</td>
               {canEdit ? <td><button type="button" className="bm-icon" title="Delete" aria-label={`Delete ${r.name}`} onClick={() => onDelete(r)}><Trash2 size={14} /></button></td> : null}
@@ -222,8 +222,8 @@ export function Benchmarks() {
           <>
             <InlineAlert tone="info" title="Results only">No connected provider streams decoder data here. Import logical error rates from your experiments; the decoder itself runs outside this platform.</InlineAlert>
             {groups.map((g) => (
-              <section key={`${g.backend_id}-${g.decoder}`} className="card bm-card">
-                <header className="bm-head"><h3>{names[g.backend_id] || g.backend_id} · {g.decoder}</h3></header>
+              <section key={JSON.stringify([g.backend_id, g.code, g.decoder, g.setup])} className="card bm-card">
+                <header className="bm-head"><h3>{[names[g.backend_id] || g.backend_id, g.code, g.decoder, g.setup].filter(Boolean).join(' · ')}</h3></header>
                 {g.factors.length ? (
                   <div className="bm-lambdas">
                     {g.factors.map((f) => (

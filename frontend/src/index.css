@@ -2001,3 +2001,6 @@ label.outline-field.outline-field input[type='number'] {
   .filter-bar.filter-bar.filter-bar--inline .filter-bar__filters label.outline-field select { width: 100%; }
   .filter-bar.filter-bar.filter-bar--inline > .filter-bar__search { flex: 1 1 140px; min-width: 140px; }
 }
+
+/* Room for the floating shortcut button, so it never covers the last row. */
+.main-content { padding-bottom: 72px; }

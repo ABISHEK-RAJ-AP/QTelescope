@@ -10,7 +10,7 @@ const NAMES = ['Quantum volume', 'CLOPS', 'EPLG', 'Algorithmic qubits', 'Median 
 export function ResultModal({ kind, backends, onClose, onSave }) {
   const qec = kind === 'qec';
   const [mode, setMode] = useState('one');
-  const [form, setForm] = useState({ backend_id: backends[0]?.backend_id || '', name: qec ? 'Logical error per round' : '', value: '', unit: '', higher_is_better: !qec, measured_at: today(), source: '', distance: 3, rounds: '', decoder: '', latency_us: '' });
+  const [form, setForm] = useState({ backend_id: backends[0]?.backend_id || '', name: qec ? 'Logical error per round' : '', value: '', unit: '', higher_is_better: !qec, measured_at: today(), source: '', distance: 3, rounds: '', decoder: '', latency_us: '', code: '', decoder_setup: '', shots: '' });
   const [csv, setCsv] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,6 +26,7 @@ export function ResultModal({ kind, backends, onClose, onSave }) {
         distance: qec ? Number(form.distance) : null,
         rounds: qec && form.rounds ? Number(form.rounds) : null,
         latency_us: qec && form.latency_us ? Number(form.latency_us) : null,
+        shots: qec && form.shots ? Number(form.shots) : null,
       }];
       await onSave(items);
     } catch (err) {
@@ -70,6 +71,9 @@ export function ResultModal({ kind, backends, onClose, onSave }) {
             <label>{qec ? 'Logical error per round (0 to 1)' : 'Value'}<input required type="number" step="any" min={qec ? 0 : undefined} max={qec ? 1 : undefined} value={form.value} onChange={set('value')} /></label>
             {qec ? (
               <>
+                <label>Code and experiment<input maxLength={80} value={form.code} placeholder="e.g. rotated surface, Z memory" onChange={set('code')} /></label>
+                <label>Decoder settings<input maxLength={120} value={form.decoder_setup} placeholder="Version, options, decoding graph" onChange={set('decoder_setup')} /></label>
+                <label>Shots<input type="number" min={1} value={form.shots} onChange={set('shots')} /></label>
                 <label>Code distance<input required type="number" min={2} max={199} value={form.distance} onChange={set('distance')} /></label>
                 <label>Rounds<input type="number" min={1} value={form.rounds} onChange={set('rounds')} /></label>
                 <label>Decoder latency per round (µs)<input type="number" min={0} step="any" value={form.latency_us} onChange={set('latency_us')} /></label>
