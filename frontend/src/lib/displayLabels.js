@@ -129,6 +129,13 @@ export function formatOperationalStatus(status) {
   };
 }
 
+export function formatJobLabels({ job_labels, tags }) {
+  const labels = Array.isArray(job_labels) ? job_labels : Array.isArray(tags) ? tags : tags?.labels;
+  return Array.isArray(labels)
+    ? labels.filter((label) => typeof label === 'string' && label.trim()).join(', ')
+    : '';
+}
+
 const LINEAGE_FILTER_LABEL = {
   live: 'Live ingest',
   stub: 'Catalog stub',

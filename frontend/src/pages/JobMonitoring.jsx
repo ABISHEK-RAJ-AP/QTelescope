@@ -24,6 +24,7 @@ import { getChartTheme, baseTooltip, getChartSemanticColors, getJobStatusChartCo
 import { buildBackendDetailsPath, buildTimelineInvestigationLocation, buildDriftInvestigationLocation } from '../lib/investigationLinks.js';
 import { usePageActions } from '../context/PageActionsContext.jsx';
 import { sortCopy } from '../lib/sortCopy.js';
+import { formatJobLabels } from '../lib/displayLabels.js';
 import { formatIST, parseDate } from '../utils/time';
 import { DataPanelToolbar } from '../components/observability/DataViewToolbar.jsx';
 import { EnterpriseDataTable } from '../components/observability/EnterpriseDataTable.jsx';
@@ -148,9 +149,7 @@ function JobDrawerBody({ job, nav }) {
             {Array.isArray(job.initial_layout) ? job.initial_layout.join(', ') : '—'}
           </DetailModalRow>
           <DetailModalRow label="Labels">
-            {(job.job_labels || (Array.isArray(job.tags) ? job.tags : null))?.length
-              ? (job.job_labels || job.tags).join(', ')
-              : '—'}
+            {formatJobLabels(job) || '—'}
           </DetailModalRow>
         </DetailModalDl>
       </DetailModalSection>

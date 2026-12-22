@@ -146,7 +146,7 @@ def explain_fleet_health(db: Session = Depends(get_db)):
     return {
         "health_model_version": vec.get("health_model_version"),
         "backends": [
-            explain_backend(b, t1_crit=b.get("t1_crit_us") or vec.get("t1_crit_us", T1_CRIT_US))
+            explain_backend(b, t1_crit=b.get("t1_crit_us", vec.get("t1_crit_us", T1_CRIT_US)))
             for b in vec.get("backends", [])
         ],
     }
@@ -158,7 +158,7 @@ def explain_backend_health(backend_id: str, db: Session = Depends(get_db)):
     match = next((b for b in vec.get("backends", []) if b["backend_id"] == backend_id), None)
     if not match:
         raise HTTPException(status_code=404, detail="Backend not found in health vector")
-    t1_crit = match.get("t1_crit_us") or vec.get("t1_crit_us", T1_CRIT_US)
+    t1_crit = match.get("t1_crit_us", vec.get("t1_crit_us", T1_CRIT_US))
     return explain_backend(match, t1_crit=t1_crit)
 
 
@@ -168,11 +168,11 @@ def explain_qubit_health(backend_id: str, qubit_index: int, db: Session = Depend
     match = next((b for b in vec.get("backends", []) if b["backend_id"] == backend_id), None)
     if not match:
         raise HTTPException(status_code=404, detail="Backend not found")
-    t1_crit = match.get("t1_crit_us") or vec.get("t1_crit_us", T1_CRIT_US)
+    t1_crit = match.get("t1_crit_us", vec.get("t1_crit_us", T1_CRIT_US))
     q = next((x for x in match.get("qubits", []) if x["qubit_index"] == qubit_index), None)
     if not q:
         raise HTTPException(status_code=404, detail="Qubit not found")
-    return explain_qubit(q, t1_crit=t1_crit)
+    return explain_qubit(q, t1_crit=t1_crit, t_gate_us=match.get("t_gate_us"))
 
 
 @router.post("/qubits/{backend_id}/{idx}/quarantine")

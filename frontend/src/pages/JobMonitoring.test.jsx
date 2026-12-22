@@ -34,7 +34,8 @@ it('shows stored runtime coverage even when queue timestamps are absent', async 
   const runtime = { count: 1, p50_s: 4 };
   const queueWait = { count: 0, p50_s: null };
   showJobs([{ job_id: 'job1', backend_id: 'qpu', status: 'COMPLETED', runtime: 4,
-    submitted_at: '2025-01-01T17:30:00+05:30', runtime_source: 'recorded', tags: { source: 'simulated' } }],
+    submitted_at: '2025-01-01T17:30:00+05:30', runtime_source: 'recorded',
+    job_labels: 'invalid', tags: { source: 'simulated', labels: ['Batch run'] } }],
   { sample_jobs: 1, runtime, queue_wait: queueWait, by_backend: [{ backend_id: 'qpu', runtime, queue_wait: queueWait }] });
 
   const chart = (await screen.findByRole('link', { name: /Queue vs execution/ })).closest('section');
@@ -45,5 +46,6 @@ it('shows stored runtime coverage even when queue timestamps are absent', async 
   const detail = await screen.findByRole('dialog');
   expect(within(detail).getByText(/05:30:00 pm IST/i)).toBeInTheDocument();
   expect(within(detail).getByText('Recorded duration')).toBeInTheDocument();
-  expect(within(detail).queryByText('Simulated')).not.toBeInTheDocument();
+  expect(within(detail).getByText('Batch run')).toBeInTheDocument();
+  expect(detail).not.toHaveTextContent(/simulated/i);
 });

@@ -328,7 +328,7 @@ def build_health_vector_payload(db: Session) -> dict:
             "c_exec_min": C_EXEC_MIN,
             "delta_cal_yellow_min": DELTA_TH,
         },
-        "t1_crit_note": "T1/T2 router floors come from each backend's alert-rule set (modality defaults if unset).",
+        "t1_crit_note": "The router uses the backend T1 floor. T2 feeds F_limit; the T2 floor is for alerts.",
         "backends": out,
     }
 

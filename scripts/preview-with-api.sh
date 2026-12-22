@@ -12,4 +12,4 @@ if ! curl -sf -m 2 -o /dev/null "http://127.0.0.1:8000/api/v1/auth/captcha" 2>/d
 fi
 
 cd "${ROOT}/frontend"
-exec npm run preview -- "$@"
+exec npm run preview:only -- "$@"

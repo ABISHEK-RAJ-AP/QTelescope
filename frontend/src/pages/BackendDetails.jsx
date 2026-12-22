@@ -27,10 +27,9 @@ import {
   TelemetryCoverageHint,
 } from './backendCommon.jsx';
 import { InfoTooltip } from '../components/observability/InfoTooltip.jsx';
-import { formatEnumLabel } from '../lib/displayLabels.js';
+import { formatBackendTitle, formatEnumLabel, formatJobLabels } from '../lib/displayLabels.js';
 import { ListPager } from '../components/observability/ListPager.jsx';
 import { unableToLoad, unableToLoadLabel } from '../constants/messages.js';
-import { formatBackendTitle } from '../lib/displayLabels.js';
 import { formatWaitFromResolved, resolveWaitSeconds } from '../lib/queueWaitDisplay.js';
 import { CouplingGraphPreview } from '../components/backends/CouplingGraphPreview.jsx';
 import './BackendDetails.css';
@@ -730,7 +729,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                   <div className="bk-tablewrap">
                     <table className="bk-table">
                       <caption className="bk-sr">Recent jobs</caption>
-                      <thead><tr><th scope="col">Job</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col" className="bk-r">Runtime</th><th scope="col">Tags</th></tr></thead>
+                      <thead><tr><th scope="col">Job</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col" className="bk-r">Runtime</th><th scope="col">Labels</th></tr></thead>
                       <tbody>
                         {jobsShown.map((j) => (
                           <tr key={j.job_id}>
@@ -738,7 +737,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                             <td>{j.status === 'COMPLETED' ? '● ' : j.status === 'FAILED' ? '◆ ' : '▲ '}{j.status}{j.failure_reason ? <div className="bk-muted">{j.failure_reason}</div> : null}</td>
                             <td>{formatISTTime(j.submitted_at)}</td>
                             <td className="bk-r">{j.runtime != null ? `${j.runtime.toFixed(1)} s` : '—'}</td>
-                            <td className="bk-muted">{j.tags?.join(', ') || <Empty reason="No tags" show />}</td>
+                            <td className="bk-muted">{formatJobLabels(j) || <Empty reason="No labels" show />}</td>
                           </tr>
                         ))}
                       </tbody>

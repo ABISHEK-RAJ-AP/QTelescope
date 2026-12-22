@@ -16,10 +16,11 @@ import { ConfirmDialog } from '../components/observability/ConfirmDialog.jsx';
 import { buildBackendDetailsPath, buildDriftInvestigationLocation } from '../lib/investigationLinks.js';
 import { useAppScope } from '../hooks/useAppScope.js';
 import { usePageActions } from '../context/PageActionsContext.jsx';
-import { formatBackendTitle, formatModalityLabel } from '../lib/displayLabels.js';
+import { formatBackendTitle, formatEnumLabel, formatModalityLabel } from '../lib/displayLabels.js';
 import { STATE_TIER } from './backendUtils.js';
 import { mergeScopeSearch } from '../lib/appScopeQuery.js';
 import { backendRegistryHoverTitle, TelemetryCoverageCallout } from './backendCommon.jsx';
+import { formatISTTime } from '../utils/time.js';
 import './ResourceHealth.css';
 import { Empty } from '../components/ui/Empty.jsx';
 
@@ -88,21 +89,26 @@ const PHYSICS_FLAG_HELP = {
   T1_NON_POSITIVE: 'T1 is non-positive — invalid sample.',
 };
 
-function QubitDrawerBody({ qubit, explain, history, qubitRecord }) {
+function QubitDrawerBody({ qubit, detail }) {
   const { resolved } = useTheme();
   const t = getChartTheme(resolved === 'dark');
+  const { explain, history, qubitRecord } = detail || {};
   const hist = useMemo(() => (history || []).toReversed(), [history]);
+  const series = useMemo(() => ['t1', 't2'].map((metric) => ({
+    name: metric.toUpperCase(),
+    type: 'line',
+    symbolSize: 4,
+    lineStyle: { width: 2 },
+    data: hist.map((h) => (Number.isFinite(h[metric]) && h[metric] > 0 ? h[metric] : null)),
+  })).filter((s) => s.data.some((v) => v !== null)), [hist]);
   const option = useMemo(() => ({
     grid: { left: 48, right: 16, top: 28, bottom: 28 },
-    legend: { data: ['T1', 'T2'], textStyle: { color: t.textColor }, top: 0 },
+    legend: { data: series.map((s) => s.name), textStyle: { color: t.textColor }, top: 0 },
     tooltip: baseTooltip(resolved === 'dark'),
-    xAxis: { type: 'category', data: hist.map((h) => new Date(h.timestamp + (h.timestamp.endsWith('Z') ? '' : 'Z')).toLocaleTimeString()), axisLabel: { color: t.textColor }, axisLine: { lineStyle: { color: t.axisLine } } },
+    xAxis: { type: 'category', data: hist.map((h) => formatISTTime(h.timestamp, false)), axisLabel: { color: t.textColor }, axisLine: { lineStyle: { color: t.axisLine } } },
     yAxis: { type: 'value', name: 'µs', nameTextStyle: { color: t.textColor }, axisLabel: { color: t.textColor }, splitLine: { lineStyle: { color: t.splitColor } } },
-    series: [
-      { name: 'T1', type: 'line', showSymbol: false, data: hist.map((h) => h.t1), lineStyle: { width: 2 } },
-      { name: 'T2', type: 'line', showSymbol: false, data: hist.map((h) => h.t2), lineStyle: { width: 2 } },
-    ],
-  }), [hist, resolved, t]);
+    series,
+  }), [hist, resolved, t, series]);
 
   const quarantined = qubit.status === 'QUARANTINED';
   const mm = qubitRecord?.modality_metrics || {};
@@ -121,12 +127,13 @@ function QubitDrawerBody({ qubit, explain, history, qubitRecord }) {
       </div>
       {(p01 != null || p10 != null) && (
         <>
-          <h4>Readout direction (stored)</h4>
+          <h4>Readout error</h4>
           <dl className="hv-readout-split">
+            {Number.isFinite(qubit.readout_error) && <><dt>Aggregate</dt><dd className="font-mono">{(qubit.readout_error * 100).toFixed(3)}%</dd></>}
             {p01 != null && <><dt>P(0|1)</dt><dd className="font-mono">{(Number(p01) * 100).toFixed(3)}%</dd></>}
             {p10 != null && <><dt>P(1|0)</dt><dd className="font-mono">{(Number(p10) * 100).toFixed(3)}%</dd></>}
           </dl>
-          <p className="page-hint">Aggregate readout error above still drives routing; split is from vendor properties when ingested.</p>
+          <p className="page-hint">C_exec uses the aggregate error. Directional values are shown for reference.</p>
         </>
       )}
       <p className="page-hint" style={{ margin: 0 }}>
@@ -134,25 +141,32 @@ function QubitDrawerBody({ qubit, explain, history, qubitRecord }) {
       </p>
 
       <h4>Rule evidence</h4>
-      {(explain?.components || []).length === 0 ? (
-        <p className="page-hint">Component breakdown unavailable.</p>
-      ) : explain.components.map((c) => (
-        <div className="hv-comp" key={c.id}>
-          <span>{c.label}</span>
-          <span><b>{fmt(c.value)}{c.unit ? ` ${c.unit}` : ''}</b> <span className="hv-comp__status" data-s={c.status}>{c.status}</span></span>
-          {c.note && <small>{c.note}</small>}
-        </div>
-      ))}
+      {!explain?.components?.length ? (
+        <p className="page-hint">{detail ? 'Component breakdown unavailable.' : 'Loading rule evidence…'}</p>
+      ) : explain.components.map((c) => {
+        const value = typeof c.value === 'string' ? formatEnumLabel(c.value) : fmt(c.value, c.id === 'F_limit' ? 9 : 3);
+        return (
+          <div className="hv-comp" key={c.id}>
+            <span>{c.label}</span>
+            <span><b>{value}{c.unit && value !== '—' ? ` ${c.unit}` : ''}</b> <span className="hv-comp__status" data-s={c.status}>{c.status}</span></span>
+            {c.note && <small>{c.note}</small>}
+          </div>
+        );
+      })}
 
-      <h4>T1 / T2 history ({hist.length} samples)</h4>
-      {hist.length < 2 ? (
-        <p className="page-hint">Not enough stored samples to draw a trend.</p>
-      ) : <QtECharts option={option} style={{ height: 200 }} />}
+      <h4>T1 / T2 history</h4>
+      {series.length ? (
+        <>
+          {series.length === 1 && <p className="page-hint">No stored {series[0].name === 'T1' ? 'T2' : 'T1'} samples in this history.</p>}
+          <QtECharts option={option} style={{ height: 200 }} />
+        </>
+      ) : (
+        <p className="page-hint">{!detail ? 'Loading coherence history…' : !history ? 'Coherence history could not be loaded.' : 'No usable T1 or T2 samples in this history.'}</p>
+      )}
 
       <p className="hv-provenance">
-        Model {qubit.health_model_version} · confidence {qubit.confidence}
-        {qubit.missing_components?.length ? ` · missing ${qubit.missing_components.join(', ')}` : ''}.
-        Stored telemetry + calibration snapshot; advisory routing only.
+        {qubit.health_model_version ? `Model ${qubit.health_model_version} · ` : ''}
+        Stored telemetry and calibration snapshot; advisory routing only.
       </p>
     </div>
   );
@@ -176,7 +190,7 @@ export const ResourceHealth = () => {
     const q = params.get('qubit');
     return q != null && q !== '' && Number.isFinite(Number(q)) ? Number(q) : null;
   });
-  const [detail, setDetail] = useState({ explain: null, history: null, qubitRecord: null });
+  const [detail, setDetail] = useState(null);
   const { setActions, clearActions } = usePageActions();
 
   useEffect(() => {
@@ -256,14 +270,15 @@ export const ResourceHealth = () => {
   }, [backends]);
 
   useEffect(() => {
-    if (selected == null || !active) { setDetail({ explain: null, history: null, qubitRecord: null }); return; }
+    setDetail(null);
+    if (selected == null || !active) return undefined;
     let live = true;
-    setDetail({ explain: null, history: null, qubitRecord: null });
+    const backend = active.backend_id;
     Promise.all([
-      api.getHealthExplainQubit(active.backend_id, selected).catch(() => null),
-      api.getQubitHistory(active.backend_id, selected).catch(() => null),
-      api.getQubitDetail(active.backend_id, selected).catch(() => null),
-    ]).then(([explain, history, qubitRecord]) => { if (live) setDetail({ explain, history, qubitRecord }); });
+      api.getHealthExplainQubit(backend, selected).catch(() => null),
+      api.getQubitHistory(backend, selected).catch(() => null),
+      api.getQubitDetail(backend, selected).catch(() => null),
+    ]).then(([explain, history, qubitRecord]) => { if (live) setDetail({ backend, index: selected, explain, history, qubitRecord }); });
     return () => { live = false; };
   }, [active, selected]);
 
@@ -347,9 +362,9 @@ export const ResourceHealth = () => {
   }
 
   const selectedQubit = qubits.find((q) => q.qubit_index === selected);
+  const selectedDetail = detail?.backend === active.backend_id && detail.index === selected ? detail : null;
   const shown = qubits.filter(visible).length;
   const physicsFlagCount = qubits.filter((q) => (q.physics_flags || []).length > 0).length;
-  const hugeEta = qubits.some((q) => q.eta_cal > 100);
 
   return (
     <div className="page-stack">
@@ -442,17 +457,12 @@ export const ResourceHealth = () => {
                   <p><strong>Vector H</strong> = F_limit, η_cal, δ_cal, C_exec · {payload.health_model_version}</p>
                   <ul>
                     <li>T1 floor: {active?.t1_crit_us ?? <Empty />} µs (per-backend alert rules){active?.threshold_profile?.modality ? ` · ${active.threshold_profile.modality}` : ''}</li>
-                    <li>T2 floor: {active?.t2_crit_us ?? <Empty />} µs (per-backend alert rules)</li>
+                    <li>T2 alert floor: {active?.t2_crit_us ?? <Empty />} µs (not a standalone routing rule)</li>
                     <li>GREEN: η_cal ≤ {payload?.routing_gates?.eta_green_max ?? 1.2} and C_exec ≥ {payload?.routing_gates?.c_exec_min ?? 0.5}</li>
                     <li>YELLOW: η_cal &gt; {payload?.routing_gates?.eta_yellow_max ?? 1.5} or δ_cal &gt; {payload?.routing_gates?.delta_cal_yellow_min ?? 2}</li>
                     <li>RED: T1 below backend floor, environment CRITICAL, or any qubit RED</li>
                   </ul>
                   <p className="hv-model-tip__note">Advisory readiness — not vendor calibration or scheduler exclusion.</p>
-                  {hugeEta ? (
-                    <p className="hv-model-tip__note">
-                      η_cal is large here (T1 ≫ gate time, common for trapped ions). Router still uses this backend&apos;s alert-rule T1/T2 floors — treat high η_cal as context, not a cross-modality rank.
-                    </p>
-                  ) : null}
                   {active.confidence !== 'high' ? (
                     <p className="hv-model-tip__note">
                       Scoring confidence is &quot;{active.confidence}&quot;: some inputs are missing
@@ -536,7 +546,6 @@ export const ResourceHealth = () => {
         open={selected != null && !!selectedQubit}
         size="xl"
         title={selectedQubit ? `${formatBackendTitle(active)} · Q${selectedQubit.qubit_index}` : ''}
-        subtitle={selectedQubit ? STATE_MEANING[selectedQubit.state] : ''}
         onClose={() => selectQubit(null)}
         footer={selectedQubit && (
           <div className="hv-drawer-actions">
@@ -552,7 +561,7 @@ export const ResourceHealth = () => {
         )}
       >
         {selectedQubit && (
-          <QubitDrawerBody qubit={selectedQubit} explain={detail.explain} history={detail.history} qubitRecord={detail.qubitRecord} />
+          <QubitDrawerBody qubit={selectedQubit} detail={selectedDetail} />
         )}
       </InsightModal>
 
