@@ -432,15 +432,15 @@ export const BackendInventory = ({ onSelectBackend, isAdmin = false }) => {
               <p className="page-hint">Optional owner, site and search tags.</p>
               <label className="admin-form-field">
                 <span className="admin-form-label">Owner</span>
-                <input className="input-control" value={catalogEdit.owner} onChange={(e) => setCatalogEdit({ ...catalogEdit, owner: e.target.value })} />
+                <input maxLength={200} className="input-control" value={catalogEdit.owner} onChange={(e) => setCatalogEdit({ ...catalogEdit, owner: e.target.value })} />
               </label>
               <label className="admin-form-field">
                 <span className="admin-form-label">Facility</span>
-                <input className="input-control" value={catalogEdit.facility} onChange={(e) => setCatalogEdit({ ...catalogEdit, facility: e.target.value })} />
+                <input maxLength={200} className="input-control" value={catalogEdit.facility} onChange={(e) => setCatalogEdit({ ...catalogEdit, facility: e.target.value })} />
               </label>
               <label className="admin-form-field">
                 <span className="admin-form-label">Tags (comma-separated)</span>
-                <input className="input-control" value={catalogEdit.tags} onChange={(e) => setCatalogEdit({ ...catalogEdit, tags: e.target.value })} />
+                <input maxLength={200} className="input-control" value={catalogEdit.tags} onChange={(e) => setCatalogEdit({ ...catalogEdit, tags: e.target.value })} />
               </label>
             </div>
             <footer className="bk-modal-footer">

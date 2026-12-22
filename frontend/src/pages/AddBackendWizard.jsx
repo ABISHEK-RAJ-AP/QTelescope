@@ -186,7 +186,7 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
           {step === 1 && !providersLoading && (
             <>
               <div className="bk-wizard__search">
-                <input
+                <input maxLength={100}
                   type="search"
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
@@ -250,7 +250,7 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
                 <div className="bk-wizard__field">
                   <label htmlFor="bk-wizard-token">
                     {tokenField.label || 'Provider token'}
-                    <input
+                    <input maxLength={128}
                       id="bk-wizard-token"
                       type="password"
                       autoComplete="off"
@@ -277,7 +277,7 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
                 <div className="bk-wizard__field">
                   <label htmlFor="bk-wizard-endpoint">
                     {urlField.label || 'Endpoint URL'}
-                    <input
+                    <input maxLength={200}
                       id="bk-wizard-endpoint"
                       type="url"
                       value={endpoint}
@@ -302,7 +302,7 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
                 <div className="bk-wizard__field" key={f.key}>
                   <label htmlFor={`bk-wizard-${f.key}`}>
                     {f.label}
-                    <input id={`bk-wizard-${f.key}`} type={f.secret ? 'password' : 'text'} autoComplete="off" value={extra[f.key] || ''} aria-invalid={credError && missingExtra.includes(f) ? 'true' : undefined} onChange={(e) => { setExtra((x) => ({ ...x, [f.key]: e.target.value })); setCredError(false); }} />
+                    <input maxLength={128} id={`bk-wizard-${f.key}`} type={f.secret ? 'password' : 'text'} autoComplete="off" value={extra[f.key] || ''} aria-invalid={credError && missingExtra.includes(f) ? 'true' : undefined} onChange={(e) => { setExtra((x) => ({ ...x, [f.key]: e.target.value })); setCredError(false); }} />
                     {credError && missingExtra.includes(f) ? <span className="bk-wizard__field-error" role="alert">{f.label} is required.</span> : null}
                   </label>
                 </div>

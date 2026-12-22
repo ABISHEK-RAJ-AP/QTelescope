@@ -106,7 +106,7 @@ export const DeviceCapabilities = () => {
 
       <div className="dc-layout">
         <aside className="card dc-list" aria-label="Backends">
-          <input type="search" className="dc-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a device" aria-label="Find a device" />
+          <input maxLength={100} type="search" className="dc-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a device" aria-label="Find a device" />
           {devices.filter((d) => `${d.device?.name} ${d.backend_id}`.toLowerCase().includes(query.toLowerCase())).map((d) => {
             const st = d.device?.status || '—';
             const tone = STATUS_TONE[st] || 'muted';

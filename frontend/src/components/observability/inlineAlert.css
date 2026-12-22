@@ -1,0 +1,6 @@
+.inline-alert { --tone: var(--accent-cyan); display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent); border-left: 3px solid var(--tone); border-radius: 8px; background: color-mix(in srgb, var(--tone) 9%, transparent); font-size: 0.875rem; color: var(--text-primary); }
+.inline-alert > svg { color: var(--tone); flex: none; margin-top: 2px; }
+.inline-alert__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.inline-alert--success { --tone: var(--accent-emerald); }
+.inline-alert--warning { --tone: var(--accent-amber); }
+.inline-alert--error { --tone: var(--accent-rose); }

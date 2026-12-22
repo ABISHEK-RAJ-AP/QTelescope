@@ -86,28 +86,28 @@ export function AdminAuditLog() {
         </label>
         <label className="outline-field">
           <span>Text</span>
-          <input className="input-control" placeholder="Message" aria-label="Search text" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input maxLength={100} className="input-control" placeholder="Message" aria-label="Search text" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         {source === 'audit' ? (
           <>
             <label className="outline-field">
               <span>Action</span>
-              <input className="input-control" placeholder="Prefix" aria-label="Action prefix" value={action} onChange={(e) => setAction(e.target.value)} />
+              <input maxLength={200} className="input-control" placeholder="Prefix" aria-label="Action prefix" value={action} onChange={(e) => setAction(e.target.value)} />
             </label>
             <label className="outline-field">
               <span>Actor</span>
-              <input className="input-control" aria-label="Actor" value={actor} onChange={(e) => setActor(e.target.value)} />
+              <input maxLength={200} className="input-control" aria-label="Actor" value={actor} onChange={(e) => setActor(e.target.value)} />
             </label>
           </>
         ) : (
           <>
             <label className="outline-field">
               <span>Request</span>
-              <input className="input-control" placeholder="ID" aria-label="Request ID" value={requestId} onChange={(e) => setRequestId(e.target.value)} />
+              <input maxLength={200} className="input-control" placeholder="ID" aria-label="Request ID" value={requestId} onChange={(e) => setRequestId(e.target.value)} />
             </label>
             <label className="outline-field">
               <span>Backend</span>
-              <input className="input-control" placeholder="ID" aria-label="Backend ID" value={backendId} onChange={(e) => setBackendId(e.target.value)} />
+              <input maxLength={200} className="input-control" placeholder="ID" aria-label="Backend ID" value={backendId} onChange={(e) => setBackendId(e.target.value)} />
             </label>
           </>
         )}

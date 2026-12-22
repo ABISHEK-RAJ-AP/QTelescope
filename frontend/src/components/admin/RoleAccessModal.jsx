@@ -113,7 +113,7 @@ export function RoleAccessModal({ roleId, onClose, onSaved }) {
               {editable && (
                 <label className="admin-field" style={{ display: 'block', marginBottom: 12 }}>
                   <span className="admin-input-label">Display label</span>
-                  <input className="input-control" value={label} onChange={(e) => setLabel(e.target.value)} />
+                  <input maxLength={200} className="input-control" value={label} onChange={(e) => setLabel(e.target.value)} />
                 </label>
               )}
               {err && <p className="admin-field-error" role="alert">{err}</p>}

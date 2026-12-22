@@ -230,6 +230,9 @@ export const api = {
     }),
   inviteUser: (body) =>
     fetchApi('/users/invite', { method: 'POST', body: JSON.stringify(body) }),
+  getRoleRequests: () => fetchApi('/access/role-requests', { bypassCache: true }),
+  requestRole: (body) => fetchApi('/access/role-requests', { method: 'POST', body: JSON.stringify(body) }),
+  decideRoleRequest: (id, body) => fetchApi(`/access/role-requests/${encodeURIComponent(id)}/decision`, { method: 'POST', body: JSON.stringify(body) }),
   getConfigStatus: () => fetchApi('/auth/config-status'),
   logout: () => fetchApi('/auth/logout', { method: 'POST', body: '{}' }),
   issueStreamTicket: () => fetchApi('/auth/stream-ticket', { method: 'POST' }),

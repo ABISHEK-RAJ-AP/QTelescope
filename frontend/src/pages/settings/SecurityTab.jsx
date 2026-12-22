@@ -94,7 +94,7 @@ export function SecurityTab({ mfa, enroll, otp, setOtp, backups, sessions, sessi
                       </p>
                       <div className="us-field us-field--narrow">
                         <label htmlFor="us-mfa-disable-code">Authenticator code to disable</label>
-                        <input
+                        <input maxLength={200}
                           id="us-mfa-disable-code"
                           inputMode="numeric"
                           className="us-mfa-enroll__otp"

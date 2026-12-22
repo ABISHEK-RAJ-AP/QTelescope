@@ -23,7 +23,7 @@ export function FilterBar({
         <label className="filter-bar__search outline-field">
           <span>Search</span>
           <Search size={14} aria-hidden />
-          <input
+          <input maxLength={100}
             type="search"
             className="input-control"
             value={search ?? ''}

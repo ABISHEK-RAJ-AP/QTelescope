@@ -256,7 +256,7 @@ export function Integrations({ providers, health, verification, setVerification,
                   <label key={f.key} className="admin-field">
                     <span className="admin-input-label">{f.label}{f.required === false ? ' (optional)' : ''}</span>
                     <span className="admin-input-wrapper">
-                      <input
+                      <input maxLength={128}
                         type={f.secret && !reveal[`${editProvider.id}.${f.key}`] ? 'password' : 'text'}
                         className="input-control admin-input-field"
                         value={fieldVal(editProvider, f)}

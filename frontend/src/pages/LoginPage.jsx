@@ -259,7 +259,7 @@ export function LoginPage({ onLoginSuccess }) {
         <Field label="Username" forId="login-username" error={f.shown('username')}>
           <div className="relative flex w-full items-center">
             <User className="pointer-events-none absolute left-1 size-4 text-neutral-400" aria-hidden />
-            <input
+            <input maxLength={200}
               id="login-username"
               type="text"
               autoComplete="username"
@@ -277,7 +277,7 @@ export function LoginPage({ onLoginSuccess }) {
         <Field label="Password" forId="login-password" error={f.shown('password')}>
           <div className="relative flex w-full items-center">
             <Lock className="pointer-events-none absolute left-1 size-4 text-neutral-400" aria-hidden />
-            <input
+            <input maxLength={128}
               id="login-password"
               type={showPw ? 'text' : 'password'}
               autoComplete="current-password"

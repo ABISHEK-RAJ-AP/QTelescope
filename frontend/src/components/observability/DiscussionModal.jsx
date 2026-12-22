@@ -71,7 +71,7 @@ export function DiscussionModal({
             }}
           >
             <label className="al-field">Add comment
-              <textarea
+              <textarea maxLength={2000}
                 className="input-control"
                 rows={3}
                 value={text}

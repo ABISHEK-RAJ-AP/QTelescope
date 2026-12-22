@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from app.core.database import get_db
 from app.models.entities import BackendModel, QubitModel
 from app.schemas.schemas import BackendHealthResponse
@@ -44,7 +44,7 @@ def get_backend_health_detail(backend_id: str, db: Session = Depends(get_db)):
 
 
 class QuarantineBody(BaseModel):
-    reason: Optional[str] = None
+    reason: Optional[str] = Field(None, max_length=2000)
 
 
 class CompareBackendsBody(BaseModel):

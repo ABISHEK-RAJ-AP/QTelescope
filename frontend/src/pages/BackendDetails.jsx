@@ -523,7 +523,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                 <div className="bk-toolbar">
                   <label className="outline-field">
                     <span>Qubit</span>
-                    <input type="search" className="input-control" placeholder="#" aria-label="Find qubit by index" value={qSearch} onChange={(e) => { setQSearch(e.target.value); setQPage(0); }} />
+                    <input maxLength={100} type="search" className="input-control" placeholder="#" aria-label="Find qubit by index" value={qSearch} onChange={(e) => { setQSearch(e.target.value); setQPage(0); }} />
                   </label>
                   <label className="outline-field">
                     <span>State</span>

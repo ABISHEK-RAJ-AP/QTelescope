@@ -456,7 +456,7 @@ export const ResourceHealth = () => {
               </div>
               <label className="outline-field hv-toolbar__field hv-toolbar__field--search">
                 <span>Qubit index</span>
-                <input type="search" className="input-control" placeholder="e.g. 12" aria-label="Find qubit by index" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <input maxLength={100} type="search" className="input-control" placeholder="e.g. 12" aria-label="Find qubit by index" value={search} onChange={(e) => setSearch(e.target.value)} />
               </label>
               <InfoTooltip label="Health scoring">
                 <div className="hv-model-tip">

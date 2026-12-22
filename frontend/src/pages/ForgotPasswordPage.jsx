@@ -79,7 +79,7 @@ export function ForgotPasswordPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Field label="Username or email" forId="forgot-identity" error={f.shown('identity')} hint="Use the email on your account if you do not remember your username.">
-          <input
+          <input maxLength={200}
             id="forgot-identity"
             type="text"
             autoComplete="username"

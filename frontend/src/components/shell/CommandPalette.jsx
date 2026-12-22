@@ -30,8 +30,8 @@ export function CommandPalette({ open, onClose, currentUser, onStartTour }) {
     if (onStartTour) {
       base.push({
         id: 'tour',
-        label: 'Restart product tour',
-        action: onStartTour,
+        label: 'Start walkthrough',
+        action: () => onStartTour('manual'),
         group: 'Personal',
       });
     }
@@ -194,7 +194,7 @@ export function CommandPalette({ open, onClose, currentUser, onStartTour }) {
       >
         <form className="cmdk__search" onSubmit={(e) => { e.preventDefault(); if (filtered[active]) run(filtered[active]); }}>
           <Search size={18} aria-hidden />
-          <input
+          <input maxLength={100}
             type="search"
             autoFocus
             placeholder="Search pages, backends, alerts, incidents…"

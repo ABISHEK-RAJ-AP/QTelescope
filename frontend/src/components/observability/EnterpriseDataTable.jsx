@@ -165,7 +165,7 @@ export function EnterpriseDataTable({
         <div className="edt-toolbar" role="toolbar" aria-label="Table controls">
           <label className="edt-search">
             <Search size={15} aria-hidden />
-            <input
+            <input maxLength={100}
               type="search"
               value={query}
               onChange={(e) => {

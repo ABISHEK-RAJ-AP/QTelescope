@@ -2157,3 +2157,15 @@
 .ob-kind { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 14px 16px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card); color: inherit; cursor: pointer; }
 .ob-kind span { font-size: 13px; color: var(--text-muted); }
 .ob-kind.is-selected { border-color: var(--accent-cyan); box-shadow: inset 0 0 0 1px var(--accent-cyan); }
+
+.product-tour-popover { width: min(380px, calc(100vw - 24px)); }
+.product-tour-popover__top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.75rem; color: var(--text-muted); }
+.product-tour-popover__top select, .product-tour-popover__top > span:first-child { flex: 1; min-width: 0; }
+.product-tour-popover select { font: inherit; font-size: 0.75rem; padding: 3px 6px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-card); color: var(--text-primary); }
+.product-tour-popover__icon { display: inline-flex; padding: 4px; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer; }
+.product-tour-popover__icon.is-on { color: var(--accent-cyan); background: color-mix(in srgb, var(--accent-cyan) 14%, transparent); }
+.product-tour-popover__bar { height: 3px; margin: 10px 0; border-radius: 2px; background: var(--border-color); overflow: hidden; }
+.product-tour-popover__bar span { display: block; height: 100%; background: var(--accent-cyan); animation: product-tour-fill linear forwards; }
+.product-tour-popover__foot { flex-wrap: wrap; gap: 8px; }
+.product-tour-popover__actions { display: flex; align-items: center; gap: 6px; }
+@keyframes product-tour-fill { from { width: 0; } to { width: 100%; } }

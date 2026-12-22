@@ -420,7 +420,7 @@ export function RegisterPage() {
                 ) : null}
                 <div className="reg-form-row reg-form-row--split">
                   <Field label="Username" forId="reg-username" hint={fieldErrors.username}>
-                    <input
+                    <input maxLength={200}
                       id="reg-username"
                       className={`${fieldClass}${fieldErrors.username ? ' auth-field--invalid qt-shake' : ''}`}
                       value={username}
@@ -430,7 +430,7 @@ export function RegisterPage() {
                     />
                   </Field>
                   <Field label="Full name" forId="reg-fullname">
-                    <input
+                    <input maxLength={200}
                       id="reg-fullname"
                       className={fieldClass}
                       value={fullName}
@@ -441,7 +441,7 @@ export function RegisterPage() {
                 </div>
 
                 <Field label="Email" forId="reg-email" hint={fieldErrors.email}>
-                  <input
+                  <input maxLength={254}
                     id="reg-email"
                     type="email"
                     className={`${fieldClass}${fieldErrors.email ? ' auth-field--invalid qt-shake' : ''}`}
@@ -455,7 +455,7 @@ export function RegisterPage() {
                 <div className="reg-form-row reg-form-row--split">
                   <Field label="Password" forId="reg-password" hint={fieldErrors.password}>
                     <div className="reg-org-password">
-                      <input
+                      <input maxLength={128}
                         id="reg-password"
                         type={showPw ? 'text' : 'password'}
                         className={`${fieldClass}${fieldErrors.password ? ' auth-field--invalid qt-shake' : ''}`}
@@ -470,7 +470,7 @@ export function RegisterPage() {
                     </div>
                   </Field>
                   <Field label="Confirm" forId="reg-confirm" hint={fieldErrors.confirmPassword}>
-                    <input
+                    <input maxLength={128}
                       id="reg-confirm"
                       type={showPw ? 'text' : 'password'}
                       className={`${fieldClass}${fieldErrors.confirmPassword ? ' auth-field--invalid qt-shake' : ''}`}

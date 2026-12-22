@@ -342,7 +342,7 @@ export function Rules({ canEdit }) {
             {formErr && <Notice note={{ type: 'error', text: formErr }} />}
             {editing.mode === 'create' && (
               <label className="admin-field"><span className="admin-input-label">Rule ID (optional, auto if empty)</span>
-                <input className="input-control" value={editing.form.rule_id} onChange={(e) => setF({ rule_id: e.target.value })} placeholder="rule_low_t1" aria-invalid={!!errs.rule_id} />
+                <input maxLength={200} className="input-control" value={editing.form.rule_id} onChange={(e) => setF({ rule_id: e.target.value })} placeholder="rule_low_t1" aria-invalid={!!errs.rule_id} />
                 {errs.rule_id && <span className="admin-field-error">{errs.rule_id}</span>}
               </label>
             )}
@@ -391,7 +391,7 @@ export function Rules({ canEdit }) {
                 </select></label>
             </div>
             <label className="admin-field"><span className="admin-input-label">Description (optional)</span>
-              <input className="input-control" value={editing.form.description} onChange={(e) => setF({ description: e.target.value })} /></label>
+              <input maxLength={200} className="input-control" value={editing.form.description} onChange={(e) => setF({ description: e.target.value })} /></label>
             <Toggle checked={!!editing.form.enabled} label="Rule enabled" onChange={(v) => setF({ enabled: v })} />
             <div className="admin-modal-footer admin-modal-footer--inline">
               {isDirty && <span className="admin-dirty">Unsaved changes</span>}

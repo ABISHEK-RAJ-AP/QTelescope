@@ -150,7 +150,7 @@ export function GovernanceWorkspace() {
       {tab === 'setup' && <Setup key={JSON.stringify(policy)} policy={policy} devices={devices} canEdit={canEdit} onSave={savePolicy} />}
 
       {preset ? <BookingModal preset={preset} devices={devices} projects={projects} settings={policy.devices} onClose={() => setPreset(null)} onDone={(made, refused) => { setPreset(null); if (made) notifySuccess(`${made} booking${made === 1 ? '' : 's'} requested.`); if (refused.length) notifyError(refused.join(' ')); load(); }} /> : null}
-      {opened ? <BookingDetail row={opened} names={names} transitions={transitions} canManage={canEdit} onClose={() => setOpen(null)} onMove={onMove} onCheckIn={onCheckIn} /> : null}
+      {opened ? <BookingDetail device={policy.devices[opened.resource_ref]} row={opened} names={names} transitions={transitions} canManage={canEdit} onClose={() => setOpen(null)} onMove={onMove} onCheckIn={onCheckIn} /> : null}
       {confirm ? <ConfirmDialog dlg={confirm} danger onCancel={() => setConfirm(null)} /> : null}
     </div>
   );

@@ -16,6 +16,7 @@ import { loadA11yPrefs } from '../lib/accessibilityPrefs.js';
 import { cacheWorkspacePrefs } from '../lib/userLandingPrefs.js';
 import './UserSettings.css';
 import { ProfileTab } from './settings/ProfileTab.jsx';
+import { AccessPanel } from '../components/settings/AccessPanel.jsx';
 import { SecurityTab } from './settings/SecurityTab.jsx';
 import { NotificationsTab } from './settings/NotificationsTab.jsx';
 import { AppearanceTab } from './settings/AppearanceTab.jsx';
@@ -326,6 +327,7 @@ export function UserSettings({ currentUser, onUserUpdate }) {
           {tab === 'security' && (
             <SecurityTab mfa={mfa} enroll={enroll} otp={otp} setOtp={setOtp} backups={backups} sessions={sessions} sessionsBusy={sessionsBusy} setSessionConfirm={setSessionConfirm} pwCurrent={pwCurrent} setPwCurrent={setPwCurrent} pwNew={pwNew} setPwNew={setPwNew} pwConfirm={pwConfirm} setPwConfirm={setPwConfirm} pwBusy={pwBusy} setPwBusy={setPwBusy} load={load} startMfa={startMfa} disableMfa={disableMfa} otherSessionCount={otherSessionCount} />
           )}
+          {tab === 'access' && <AccessPanel role={profile.role} />}
           {tab === 'notifications' && (
             <NotificationsTab prefs={prefs} patchPref={patchPref} />
           )}

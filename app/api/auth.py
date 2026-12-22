@@ -214,41 +214,41 @@ class CaptchaResponse(BaseModel):
 
 
 class VerifyCaptchaRequest(BaseModel):
-    captcha_id: str
-    captcha_code: str
+    captcha_id: str = Field(..., max_length=2048)
+    captcha_code: str = Field(..., max_length=16)
 
 
 class LoginRequest(BaseModel):
     username: str = Field(max_length=32)
     password: str = Field(max_length=256)
-    captcha_id: str = ""
-    captcha_code: str = ""
+    captcha_id: str = Field('', max_length=2048)
+    captcha_code: str = Field('', max_length=16)
 
 
 class MfaLoginRequest(BaseModel):
-    mfa_token: str
+    mfa_token: str = Field(..., max_length=2048)
     code: str = Field(min_length=6, max_length=32)
 
 
 class ForgotPasswordRequest(BaseModel):
-    username: Optional[str] = None
-    email: Optional[str] = None
-    captcha_id: str = ""
-    captcha_code: str = ""
+    username: Optional[str] = Field(None, max_length=64)
+    email: Optional[str] = Field(None, max_length=254)
+    captcha_id: str = Field('', max_length=2048)
+    captcha_code: str = Field('', max_length=16)
 
 
 class UsernameRemindRequest(BaseModel):
     email: str = Field(min_length=3, max_length=256)
-    captcha_id: str = ""
-    captcha_code: str = ""
+    captcha_id: str = Field('', max_length=2048)
+    captcha_code: str = Field('', max_length=16)
 
 
 class ResetPasswordRequest(BaseModel):
-    token: str = Field(min_length=8)
+    token: str = Field(min_length=8, max_length=2048)
     new_password: str = Field(min_length=1, max_length=256)
     confirm_password: str = Field(min_length=1, max_length=256)
-    captcha_id: str = ""
-    captcha_code: str = ""
+    captcha_id: str = Field('', max_length=2048)
+    captcha_code: str = Field('', max_length=16)
 
 
 class RegisterRequest(BaseModel):
@@ -257,9 +257,9 @@ class RegisterRequest(BaseModel):
     full_name: Optional[str] = Field(default="", max_length=120)
     email: str = Field(max_length=254)
     org: Optional[str] = Field(default="C-DAC", max_length=80)
-    role: Optional[str] = "Operator"
-    captcha_id: str
-    captcha_code: str
+    role: Optional[str] = Field('Operator', max_length=256)
+    captcha_id: str = Field(..., max_length=2048)
+    captcha_code: str = Field(..., max_length=16)
 
 
 class RegisterConfirmRequest(BaseModel):

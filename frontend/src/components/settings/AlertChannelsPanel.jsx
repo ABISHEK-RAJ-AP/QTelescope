@@ -89,12 +89,12 @@ export function AlertChannelsPanel() {
         {form && (
           <div className="us-card__body us-channel-form">
             <div className="us-grid">
-              <div className="us-field"><label htmlFor="ch-name">Name</label><input id="ch-name" value={form.name} onChange={(e) => set({ name: e.target.value })} onBlur={() => touch('name')} placeholder="On-call Slack" aria-invalid={Boolean(shown('name'))} aria-describedby={shown('name') ? 'ch-name-err' : undefined} />
+              <div className="us-field"><label htmlFor="ch-name">Name</label><input maxLength={200} id="ch-name" value={form.name} onChange={(e) => set({ name: e.target.value })} onBlur={() => touch('name')} placeholder="On-call Slack" aria-invalid={Boolean(shown('name'))} aria-describedby={shown('name') ? 'ch-name-err' : undefined} />
                 {shown('name') ? <span id="ch-name-err" className="us-field__error" role="alert">{shown('name')}</span> : null}</div>
               <div className="us-field"><label htmlFor="ch-type">Type</label>
                 <select id="ch-type" value={form.type} onChange={(e) => set({ type: e.target.value })}>{(data.types || []).map((t) => <option key={t} value={t}>{t}</option>)}</select></div>
               <div className="us-field us-field--span2"><label htmlFor="ch-target">{form.type === 'email' ? 'Email address' : 'Webhook URL'}</label>
-                <input id="ch-target" value={form.target} onChange={(e) => set({ target: e.target.value })} onBlur={() => touch('target')} placeholder={placeholder} autoComplete="off" aria-invalid={Boolean(shown('target'))} aria-describedby={shown('target') ? 'ch-target-err' : undefined} />
+                <input maxLength={200} id="ch-target" value={form.target} onChange={(e) => set({ target: e.target.value })} onBlur={() => touch('target')} placeholder={placeholder} autoComplete="off" aria-invalid={Boolean(shown('target'))} aria-describedby={shown('target') ? 'ch-target-err' : undefined} />
                 {shown('target') ? <span id="ch-target-err" className="us-field__error" role="alert">{shown('target')}</span> : null}
                 <span className="us-field__hint">{form.id ? 'The saved target is hidden: enter a new one to replace it. ' : ''}{form.type !== 'email' ? `Allowed hosts: ${(data.allowed_webhook_hosts || []).join(', ')}` : 'Mail needs outbound SMTP configured on the server.'}</span></div>
               <div className="us-field"><label htmlFor="ch-sev">Minimum severity</label>

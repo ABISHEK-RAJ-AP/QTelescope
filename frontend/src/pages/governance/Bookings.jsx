@@ -27,7 +27,7 @@ export function Bookings({ bookings, transitions, names, canManage, onOpen, onMo
       <header className="gv-card__head">
         <h3>Bookings <span className="gv-count">{rows.length}</span></h3>
         <div className="gv-inline">
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search bookings" />
+          <input maxLength={100} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search bookings" />
           <select value={when} onChange={(e) => setWhen(e.target.value)} aria-label="When">
             <option value="ahead">Current and upcoming</option><option value="past">Past</option><option value="all">Any time</option>
           </select>

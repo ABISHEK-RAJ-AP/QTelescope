@@ -1,6 +1,6 @@
 import React, { Suspense, useState, useEffect, useMemo, useCallback } from 'react';
 import { reservationsOn } from './lib/previewFlags.js';
-import { LayoutDashboard, CalendarClock, Cpu, Activity, CheckCircle2, FileText, AlertTriangle, PlaySquare, Sun, Moon, Server, GitCompare, Menu, X } from 'lucide-react';
+import { LayoutDashboard, CalendarClock, Presentation, Cpu, Activity, CheckCircle2, FileText, AlertTriangle, PlaySquare, Sun, Moon, Server, GitCompare, Menu, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { parseAppPath } from './appNav.js';
 import { EXECUTION_NAV, RESOURCES_NAV } from './appSidebarNav.js';
@@ -27,7 +27,7 @@ import { QtQuickActionDock } from './components/quick-actions/QtQuickActionDock.
 import { OperatorNoticeBell } from './components/shell/OperatorNoticeBell.jsx';
 import { DENSITY_EVENT, DENSITY_KEY, readDensity, writeDensity } from './utils/uiPreferences.js';
 import { OnScreenKeyboard } from './components/shell/OnScreenKeyboard.jsx';
-import { filterConsoleTourSteps } from './lib/consoleTour.js';
+import { filterConsoleTourSteps, pageTourSteps } from './lib/consoleTour.js';
 import { consumeConsoleTourPending, shouldRunOnboarding } from './lib/onboardingState.js';
 import { canManageFleet, canSeeNavItem, canViewAuditLog } from './lib/permissions.js';
 import { clearSession } from './lib/sessionAuth.js';
@@ -86,7 +86,11 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
     selectedBackendId, selectedIncidentId, selectedAlertId,
     setSavedAlertsView, go,
   } = useConsoleNav(location, navigate);
-  const [productTourOpen, setProductTourOpen] = useState(false);
+  // null, or { mode: 'present' | 'manual' | 'page' | 'overview', steps }
+  const [tour, setTour] = useState(null);
+  const productTourOpen = tour !== null;
+  // The rail opens only while a step points at it, so it does not cover the page being explained.
+  const [tourOnRail, setTourOnRail] = useState(false);
   const [logoutDlg, setLogoutDlg] = useState(false);
   const [logoutBusy, setLogoutBusy] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -94,13 +98,17 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
   useCommandPaletteShortcut(() => setCommandOpen(true));
   const [expandedBranches, setExpandedBranches] = useState(() => new Set());
   const canConfigure = canManageFleet(currentUser);
-  const tourSteps = useMemo(
-    () => filterConsoleTourSteps(currentUser, canSeeNavItem),
-    [currentUser],
-  );
+  const startTour = useCallback((mode) => {
+    const kind = ['present', 'page', 'overview'].includes(mode) ? mode : 'manual';
+    const steps = kind === 'page'
+      ? pageTourSteps(window.location.pathname, window.location.search)
+      : filterConsoleTourSteps(currentUser, canSeeNavItem, { overview: kind === 'overview' });
+    if (steps.length) setTour({ mode: kind, steps });
+  }, [currentUser]);
 
   const handleTourStep = useCallback((step) => {
     if (!step) return;
+    setTourOnRail(step.target.startsWith('[data-tour="nav-') || step.target.startsWith('[data-tour="sidebar-nav'));
     if (step.branch) {
       setExpandedBranches((prev) => {
         if (prev.has(step.branch)) return prev;
@@ -109,15 +117,15 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
         return next;
       });
     }
-    if (step.path && location.pathname !== step.path) {
+    if (step.path && `${location.pathname}${location.search}` !== step.path) {
       navigate(step.path);
     }
-  }, [location.pathname, navigate]);
+  }, [location.pathname, location.search, navigate]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (params.get('startTour') === '1') {
-      setProductTourOpen(true);
+      startTour('overview');
       navigate({ pathname: location.pathname, search: '' }, { replace: true });
     }
   }, [location.search, location.pathname, navigate]);
@@ -162,9 +170,9 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
 
   useEffect(() => {
     if (consumeConsoleTourPending(currentUser?.username)) {
-      setProductTourOpen(true);
+      startTour('overview');
     }
-  }, [currentUser?.username]);
+  }, [currentUser?.username, startTour]);
 
   useEffect(() => {
     if (!currentUser?.username) return undefined;
@@ -233,7 +241,7 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
     setLogoutBusy(false);
   };
 
-  const tourSidebarOpen = productTourOpen;
+  const tourSidebarOpen = productTourOpen && tourOnRail;
   const effectiveCollapsed = collapsed && !hoverExpand && !tourSidebarOpen && !(mobileShell && mobileNavOpen);
 
   const handleSelectBackend = (id) => {
@@ -405,6 +413,11 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
             actions={pageActions}
             trailing={(
               <div className="app-page-head__global">
+                {pageTourSteps(location.pathname, location.search).length ? (
+                  <button type="button" className="btn btn-secondary qt-pressable" title="Explain this page" aria-label="Explain this page" onClick={() => startTour('page')}>
+                    <Presentation size={18} aria-hidden />
+                  </button>
+                ) : null}
                 <OperatorNoticeBell />
                 <IstClock compact />
                 <button
@@ -440,13 +453,14 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
     <OnScreenKeyboard />
     <ProductTour
       open={productTourOpen}
-      steps={tourSteps}
+      steps={tour?.steps}
+      autoPlay={tour?.mode === 'present'}
       onStep={handleTourStep}
-      onClose={() => setProductTourOpen(false)}
+      onClose={() => setTour(null)}
     />
     <QtQuickActionDock
       currentUser={currentUser}
-      onStartTour={() => setProductTourOpen(true)}
+      onStartTour={startTour}
       activeAlertsCount={activeAlertsCount}
       criticalAlertsCount={criticalAlertsCount}
     />
@@ -454,7 +468,7 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
       open={commandOpen}
       onClose={() => setCommandOpen(false)}
       currentUser={currentUser}
-      onStartTour={() => setProductTourOpen(true)}
+      onStartTour={startTour}
     />
     {logoutDlg && (
       <ConfirmDialog

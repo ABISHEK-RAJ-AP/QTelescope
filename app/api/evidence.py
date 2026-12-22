@@ -4,7 +4,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -22,15 +22,15 @@ router = APIRouter(prefix="/evidence", tags=["Evidence"])
 
 
 class EvidenceSnapshotRequest(BaseModel):
-    backend_id: Optional[str] = None
+    backend_id: Optional[str] = Field(None, max_length=256)
     period_start: Optional[datetime] = None
     period_end: Optional[datetime] = None
     include_alerts: bool = True
     include_incidents: bool = True
     include_calibration: bool = True
     include_qubit_summary: bool = True
-    label: Optional[str] = None
-    created_by: Optional[str] = "operator"
+    label: Optional[str] = Field(None, max_length=256)
+    created_by: Optional[str] = Field('operator', max_length=256)
 
 
 class EvidenceSnapshotSummary(BaseModel):

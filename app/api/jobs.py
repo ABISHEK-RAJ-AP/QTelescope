@@ -110,7 +110,7 @@ def get_job_timing_analytics(
 
 class JobIn(BaseModel):
     job_id: str = Field(min_length=1, max_length=128)
-    backend_id: str
+    backend_id: str = Field(..., max_length=256)
     status: Literal["QUEUED", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"]
     submitted_at: datetime.datetime
     started_at: Optional[datetime.datetime] = None

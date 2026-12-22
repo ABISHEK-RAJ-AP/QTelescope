@@ -223,7 +223,7 @@ export const MetricsCoverage = () => {
             </div>
             <label className="mc-search">
               <span className="sr-only">Search backends</span>
-              <input type="search" className="input-control" value={backendQuery} onChange={(e) => setBackendQuery(e.target.value)} placeholder="Search backends" />
+              <input maxLength={100} type="search" className="input-control" value={backendQuery} onChange={(e) => setBackendQuery(e.target.value)} placeholder="Search backends" />
             </label>
             <button type="button" className="btn btn-secondary btn--sm" onClick={() => api.downloadMetricCoverageCsv().catch((e) => setError(String(e.message || e)))}>
               Export CSV

@@ -11,6 +11,7 @@ import os
 _startup_log = logging.getLogger("app.startup")
 
 from app.core.config import settings
+from app.api import role_requests as role_requests_api
 from app.core.api_auth import ApiAuthMiddleware
 from app.core.request_id import RequestIdMiddleware, request_id_for
 from app.core.slow_request import SlowRequestMiddleware
@@ -191,7 +192,8 @@ async def _validation_exception_handler(request: Request, exc: RequestValidation
         422,
         "Validation failed.",
         code="VALIDATION_ERROR",
-        details=exc.errors(),
+        # Never echo the submitted value back: it can be a password or a token.
+        details=[{"loc": [str(p) for p in e.get("loc", ())], "msg": e.get("msg", ""), "type": e.get("type", "")} for e in exc.errors()],
     )
     return JSONResponse(
         status_code=422,
@@ -285,6 +287,7 @@ app.include_router(research.router, prefix=settings.API_V1_STR)
 app.include_router(events.router, prefix=settings.API_V1_STR)
 app.include_router(auth.router, prefix=settings.API_V1_STR)
 app.include_router(users.router, prefix=settings.API_V1_STR)
+app.include_router(role_requests_api.router, prefix=settings.API_V1_STR)
 app.include_router(environment.router, prefix=settings.API_V1_STR)
 from app.api.governance import controls as governance_controls_api
 if not monitoring_only_enabled():

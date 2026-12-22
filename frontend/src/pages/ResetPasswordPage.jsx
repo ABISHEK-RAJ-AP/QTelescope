@@ -69,11 +69,11 @@ export function ResetPasswordPage() {
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {!tokenFromUrl && (
           <Field label="Reset token" forId="reset-token" error={f.shown('token')}>
-            <input id="reset-token" value={token} onChange={(e) => setToken(e.target.value)} onBlur={() => f.touch('token')} className={fieldClass} required />
+            <input maxLength={200} id="reset-token" value={token} onChange={(e) => setToken(e.target.value)} onBlur={() => f.touch('token')} className={fieldClass} required />
           </Field>
         )}
         <Field label="New password" forId="reset-password" error={f.shown('password')} hint="At least 8 characters; avoid common passwords">
-          <input
+          <input maxLength={128}
             id="reset-password"
             type="password"
             autoComplete="new-password"
@@ -86,7 +86,7 @@ export function ResetPasswordPage() {
           />
         </Field>
         <Field label="Confirm password" forId="reset-confirm" error={f.shown('confirm')}>
-          <input
+          <input maxLength={128}
             id="reset-confirm"
             type="password"
             autoComplete="new-password"

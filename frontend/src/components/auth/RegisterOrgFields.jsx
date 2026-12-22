@@ -12,7 +12,7 @@ function SearchableMaster({ field, value, onChange, invalid, disabled }) {
   return (
     <div className="reg-master-search">
       <Search className="reg-master-search__icon" aria-hidden />
-      <input
+      <input maxLength={100}
         id={field.id}
         type="search"
         list={listId}
@@ -89,7 +89,7 @@ export function RegisterOrgFields({
 
         return (
           <Field key={field.id} label={field.label} forId={`reg-org-${field.id}`} hint={err}>
-            <input
+            <input maxLength={200}
               id={`reg-org-${field.id}`}
               type="text"
               className={`${fieldClass}${err ? ' auth-field--invalid qt-shake' : ''}`}

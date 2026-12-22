@@ -570,7 +570,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
           <div className="admin-users-toolbar">
             <label className="admin-users-search outline-field">
               <span className="visually-hidden">Search</span>
-              <input
+              <input maxLength={100}
                 type="search"
                 className="input-control"
                 placeholder="Name, email, role, org…"
@@ -693,7 +693,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
             <form className="admin-access-invite__form admin-access-invite__form--modal" onSubmit={submitInvite} noValidate>
               <div className="admin-access-invite__row">
                 <Field label="Username" forId="inv-username" error={typeof inviteFieldErr.username === 'string' ? inviteFieldErr.username : undefined}>
-                  <input
+                  <input maxLength={200}
                     id="inv-username"
                     className={`${fieldClass}${inviteFieldErr.username ? ' auth-field--invalid qt-shake' : ''}`}
                     value={invite.username}
@@ -703,7 +703,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
                   />
                 </Field>
                 <Field label="Email" forId="inv-email" error={typeof inviteFieldErr.email === 'string' ? inviteFieldErr.email : undefined}>
-                  <input
+                  <input maxLength={254}
                     id="inv-email"
                     type="email"
                     className={`${fieldClass}${inviteFieldErr.email ? ' auth-field--invalid qt-shake' : ''}`}
@@ -715,7 +715,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
               </div>
               <div className="admin-access-invite__row">
                 <Field label="Full name" forId="inv-name">
-                  <input
+                  <input maxLength={200}
                     id="inv-name"
                     className={fieldClass}
                     value={invite.full_name}
@@ -755,7 +755,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
               ) : null}
               <Field label="Temporary password" forId="inv-pass" error={typeof inviteFieldErr.password === 'string' ? inviteFieldErr.password : undefined}>
                 <div className="admin-access-invite__pass-row">
-                  <input
+                  <input maxLength={128}
                     id="inv-pass"
                     type="password"
                     className={`${fieldClass}${inviteFieldErr.password ? ' auth-field--invalid qt-shake' : ''}`}

@@ -1,4 +1,4 @@
-import { Accessibility, Bell, Database, Monitor, Moon, Shield, SlidersHorizontal, Sun, User } from 'lucide-react';
+import { Accessibility, Bell, Database, Monitor, Moon, Shield, SlidersHorizontal, Sun, User, KeyRound } from 'lucide-react';
 
 export const THEME_OPTIONS = [
   { id: 'light', label: 'Light', hint: 'Light appearance', icon: Sun },
@@ -12,6 +12,7 @@ export const NAV_GROUPS = [
     items: [
       { id: 'profile', label: 'Personal information', icon: User },
       { id: 'security', label: 'Security', icon: Shield },
+      { id: 'access', label: 'My access', icon: KeyRound },
     ],
   },
   {

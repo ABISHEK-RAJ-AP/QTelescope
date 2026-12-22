@@ -266,7 +266,7 @@ export const ReportsPage = () => {
             </select>
           </label>
           <label className="rp-label">Label (optional)
-            <input className="input-control" value={snapLabel} onChange={(e) => setSnapLabel(e.target.value)} placeholder="e.g. Pre-maintenance state" />
+            <input maxLength={200} className="input-control" value={snapLabel} onChange={(e) => setSnapLabel(e.target.value)} placeholder="e.g. Pre-maintenance state" />
           </label>
           <button type="button" className="btn btn-primary rp-snap-submit" disabled={snapBusy} onClick={createSnapshot}>
             {snapBusy ? <><Loader2 size={14} className="rp-spin" /> Building…</> : 'Generate snapshot'}

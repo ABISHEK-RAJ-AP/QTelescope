@@ -5,6 +5,7 @@ import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import { RefreshButton } from '../components/ui/RefreshButton.jsx';
 import { usePageActions } from '../context/PageActionsContext.jsx';
 import { ErrorState } from '../components/observability/ErrorState.jsx';
+import { RoleRequestsPanel } from '../components/admin/RoleRequestsPanel.jsx';
 import { AccessApprovalsPanel } from '../components/admin/AccessApprovalsPanel.jsx';
 import { canEditPlatformAdminSections, canManageUserAccess } from '../lib/permissions.js';
 import './AdministrationPage.css';
@@ -68,6 +69,7 @@ export const AdministrationPage = ({ section = 'integrations' }) => {
         }} />
       )}
       {data.miss.length > 0 && <Notice note={{ type: 'error', text: `Could not load ${data.miss.join(', ')}. Refresh the page or open Platform health.` }} />}
+      {peopleSection && <RoleRequestsPanel />}
       {peopleSection && (
         <AccessApprovalsPanel
           canEdit={canEdit}

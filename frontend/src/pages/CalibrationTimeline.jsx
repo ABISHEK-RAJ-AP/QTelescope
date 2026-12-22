@@ -1,3 +1,4 @@
+import { ErrorState } from '../components/observability/ErrorState.jsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
@@ -36,6 +37,7 @@ export const CalibrationTimeline = () => {
   const [backends, setBackends] = useState([]);
   const [payload, setPayload] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [lastRefresh, setLastRefresh] = useState(null);
   const [layout, setLayout] = useState('table');
   const [eventPage, setEventPage] = useState(0);
@@ -64,8 +66,9 @@ export const CalibrationTimeline = () => {
         setPayload(p);
         setCalDiff(diff);
         setLastRefresh(new Date());
+        setLoadError('');
       })
-      .catch(() => setPayload(null))
+      .catch((e) => { setPayload(null); setLoadError(e.message || 'Calibration history did not load.'); })
       .finally(() => setLoading(false));
   }, [backendId, windowHours]);
 
@@ -137,6 +140,7 @@ export const CalibrationTimeline = () => {
   const chartHeightPx = Math.min(320, Math.max(200, seriesCount * 6 + 120));
 
   if (loading && !payload) return <BoneyardSkeleton layout="grid" />;
+  if (loadError && !payload) return <div className="page-stack"><ErrorState message={loadError} onRetry={loadTimeline} /></div>;
 
   return (
     <div className="page-stack">
