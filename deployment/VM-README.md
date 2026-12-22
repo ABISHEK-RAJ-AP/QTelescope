@@ -64,6 +64,16 @@ The updater reports the deployed Git revision, runs migrations, restarts the
 API, and publishes one fresh frontend build to nginx. It checks API readiness
 and verifies that nginx serves the generated HTML and JavaScript. Keep the
 existing `.env`; `VM_DEMO_ENV=1` is for intentionally resetting lab settings.
+To deploy a branch other than `main`:
+
+```bash
+git fetch origin <branch> && git switch <branch> &&
+VM_BRANCH=<branch> NGINX_PORT=4173 bash scripts/vm-update-from-git.sh
+```
+
+Files the app writes under `data/` (bookings, role requests, imported results)
+are not tracked by Git. Back up that folder with the database.
+
 For a ZIP installation without `.git`, use an updated release bundle instead.
 
 C-DAC acceptance (pytest + VM curl): `./scripts/run_bengaluru_qa_bundle.sh` then  
