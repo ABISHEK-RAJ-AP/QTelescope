@@ -90,3 +90,16 @@ def test_reject_needs_a_reason_and_check_in_window(tmp_path, monkeypatch):
         r.check_in("t", row["reservation_id"], actor="a")
     r.transition_reservation("t", row["reservation_id"], state="active", actor="b")
     assert r.check_in("t", row["reservation_id"], actor="a")["checked_in_at"]
+
+
+def test_device_settings_close_or_cap_one_device():
+    policy = _policy()
+    policy["devices"] = {"d1": {"bookable": False}}
+    assert _check(policy, _row(1, 1)) and _check(policy, _row(1, 1), approving=True) == []
+    policy["devices"] = {"d1": {"bookable": True, "max_hours": 2}}
+    assert _check(policy, _row(1, 2)) == [] and _check(policy, _row(1, 3))
+    assert _check(policy, _row(1, 3, resource_ref="d2")) == []
+
+
+def test_a_past_request_cannot_be_approved():
+    assert _check(_policy(), _row(-5, 1), approving=True) == ["This booking's time has already passed."]

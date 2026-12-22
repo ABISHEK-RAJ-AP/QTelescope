@@ -15,6 +15,7 @@ export const PERMISSIONS = {
 
 const READ_ONLY = new Set([
   'backends:read', 'telemetry:read', 'alerts:read', 'incidents:read', 'reports:read', 'platform:read', 'audit:read',
+  'reservations:read', 'quotas:read', 'metering:read',
   'studio:read', 'projects:read', 'circuits:read', 'simulation:read',
 ]);
 
@@ -206,6 +207,7 @@ export function canSeeNavItem(user, id) {
   if (id === 'platform') return can(user, 'platform:read');
   if (id === 'execution') return can(user, 'executions:read') || can(user, 'telemetry:read');
   if (id === 'reports') return can(user, 'reports:read');
+  if (id === 'reservations') return can(user, 'reservations:read');
   if (id === 'alerts') return can(user, 'alerts:read');
   if (id === 'compare') return can(user, 'telemetry:read') || can(user, 'backends:read');
   if (id === 'labs') return can(user, 'telemetry:read');

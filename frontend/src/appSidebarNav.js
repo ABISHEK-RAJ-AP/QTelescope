@@ -1,7 +1,5 @@
 /** Sidebar groups: top-level routes and nested pages (replaces in-content tab bars). */
 
-import { governancePreviewOn } from './lib/previewFlags.js';
-
 export const NAV_HELP = {
   home: 'Fleet KPIs, queues, calibration age, and alert pressure across backends.',
   operations: 'Work queue: acknowledge, investigate, or remediate items that need an owner.',
@@ -40,7 +38,6 @@ export const RESOURCES_NAV = [
   { value: 'placement', label: 'Placement advisor' },
   { value: 'environment', label: 'Environment' },
   { value: 'capabilities', label: 'Device capabilities' },
-  ...(governancePreviewOn() ? [{ value: 'governance', label: 'Reservations & quotas' }] : []),
 ];
 
 export const ALERTS_NAV = [

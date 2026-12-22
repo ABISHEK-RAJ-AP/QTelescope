@@ -1,33 +1,38 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Download, Plus } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { api, invalidateApiGetCache } from '../services/api';
 import { ErrorState } from '../components/observability/ErrorState.jsx';
 import { ConfirmDialog } from '../components/observability/ConfirmDialog.jsx';
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import { notifyError, notifySuccess } from '../lib/toast.js';
 import { BookingModal } from './governance/BookingModal.jsx';
-import { Schedule } from './governance/Schedule.jsx';
+import { BookingDetail } from './governance/BookingDetail.jsx';
+import { BookingCalendar } from './governance/BookingCalendar.jsx';
+import { Dashboard } from './governance/Dashboard.jsx';
 import { Bookings } from './governance/Bookings.jsx';
-import { PolicyEditor, QuotaMeters } from './governance/Limits.jsx';
+import { QuotaTable } from './governance/Limits.jsx';
+import { Setup } from './governance/Setup.jsx';
 import { Usage } from './governance/Usage.jsx';
-import { CalendarView } from './governance/CalendarView.jsx';
 import { Approvals } from './governance/Approvals.jsx';
 import { Devices } from './governance/Devices.jsx';
-import { at, hoursBetween, toIcs } from './governance/shared.js';
+import { at, toIcs } from './governance/shared.js';
 import { formatIST } from '../utils/time.js';
 import './GovernanceWorkspace.css';
 
-const TABS = [['schedule', 'Timeline'], ['calendar', 'Calendar'], ['approvals', 'Approvals'], ['bookings', 'Bookings'], ['devices', 'Devices'], ['quotas', 'Quotas'], ['usage', 'Metering'], ['rules', 'Rules & rates']];
+const TABS = [['dashboard', 'Dashboard'], ['calendar', 'Calendar'], ['approvals', 'Approvals'], ['bookings', 'Bookings'], ['inventory', 'Inventory'], ['usage', 'Usage & quotas'], ['setup', 'Setup']];
 const SAMPLE = '[Sample]';
 
 export function GovernanceWorkspace() {
-  const [tab, setTab] = useState('schedule');
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some(([id]) => id === params.get('view')) ? params.get('view') : 'dashboard';
+  const setTab = (id) => setParams(id === 'dashboard' ? {} : { view: id });
   const [data, setData] = useState(null);
   const [usage, setUsage] = useState(null);
   const [days, setDays] = useState(30);
   const [error, setError] = useState('');
   const [preset, setPreset] = useState(null);
-  const [focus, setFocus] = useState('');
+  const [open, setOpen] = useState(null);
   const [confirm, setConfirm] = useState(null);
 
   const load = useCallback(async () => {
@@ -52,10 +57,7 @@ export function GovernanceWorkspace() {
   const { bookings, transitions, policy, canEdit, devices } = data;
   const names = Object.fromEntries(devices.map((d) => [d.backend_id, d.name]));
   const now = Date.now();
-  const held = bookings.filter((r) => r.state === 'active' && at(r.window_start) <= now && at(r.window_end) > now);
   const pending = bookings.filter((r) => r.state === 'requested' && at(r.window_end) > now);
-  const next7 = bookings.filter((r) => r.state === 'active' && at(r.window_start) >= now && at(r.window_start) < now + 7 * 86400000);
-  const alerts = (usage?.quotas || []).filter((q) => q.status !== 'ok');
   const projects = [...new Set([...bookings.map((r) => r.project_id), ...(usage?.projects || []).map((p) => p.project_id)].filter(Boolean))];
   const samples = bookings.filter((r) => r.purpose.startsWith(SAMPLE) && ['requested', 'active'].includes(r.state));
 
@@ -111,62 +113,44 @@ export function GovernanceWorkspace() {
     }
   };
 
-  const tiles = [
-    ['In use now', held.length, `of ${devices.length} devices`, 'schedule'],
-    ['Awaiting approval', pending.length, 'requests', 'approvals'],
-    ['Next 7 days', Number(next7.reduce((n, r) => n + hoursBetween(r.window_start, r.window_end), 0).toFixed(1)), 'approved hours', 'schedule'],
-    ['Limits to watch', alerts.length, alerts.some((q) => q.status === 'over') ? 'some over' : 'near or over', 'quotas'],
-  ];
+  const savePolicy = async (draft) => { await api.saveBookingPolicy(draft); notifySuccess('Saved.'); await load(); };
+  const openRow = (r) => setOpen(r.reservation_id);
+  const opened = bookings.find((r) => r.reservation_id === open);
 
   return (
     <div className="page-stack gv-page">
       <header className="gv-head">
-        <div>
-          <h2>Reservations &amp; quotas <span className="gv-pill gv-pill--requested">Preview</span></h2>
-          <p className="gv-note">Bookings are recorded here; they do not lock the device at the provider. Updated {formatIST(data.loadedAt, false)}.</p>
-        </div>
+        <nav className="gv-tabs" role="tablist" aria-label="Sections">
+          {TABS.map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}{id === 'approvals' && pending.length ? <span className="gv-badge">{pending.length}</span> : null}</button>
+          ))}
+        </nav>
         <div className="gv-inline">
-          {samples.length ? <button type="button" className="btn btn-secondary" onClick={clearSamples}>Remove samples</button> : null}
-          {!bookings.some((r) => ['requested', 'active'].includes(r.state)) && devices.length ? <button type="button" className="btn btn-secondary" onClick={addSamples}>Add sample bookings</button> : null}
           <button type="button" className="btn btn-secondary" title="Approved bookings as a calendar file" onClick={() => download(toIcs(bookings, names), 'text/calendar', 'bookings.ics')}><Download size={15} aria-hidden /> .ics</button>
           <button type="button" className="btn btn-primary" onClick={() => setPreset({})}><Plus size={15} aria-hidden /> New booking</button>
         </div>
       </header>
-
-      <div className="gv-tiles">
-        {tiles.map(([label, value, note, to]) => (
-          <button key={label} type="button" className="card gv-tile" onClick={() => setTab(to)}>
-            <span className="gv-tile__label">{label}</span>
-            <span className="gv-tile__value">{value}</span>
-            <span className="gv-note">{note}</span>
-          </button>
-        ))}
+      <div className="gv-inline gv-inline--between">
+        <p className="gv-note">Bookings are recorded here; they do not lock the device at the provider. Updated {formatIST(data.loadedAt, false)}.</p>
+        {samples.length ? <button type="button" className="gv-link" onClick={clearSamples}>Remove sample bookings</button> : null}
+        {!bookings.some((r) => ['requested', 'active'].includes(r.state) && at(r.window_end) > now) && devices.length ? <button type="button" className="gv-link" onClick={addSamples}>Add sample bookings</button> : null}
       </div>
 
-      <nav className="gv-tabs" role="tablist" aria-label="Sections">
-        {TABS.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}{id === 'approvals' && pending.length ? <span className="gv-badge">{pending.length}</span> : null}</button>
-        ))}
-      </nav>
-
-      {tab === 'schedule' && <Schedule devices={devices} bookings={bookings} blackouts={policy.blackouts} onBook={setPreset} onOpen={(r) => { setFocus(r.reservation_id); setTab('bookings'); }} />}
-      {tab === 'bookings' && <Bookings bookings={bookings} transitions={transitions} names={names} canManage={canEdit} focus={focus} onMove={onMove} onCheckIn={onCheckIn} />}
-      {tab === 'calendar' && <CalendarView bookings={bookings} names={names} onBook={setPreset} />}
+      {tab === 'dashboard' && <Dashboard devices={devices} bookings={bookings} policy={policy} usage={usage} names={names} onView={setTab} onOpen={openRow} />}
+      {tab === 'calendar' && <BookingCalendar devices={devices} bookings={bookings} blackouts={policy.blackouts} names={names} onBook={setPreset} onOpen={openRow} />}
       {tab === 'approvals' && <Approvals pending={pending} bookings={bookings} names={names} usage={usage} canManage={canEdit} onMove={onMove} />}
-      {tab === 'devices' && <Devices devices={devices} bookings={bookings} blackouts={policy.blackouts} onBook={setPreset} />}
-      {tab === 'quotas' && (
-        <section className="card gv-card" aria-label="Quota standing">
-          <header className="gv-card__head">
-            <h3>This month and today</h3>
-            <button type="button" className="btn btn-secondary btn--xs" onClick={() => setTab('rules')}>Edit limits</button>
-          </header>
-          <QuotaMeters rows={usage?.quotas || []} />
-        </section>
+      {tab === 'bookings' && <Bookings bookings={bookings} transitions={transitions} names={names} canManage={canEdit} onOpen={openRow} onMove={onMove} onCheckIn={onCheckIn} />}
+      {tab === 'inventory' && <Devices devices={devices} bookings={bookings} policy={policy} canEdit={canEdit} onBook={setPreset} onSaveDevice={(id, value) => savePolicy({ ...policy, devices: { ...policy.devices, [id]: value } })} />}
+      {tab === 'usage' && (
+        <div className="gv-stack">
+          <QuotaTable rows={usage?.quotas || []} onEdit={() => setTab('setup')} />
+          <Usage usage={usage} days={days} onDays={setDays} onExport={exportCsv} />
+        </div>
       )}
-      {tab === 'usage' && <Usage usage={usage} days={days} onDays={setDays} onExport={exportCsv} />}
-      {tab === 'rules' && <PolicyEditor key={JSON.stringify(policy)} policy={policy} devices={devices} canEdit={canEdit} onSave={async (draft) => { await api.saveBookingPolicy(draft); notifySuccess('Saved.'); await load(); }} />}
+      {tab === 'setup' && <Setup key={JSON.stringify(policy)} policy={policy} devices={devices} canEdit={canEdit} onSave={savePolicy} />}
 
-      {preset ? <BookingModal preset={preset} devices={devices} projects={projects} onClose={() => setPreset(null)} onDone={(made, refused) => { setPreset(null); if (made) notifySuccess(`${made} booking${made === 1 ? '' : 's'} requested.`); if (refused.length) notifyError(refused.join(' ')); load(); }} /> : null}
+      {preset ? <BookingModal preset={preset} devices={devices} projects={projects} settings={policy.devices} onClose={() => setPreset(null)} onDone={(made, refused) => { setPreset(null); if (made) notifySuccess(`${made} booking${made === 1 ? '' : 's'} requested.`); if (refused.length) notifyError(refused.join(' ')); load(); }} /> : null}
+      {opened ? <BookingDetail row={opened} names={names} transitions={transitions} canManage={canEdit} onClose={() => setOpen(null)} onMove={onMove} onCheckIn={onCheckIn} /> : null}
       {confirm ? <ConfirmDialog dlg={confirm} danger onCancel={() => setConfirm(null)} /> : null}
     </div>
   );

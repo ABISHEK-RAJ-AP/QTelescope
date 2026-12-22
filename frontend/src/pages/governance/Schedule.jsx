@@ -20,9 +20,9 @@ export function Schedule({ devices, bookings, blackouts, onBook, onOpen }) {
   const nowAt = ((Date.now() - start) / span) * 100;
 
   return (
-    <section className="card gv-card" aria-label="Schedule">
+    <div aria-label="Timeline">
       <header className="gv-card__head">
-        <h3>Schedule</h3>
+        <span className="gv-note">Click an empty future slot to book it.</span>
         <div className="gv-inline">
           <button type="button" className="btn btn-secondary btn--xs" onClick={() => setOffset(offset - days)} aria-label="Earlier"><ChevronLeft size={14} /></button>
           <button type="button" className="btn btn-secondary btn--xs" onClick={() => setOffset(0)}>Today</button>
@@ -88,8 +88,7 @@ export function Schedule({ devices, bookings, blackouts, onBook, onOpen }) {
         <span className="gv-key gv-key--released">Released</span>
         <span className="gv-key gv-key--clash">Clash</span>
         <span className="gv-key gv-key--block">Blocked</span>
-        <span className="gv-note">Click an empty future slot to book it.</span>
       </p>
-    </section>
+    </div>
   );
 }
