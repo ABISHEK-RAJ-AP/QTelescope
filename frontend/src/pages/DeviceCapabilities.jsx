@@ -6,11 +6,11 @@ import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import { RefreshButton } from '../components/ui/RefreshButton.jsx';
 import { EmptyState } from '../components/observability/EmptyState.jsx';
 import { ErrorState } from '../components/observability/ErrorState.jsx';
-import { InfoTooltip } from '../components/observability/InfoTooltip.jsx';
 import { usePageActions } from '../context/PageActionsContext.jsx';
 import { buildBackendDetailsPath } from '../lib/investigationLinks.js';
 import './DeviceCapabilities.css';
 import { Empty } from '../components/ui/Empty.jsx';
+import { DeviceSheet } from './DeviceSheet.jsx';
 
 const STATUS_TONE = {
   IDLE: 'ok',
@@ -19,12 +19,6 @@ const STATUS_TONE = {
   MAINTENANCE: 'muted',
   OFFLINE: 'bad',
   ERROR: 'bad',
-};
-
-const fmt = (v, d = 2) => {
-  if (v == null || !Number.isFinite(Number(v))) return '—';
-  const n = Number(v);
-  return Math.abs(n) >= 1e4 ? n.toExponential(2) : n.toFixed(d);
 };
 
 function downloadJson(filename, obj) {
@@ -43,6 +37,7 @@ export const DeviceCapabilities = () => {
   const [err, setErr] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
+  const [query, setQuery] = useState('');
   const { setActions, clearActions } = usePageActions();
 
   const [lastRefresh, setLastRefresh] = useState(null);
@@ -108,29 +103,11 @@ export const DeviceCapabilities = () => {
 
   return (
     <div className="page-stack dc-page" data-tour="page-device-capabilities">
-      <header className="card dc-hero">
-        <div>
-          <h2 className="dc-title">
-            Device capabilities
-            <InfoTooltip label="About device capabilities">
-              Metric coverage by provider and backend. Export downloads the full fleet payload as JSON for scripts and evidence.
-            </InfoTooltip>
-          </h2>
-          <p className="dc-sub">{devices.length} device{devices.length === 1 ? '' : 's'}</p>
-        </div>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          title="Download as JSON"
-          onClick={() => downloadJson(`device-capabilities-${Date.now()}.json`, payload)}
-        >
-          Export JSON
-        </button>
-      </header>
 
       <div className="dc-layout">
         <aside className="card dc-list" aria-label="Backends">
-          {devices.map((d) => {
+          <input type="search" className="dc-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a device" aria-label="Find a device" />
+          {devices.filter((d) => `${d.device?.name} ${d.backend_id}`.toLowerCase().includes(query.toLowerCase())).map((d) => {
             const st = d.device?.status || '—';
             const tone = STATUS_TONE[st] || 'muted';
             return (
@@ -143,7 +120,7 @@ export const DeviceCapabilities = () => {
                 <span className="dc-chip__name">{d.device?.name || d.backend_id}</span>
                 <span className={`dc-chip__status tone-${tone}`}>{st}</span>
                 <span className="dc-chip__meta">
-                  {d.device?.qubit_count ?? <Empty />} qubits · queue {d.device?.queue_depth ?? 0}
+                  {d.device?.qubit_count ?? <Empty />} qubits · queue {d.device?.queue_depth ?? '—'}
                 </span>
               </button>
             );
@@ -164,6 +141,14 @@ export const DeviceCapabilities = () => {
                   <button
                     type="button"
                     className="btn btn-secondary"
+                    title="Every device, as JSON"
+                    onClick={() => downloadJson(`device-capabilities-${Date.now()}.json`, payload)}
+                  >
+                    Export all
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
                     onClick={() => downloadJson(`${active.backend_id}-capabilities.json`, active)}
                   >
                     Export
@@ -178,125 +163,7 @@ export const DeviceCapabilities = () => {
                 </div>
               </div>
 
-              <div className="dc-props">
-                <div className="dc-prop">
-                  <span className="dc-prop__k">Status</span>
-                  <span className={`dc-prop__v tone-${STATUS_TONE[sheet.status] || 'muted'}`}>
-                    {sheet.status}
-                  </span>
-                </div>
-                <div className="dc-prop">
-                  <span className="dc-prop__k">Qubits</span>
-                  <span className="dc-prop__v">{sheet.qubit_count}</span>
-                </div>
-                <div className="dc-prop">
-                  <span className="dc-prop__k">Queue depth</span>
-                  <span className="dc-prop__v">{sheet.queue_depth}</span>
-                </div>
-                <div className="dc-prop">
-                  <span className="dc-prop__k">Version</span>
-                  <span className="dc-prop__v">{sheet.version}</span>
-                </div>
-                <div className="dc-prop">
-                  <span className="dc-prop__k">Duration unit</span>
-                  <span
-                    className="dc-prop__v"
-                    title={sheet.duration_scale && sheet.duration_scale !== 1
-                      ? `Provider reports ${sheet.duration_unit}; stored values use scale ×${sheet.duration_scale} before µs display in tables.`
-                      : `Gate and coherence durations shown in microseconds (µs) unless noted.`}
-                  >
-                    {sheet.duration_unit === 'us' || sheet.duration_unit === 'µs' ? 'µs' : (sheet.duration_unit || 'µs')}
-                    {sheet.duration_scale && Number(sheet.duration_scale) !== 1 ? ` (×${sheet.duration_scale} native)` : ''}
-                  </span>
-                </div>
-                <div className="dc-prop">
-                  <span className="dc-prop__k">Reported status</span>
-                  <span className="dc-prop__v">{active.telemetry?.operational_status || <Empty />}</span>
-                </div>
-              </div>
-
-              <div className="dc-panels">
-                <div className="dc-panel">
-                  <h4>
-                    Qubit coherence <span className="dc-count">{(sheet.qubits || []).length}</span>
-                  </h4>
-                  <div className="dc-table-wrap">
-                    <table className="dc-table">
-                      <thead>
-                        <tr>
-                          <th>Index</th>
-                          <th>T1 (µs)</th>
-                          <th>T2 (µs)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(sheet.qubits || []).slice(0, 24).map((s) => (
-                          <tr key={s.index}>
-                            <td>{s.index}</td>
-                            <td>{fmt(s.t1_us, 1)}</td>
-                            <td>{fmt(s.t2_us, 1)}</td>
-                          </tr>
-                        ))}
-                        {!sheet.qubits?.length && (
-                          <tr>
-                            <td colSpan={3}>No qubit telemetry</td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div className="dc-panel">
-                  <h4>
-                    Gates <span className="dc-count">{(sheet.gates || []).length}</span>
-                  </h4>
-                  <div className="dc-table-wrap">
-                    <table className="dc-table">
-                      <thead>
-                        <tr>
-                          <th>Name</th>
-                          <th>Qubits</th>
-                          <th>Fidelity</th>
-                          <th>Duration (µs)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(sheet.gates || []).slice(0, 24).map((op, i) => (
-                          <tr key={`${op.name}-${i}`}>
-                            <td>{op.name}</td>
-                            <td>{op.qubits?.length ? op.qubits.join('–') : <Empty />}</td>
-                            <td>{fmt(op.fidelity, 4)}</td>
-                            <td>{fmt(op.duration_us, 3)}</td>
-                          </tr>
-                        ))}
-                        {!sheet.gates?.length && (
-                          <tr>
-                            <td colSpan={4}>No gate telemetry</td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-
-              <div className="dc-panel dc-panel--wide">
-                <h4>
-                  Coupling map <span className="dc-count">{(sheet.coupling_map || []).length} edges</span>
-                </h4>
-                <p className="dc-coupl">
-                  {(sheet.coupling_map || []).slice(0, 40).map((pair, i) => (
-                    <span key={i} className="dc-edge">
-                      ({pair[0]},{pair[1]})
-                    </span>
-                  ))}
-                  {!sheet.coupling_map?.length && <span className="dc-muted">No coupling edges</span>}
-                  {(sheet.coupling_map || []).length > 40 && (
-                    <span className="dc-muted"> +{(sheet.coupling_map || []).length - 40} more</span>
-                  )}
-                </p>
-              </div>
+              <DeviceSheet key={active.backend_id} active={active} />
             </>
           )}
         </section>

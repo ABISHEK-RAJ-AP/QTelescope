@@ -12,6 +12,7 @@ from app.core.tenant import get_current_tenant
 from app.services.governance_reservations import (
     RESERVATION_STATES,
     TRANSITIONS,
+    check_in,
     create_reservation,
     list_reservations,
     transition_reservation,
@@ -37,6 +38,7 @@ class ReservationIn(BaseModel):
 
 class ReservationTransitionIn(BaseModel):
     state: str = Field(min_length=1, max_length=32)
+    comment: str = Field(default="", max_length=500)
 
 
 @router.get("")
@@ -91,7 +93,23 @@ def reservations_transition(
 ) -> Dict[str, Any]:
     _require("reservations:manage", role)
     try:
-        return transition_reservation(tenant_id, reservation_id, state=body.state, actor=username)
+        return transition_reservation(tenant_id, reservation_id, state=body.state, actor=username, comment=body.comment)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Reservation not found") from None
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@router.post("/{reservation_id}/check-in")
+def reservations_check_in(
+    reservation_id: str,
+    role: str = Depends(get_current_role),
+    tenant_id: str = Depends(get_current_tenant),
+    username: str = Depends(get_current_username),
+) -> Dict[str, Any]:
+    _require("reservations:manage", role)
+    try:
+        return check_in(tenant_id, reservation_id, actor=username)
     except KeyError:
         raise HTTPException(status_code=404, detail="Reservation not found") from None
     except ValueError as e:

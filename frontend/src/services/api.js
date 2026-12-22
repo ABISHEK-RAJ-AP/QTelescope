@@ -334,6 +334,20 @@ export const api = {
   getCredentials: () => fetchApi('/admin/credentials'),
   checkIntegration: (providerId, data) => fetchApi('/admin/integrations/check', { method: 'POST', body: JSON.stringify({ provider_id: providerId, ...data }) }),
   getReservations: (id) => fetchApi(`/backends/${encodeURIComponent(id)}/reservations`),
+  listBookings: () => fetchApi('/reservations'),
+  createBooking: (body) => fetchApi('/reservations', { method: 'POST', body: JSON.stringify(body) }),
+  moveBooking: (id, state, comment = '') => fetchApi(`/reservations/${encodeURIComponent(id)}/transition`, { method: 'POST', body: JSON.stringify({ state, comment }) }),
+  checkInBooking: (id) => fetchApi(`/reservations/${encodeURIComponent(id)}/check-in`, { method: 'POST' }),
+  getBookingPolicy: () => fetchApi('/controls/policy'),
+  saveBookingPolicy: (body) => fetchApi('/controls/policy', { method: 'PUT', body: JSON.stringify(body) }),
+  checkBooking: (body) => fetchApi('/controls/check', { method: 'POST', body: JSON.stringify(body) }),
+  getBookableDevices: () => fetchApi('/controls/resources'),
+  getMeteredUsage: (days) => fetchApi(`/controls/usage?days=${days}`),
+  getMeteredUsageCsv: async (days) => {
+    const res = await fetch(`${BASE_URL}/controls/usage.csv?days=${days}`, { headers: sessionAuthHeaders() });
+    if (!res.ok) throw new Error(`Export failed (${res.status})`);
+    return res.text();
+  },
   saveCredentials: (providerId, data) => fetchApi('/admin/credentials', { method: 'POST', body: JSON.stringify({ provider_id: providerId, ...data }) }),
   triggerAutoDiscovery: () => fetchApi('/admin/auto-discover', { method: 'POST' }),
   runCollection: () => fetchApi('/admin/run-collection', { method: 'POST' }),

@@ -286,6 +286,7 @@ app.include_router(events.router, prefix=settings.API_V1_STR)
 app.include_router(auth.router, prefix=settings.API_V1_STR)
 app.include_router(users.router, prefix=settings.API_V1_STR)
 app.include_router(environment.router, prefix=settings.API_V1_STR)
+from app.api.governance import controls as governance_controls_api
 if not monitoring_only_enabled():
     app.include_router(development_router, prefix=settings.API_V1_STR)
 app.include_router(governance_approvals_router, prefix=settings.API_V1_STR)
@@ -294,6 +295,7 @@ app.include_router(governance_quotas_router, prefix=settings.API_V1_STR)
 app.include_router(governance_capacity_router, prefix=settings.API_V1_STR)
 app.include_router(governance_audit_router, prefix=settings.API_V1_STR)
 app.include_router(governance_reservations_router, prefix=settings.API_V1_STR)
+app.include_router(governance_controls_api.router, prefix=settings.API_V1_STR)
 app.include_router(governance_scheduling_router, prefix=settings.API_V1_STR)
 app.include_router(governance_offerings_router, prefix=settings.API_V1_STR)
 
