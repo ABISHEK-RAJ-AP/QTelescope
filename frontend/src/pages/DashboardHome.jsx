@@ -72,7 +72,7 @@ const fmtUs = (v) => {
 /** Widgets that still exist. Others from saved layouts are dropped (redundant/decorative). */
 const ACTIVE = [
   WIDGET_IDS.fleetTrend, WIDGET_IDS.queueChart, WIDGET_IDS.calChart,
-  WIDGET_IDS.coherenceChart, WIDGET_IDS.modalityStrip,
+  WIDGET_IDS.coherenceChart,
   WIDGET_IDS.platformPanel, WIDGET_IDS.fleetSummary,
 ];
 const SOURCES = ['backends', 'alertsSummary', 'fleetSummary', 'queues', 'calibrations', 'coherence', 'platform', 'health', 'centre'];
@@ -80,7 +80,7 @@ const PRIMARY_SOURCES = ['backends', 'alertsSummary', 'fleetSummary', 'health', 
 const SECONDARY_SOURCES = ['queues', 'calibrations', 'coherence', 'platform'];
 const CHART_WIDGETS = new Set([
   WIDGET_IDS.queueChart, WIDGET_IDS.calChart, WIDGET_IDS.coherenceChart,
-  WIDGET_IDS.fleetTrend, WIDGET_IDS.modalityStrip, WIDGET_IDS.platformPanel,
+  WIDGET_IDS.fleetTrend, WIDGET_IDS.platformPanel,
 ]);
 
 function DashboardHomeInner() {
@@ -305,11 +305,11 @@ function DashboardHomeInner() {
       backgroundColor: 'transparent',
       tooltip: baseTooltip(resolved === 'dark'),
       grid: { left: 12, right: 12, top: 16, bottom: 8, containLabel: true },
-      xAxis: { type: 'category', data: calRows.map((c) => shortName(c.backend_name || c.backend_id)), axisLabel: { color: theme.textColor, rotate: 28, fontSize: 10, hideOverlap: true }, axisLine: { lineStyle: { color: theme.axisLine } } },
+      xAxis: { type: 'category', data: calRows.map((c) => shortName(rows.find((r) => r.backend_id === c.backend_id)?.backend_name || c.backend_id)), axisLabel: { color: theme.textColor, rotate: 28, fontSize: 10, hideOverlap: true }, axisLine: { lineStyle: { color: theme.axisLine } } },
       yAxis: { type: 'value', name: 'hours', minInterval: 1, nameTextStyle: { color: theme.textColor }, axisLabel: { color: theme.textColor }, splitLine: { lineStyle: { color: theme.splitColor } } },
       series: [{ type: 'bar', barMaxWidth: 28, data: calRows.map((c) => Number(c.calibration_age)), itemStyle: { color: sem.info, borderRadius: [4, 4, 0, 0] } }],
     };
-  }, [calRows, theme, resolved]);
+  }, [calRows, rows, theme, resolved]);
 
   const fleetStateTotals = useMemo(() => {
     const t = { GREEN: 0, YELLOW: 0, RED: 0, UNKNOWN: 0 };
@@ -402,7 +402,7 @@ function DashboardHomeInner() {
         axisTick: { show: false },
       },
       xAxis: {
-        type: 'value',
+        type: 'value', minInterval: 1,
         name: 'active',
         nameTextStyle: { color: theme.textColor, fontSize: 10 },
         axisLabel: { color: theme.textColor },
@@ -423,45 +423,6 @@ function DashboardHomeInner() {
     };
   }, [alertPressureRows, theme, resolved]);
 
-  const workloadScatter = useMemo(() => rows.map((r) => {
-    const qs = r.qubits || [];
-    const t1s = qs.map((q) => q.t1).filter((v) => v != null && Number.isFinite(Number(v)));
-    const meanT1 = t1s.length ? t1s.reduce((a, b) => a + Number(b), 0) / t1s.length : null;
-    return { id: r.backend_id, name: r.backend_name, modality: r.qpu_modality, pending: r.pending, meanT1 };
-  }).filter((r) => r.meanT1 != null && r.pending != null), [rows]);
-
-  const workloadOption = useMemo(() => {
-    const sem = getChartSemanticColors();
-    const chartFont = 12;
-    return {
-      backgroundColor: 'transparent',
-      grid: { left: 52, right: 16, top: 24, bottom: 44, containLabel: true },
-      tooltip: {
-        ...baseTooltip(resolved === 'dark'), trigger: 'item',
-        formatter: (p) => `${p.data.name}<br/>pending ${p.data.pending}<br/>mean T1 ${fmtUs(p.data.meanT1)}<br/>${p.data.modality || ''}`,
-      },
-      xAxis: {
-        type: 'log',
-        name: 'mean T1 µs',
-        nameTextStyle: { color: theme.textColor, fontSize: chartFont },
-        axisLabel: { color: theme.textColor, fontSize: chartFont },
-        splitLine: { lineStyle: { color: theme.splitColor } },
-      },
-      yAxis: {
-        type: 'value',
-        name: 'pending jobs',
-        nameTextStyle: { color: theme.textColor, fontSize: chartFont },
-        axisLabel: { color: theme.textColor, fontSize: chartFont },
-        splitLine: { lineStyle: { color: theme.splitColor } },
-      },
-      series: [{
-        type: 'scatter', symbolSize: 16,
-        data: workloadScatter.map((r) => ({ value: [r.meanT1, r.pending], name: shortName(r.name || r.id), id: r.id, pending: r.pending, meanT1: r.meanT1, modality: r.modality })),
-        itemStyle: { color: sem.healthy, opacity: 0.85 },
-      }],
-    };
-  }, [workloadScatter, theme, resolved]);
-
   const routerStackOption = useMemo(() => {
     const top = rows.slice(0, 8);
     return {
@@ -471,7 +432,7 @@ function DashboardHomeInner() {
       xAxis: { type: 'category', data: top.map((r) => shortName(r.backend_name || r.backend_id)), axisLabel: { color: theme.textColor, rotate: 20, fontSize: 10 }, axisLine: { lineStyle: { color: theme.axisLine } } },
       yAxis: { type: 'value', name: 'qubits', axisLabel: { color: theme.textColor }, splitLine: { lineStyle: { color: theme.splitColor } } },
       series: ['GREEN', 'YELLOW', 'RED'].map((s) => ({
-        name: s, type: 'bar', stack: 'health', barMaxWidth: 32,
+        name: { GREEN: 'Nominal', YELLOW: 'Watch', RED: 'Degraded' }[s], type: 'bar', stack: 'health', barMaxWidth: 32,
         data: top.map((r) => r.counts?.[s] || 0),
         itemStyle: { color: STATE_COLORS[s] },
       })),
@@ -481,15 +442,14 @@ function DashboardHomeInner() {
   const latestTelemetry = d.platform?.latest_backend_telemetry_at;
   const telemetryAgeMin = useMemo(() => ageMinutes(latestTelemetry), [latestTelemetry]);
   const fleetChartsSparse = useMemo(
-    () => !queueRows.length && !calRows.length && !cohRows.length && !workloadScatter.length,
-    [queueRows.length, calRows.length, cohRows.length, workloadScatter.length],
+    () => !queueRows.length && !calRows.length && !cohRows.length,
+    [queueRows.length, calRows.length, cohRows.length],
   );
   const sparseChartIds = useMemo(
     () => new Set([
       WIDGET_IDS.queueChart,
       WIDGET_IDS.calChart,
       WIDGET_IDS.coherenceChart,
-      WIDGET_IDS.modalityStrip,
     ]),
     [],
   );
@@ -609,30 +569,12 @@ function DashboardHomeInner() {
             />
           </ChartPanel>
         );
-      case WIDGET_IDS.modalityStrip:
-        return (
-          <ChartPanel
-            title="Workload vs coherence"
-            titleTo="/app/telemetry/compare"
-            question="Pending jobs vs mean T1 per backend (same modality only)."
-            state={workloadScatter.length ? 'ready' : 'empty'}
-            emptyMessage="Needs queue depth and T1 readings from the same backends; none overlap yet."
-            minHeight={0}
-          >
-            <QtECharts
-              option={workloadOption}
-              style={{ height: 280, width: '100%' }}
-              onEvents={{ click: (p) => { const id = p.data?.id; if (id) navigate(buildBackendDetailsLocation(id)); } }}
-            />
-          </ChartPanel>
-        );
       case WIDGET_IDS.platformPanel:
         return (
           <section className="card fo-panel fo-platform">
             <div className="fo-panel__head">
               <div>
-                <h2 className="fo-panel__title">Platform &amp; health shape</h2>
-                <p className="fo-panel__sub">Collector freshness and router state.</p>
+                <h2 className="fo-panel__title">Collection status</h2>
               </div>
               <Link className="fs-link" to="/app/platform/health">Platform health <ChevronRight size={12} aria-hidden /></Link>
             </div>
@@ -664,9 +606,9 @@ function DashboardHomeInner() {
               </button>
             </div>
             <ChartPanel
-              title="Router state on lowest-ranked backends"
+              title="Qubit health by backend"
               titleTo={HEALTH_PATH}
-              question="Advisory router state counts on lowest-ranked backends."
+              question="Healthy, watch and degraded qubits. Worst backends first."
               state={rows.length ? 'ready' : 'empty'}
               minHeight={0}
             >
@@ -707,7 +649,7 @@ function DashboardHomeInner() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d, rows, alertSummary, collectorBad, qubitTotal,
     cohRows, cohOption, queueRows, queueOption, calRows, calOption, fleetStateTotals,
-    alertPressureRows, alertPressureOption, workloadScatter, workloadOption, routerStackOption,
+    alertPressureRows, alertPressureOption, routerStackOption,
     failed, latestTelemetry, loadData, navigate, chartsReady, fleetChartsSparse, sparseChartIds, connectTelemetryAction]);
 
   const widgets = useMemo(

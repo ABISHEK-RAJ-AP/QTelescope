@@ -140,3 +140,6 @@
   gap: 10px;
   padding-top: 4px;
 }
+.rp-preview-modal__table.table-container { flex: 0 1 auto; height: auto; min-height: 0; overflow: auto; }
+.rp-preview-modal__table .custom-table { height: auto; }
+.rp-preview-modal__table .custom-table td { padding: 8px 10px; white-space: nowrap; }

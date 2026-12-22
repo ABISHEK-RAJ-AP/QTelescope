@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Activity, CheckCircle2, ShieldCheck, XCircle } from 'lucide-react';
 import { fetchApi } from '../../services/api';
+import './RigettiConnectionCard.css';
 
 /** Read-only check of the Rigetti QCS source this server is configured to use. Nothing is submitted. */
 export function RigettiConnectionCard() {

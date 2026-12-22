@@ -37,3 +37,16 @@ def test_dead_edge_fires_when_cz_missing_on_coupling():
     assert len(alerts) == 1
     assert alerts[0].alert_type == "DEAD_COUPLING_EDGE"
     assert alerts[0].resource_id.endswith("_E1_2")
+
+def test_every_vendor_native_2q_gate_counts_as_coupling_telemetry():
+    from app.alerts.dynamic_eval import _enrich_coupling_edges
+    from app.alerts.metric_catalog import ALERT_METRIC_SPECS
+
+    names = ALERT_METRIC_SPECS["COUPLING_CZ_MISSING"]["gate_names"]
+    for gate in ("ecr", "ms", "cz", "cx"):
+        edges = _enrich_coupling_edges(
+            [{"source_qubit": 0, "target_qubit": 1}],
+            [{"gate_name": gate, "qubits": [0, 1], "gate_error": 0.01}],
+            gate_names=set(names),
+        )
+        assert edges[0]["coupling_cz_present"] == 1.0, gate

@@ -4,12 +4,13 @@ import { Check, X } from 'lucide-react';
 import { api } from '../services/api';
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import './AddBackendWizard.css';
+import { RigettiConnectionCard } from '../components/admin/RigettiConnectionCard.jsx';
 import { urlProblem } from '../lib/validators.js';
 
 const STEPS = [
-  { id: 'provider', label: 'Choose provider' },
-  { id: 'credentials', label: 'Credentials' },
-  { id: 'discover', label: 'Discover QPUs' },
+  { id: 'type', label: 'Type' },
+  { id: 'provider', label: 'Provider' },
+  { id: 'connect', label: 'Connect' },
 ];
 
 function Stepper({ step }) {
@@ -39,6 +40,8 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
   const [step, setStep] = useState(0);
   const [providers, setProviders] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [kind, setKind] = useState(null);
+  const [extra, setExtra] = useState({});
   const [filter, setFilter] = useState('');
   const [token, setToken] = useState('');
   const [endpoint, setEndpoint] = useState('');
@@ -52,6 +55,8 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
     if (!open) return undefined;
     setStep(0);
     setSelected(null);
+    setKind(null);
+    setExtra({});
     setFilter('');
     setToken('');
     setEndpoint('');
@@ -62,6 +67,10 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
       .then((r) => setProviders(r?.providers || r || []))
       .catch(() => setProviders([]))
       .finally(() => setProvidersLoading(false));
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKey = (e) => { if (e.key === 'Escape' && !busy) onClose?.(); };
@@ -86,48 +95,47 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
     && !(provider?.endpoint_url || '').trim(),
   );
 
+  const extraFields = (provider?.fields || []).filter((f) => f.in === 'extra');
+  const missingExtra = extraFields.filter((f) => !provider?.is_configured && !(extra[f.key] || '').trim());
+  const isLive = provider?.adapter === 'live';
+
   const filteredProviders = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    if (!q) return providers;
-    return providers.filter((p) => {
+    const ofKind = providers.filter((p) => (p.kind || 'hardware') === kind);
+    if (!q) return ofKind;
+    return ofKind.filter((p) => {
       const name = (p.name || p.display_name || p.id || '').toLowerCase();
       return name.includes(q) || String(p.id).toLowerCase().includes(q);
     });
-  }, [providers, filter]);
+  }, [providers, filter, kind]);
 
   const endpointProblem = urlProblem(endpoint);
   const saveAndDiscover = useCallback(async () => {
     if (!provider) return;
-    if (endpointProblem) { setCredError(true); return; }
+    if (tokenRequired || urlRequired || endpointProblem || missingExtra.length) { setCredError(true); return; }
     setBusy(true);
     setMsg(null);
     try {
-      const saveRes = await api.saveCredentials(provider.id, {
+      const res = await api.saveCredentials(provider.id, {
         token: token.trim() || undefined,
         endpoint_url: endpoint.trim() || provider.endpoint_url || undefined,
+        extra,
       });
-      const discovery = saveRes?.discovered > 0
-        ? { total_backends_discovered: saveRes.discovered, message: saveRes.message }
-        : await api.triggerAutoDiscovery();
-      setMsg({
-        type: 'ok',
-        text: saveRes?.message || discovery?.message || `${discovery?.total_backends_discovered ?? 0} backend(s) synchronized.`,
-      });
-      onComplete?.();
-      setTimeout(() => onClose?.(), 1400);
+      setMsg({ type: res?.status === 'UNREACHABLE' ? 'err' : 'ok', text: res?.message || 'Saved.' });
+      if (res?.status !== 'UNREACHABLE') onComplete?.();
     } catch (e) {
       setMsg({ type: 'err', text: String(e.message || e) });
     } finally {
       setBusy(false);
     }
-  }, [provider, token, endpoint, endpointProblem, onClose, onComplete]);
+  }, [provider, token, endpoint, extra, tokenRequired, urlRequired, endpointProblem, missingExtra.length, onComplete]);
 
   if (!open) return null;
 
   const stepSubtitle = [
-    'Pick the cloud or on-prem adapter that owns the QPUs you want in inventory.',
-    'Store provider credentials securely. Leave token blank to keep an existing secret.',
-    'Pull registered backends from all configured providers into the library.',
+    'What are you connecting?',
+    kind === 'software' ? 'Pick the platform or API.' : 'Pick the device vendor or lab system.',
+    provider ? (provider.name || provider.id) : '',
   ][step];
 
   const content = (
@@ -160,10 +168,21 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
             </p>
           )}
 
-          {step === 0 && providersLoading && (
+          {step === 0 && (
+            <div className="bk-wizard__kinds" role="radiogroup" aria-label="Connection type">
+              {[['hardware', 'Quantum hardware', 'A vendor QPU, on-prem controller or lab sensors'], ['software', 'Software platform or API', 'A cloud platform or your own discovery API']].map(([id, title, hint]) => (
+                <button key={id} type="button" role="radio" aria-checked={kind === id} className={`bk-wizard__kind${kind === id ? ' is-selected' : ''}`} onClick={() => { setKind(id); setSelected(null); setFilter(''); }}>
+                  <strong>{title}</strong>
+                  <span>{hint}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {step === 1 && providersLoading && (
             <BoneyardSkeleton layout="grid" />
           )}
-          {step === 0 && !providersLoading && (
+          {step === 1 && !providersLoading && (
             <>
               <div className="bk-wizard__search">
                 <input
@@ -184,22 +203,18 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
                       role="option"
                       aria-selected={isSel}
                       className={`bk-wizard__provider${isSel ? ' is-selected' : ''}`}
-                      onClick={() => setSelected(p.id)}
+                      onClick={() => { setSelected(p.id); setToken(''); setEndpoint(''); setExtra({}); setCredError(false); setMsg(null); }}
                     >
                       <span className="bk-wizard__provider-radio" aria-hidden>
                         <span className="bk-wizard__provider-radio-inner" />
                       </span>
                       <span className="bk-wizard__provider-main">
                         <span className="bk-wizard__provider-name">{p.name || p.display_name || p.id}</span>
-                        <span className="bk-wizard__provider-id">{p.id}</span>
+                        <span className="bk-wizard__provider-id">{p.adapter === 'live' ? 'Discovers devices' : 'Stores key only · no discovery yet'}</span>
                       </span>
                       <span className="bk-wizard__provider-badges">
-                        <span className={`bk-wizard__badge${p.is_configured ? ' bk-wizard__badge--ok' : ' bk-wizard__badge--muted'}`}>
-                          {p.is_configured ? 'Configured' : 'New'}
-                        </span>
-                        {p.adapter_status === 'LIVE' && (
-                          <span className="bk-wizard__badge bk-wizard__badge--live">Live</span>
-                        )}
+                        {p.id === 'rigetti_quantum' ? <span className="bk-wizard__badge bk-wizard__badge--muted">Token may be needed</span>
+                          : p.is_configured ? <span className="bk-wizard__badge bk-wizard__badge--ok">Configured</span> : null}
                       </span>
                     </button>
                   );
@@ -214,12 +229,24 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
             </>
           )}
 
-          {step === 1 && provider && (
+          {step === 2 && provider && (
             <div className="bk-wizard__form">
               <p className="bk-wizard__intro">
-                Credentials for <strong>{provider.name || provider.display_name || provider.id}</strong>.
-                Values are sent once over HTTPS and are not shown again in the UI.
+                {isLive ? 'Saving also runs device discovery for this provider.' : 'This stores the credential. Device discovery is not available for this provider yet.'}
               </p>
+              {provider.id === 'rigetti_quantum' && (
+                <>
+                  <dl className="bk-wizard__ways">
+                    <dt>Rigetti cloud</dt>
+                    <dd>Qubit, coupler and calibration data. Add a QCS access token if the check below is refused.</dd>
+                    <dt>On-premises system</dt>
+                    <dd>Your server admin points <code>RIGETTI_QCS_API_BASE</code> at the site endpoint, then run the check below.</dd>
+                    <dt>Not provided</dt>
+                    <dd>Queue, jobs and reservations.</dd>
+                  </dl>
+                  <RigettiConnectionCard />
+                </>
+              )}
               {tokenField && (
                 <div className="bk-wizard__field">
                   <label htmlFor="bk-wizard-token">
@@ -241,7 +268,7 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
                     </span>
                     {credError && tokenRequired && (
                       <span className="bk-wizard__field-error" role="alert">
-                        {(tokenField.label || 'Provider token')} is required before discovery.
+                        {(tokenField.label || 'Provider token')} is required.
                       </span>
                     )}
                   </label>
@@ -272,32 +299,22 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
                   </label>
                 </div>
               )}
+              {extraFields.map((f) => (
+                <div className="bk-wizard__field" key={f.key}>
+                  <label htmlFor={`bk-wizard-${f.key}`}>
+                    {f.label}
+                    <input id={`bk-wizard-${f.key}`} type={f.secret ? 'password' : 'text'} autoComplete="off" value={extra[f.key] || ''} aria-invalid={credError && missingExtra.includes(f) ? 'true' : undefined} onChange={(e) => { setExtra((x) => ({ ...x, [f.key]: e.target.value })); setCredError(false); }} />
+                    {credError && missingExtra.includes(f) ? <span className="bk-wizard__field-error" role="alert">{f.label} is required.</span> : null}
+                  </label>
+                </div>
+              ))}
+              {msg && <p className={`bk-wizard__status bk-wizard__status--${msg.type === 'err' ? 'err' : 'ok'}`} role="status">{msg.text}</p>}
               {!tokenField && !urlField && (
                 <p className="bk-wizard__intro">This provider has no credential fields in the catalog.</p>
               )}
             </div>
           )}
 
-          {step === 2 && provider && (
-            <div className="bk-wizard__form">
-              <dl className="bk-wizard__summary">
-                <dt>Provider</dt>
-                <dd>{provider.name || provider.display_name || provider.id}</dd>
-                <dt>Credential</dt>
-                <dd>{token.trim() || endpoint.trim() ? 'Will be saved' : (provider.is_configured ? 'Using existing secret' : 'None (public / optional)')}</dd>
-                <dt>Discovery</dt>
-                <dd>Registers QPUs from all configured providers into Backend library.</dd>
-              </dl>
-              {msg && (
-                <p
-                  className={`bk-wizard__status bk-wizard__status--${msg.type === 'err' ? 'err' : 'ok'}`}
-                  role="status"
-                >
-                  {msg.text}
-                </p>
-              )}
-            </div>
-          )}
         </div>
 
         <footer className="bk-wizard__foot">
@@ -309,27 +326,17 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
             <span className="bk-wizard__foot-spacer" />
           )}
           {step < 2 && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!isAdmin || (step === 0 && !selected)}
-              onClick={() => {
-                if (step === 1 && (tokenRequired || urlRequired || endpointProblem)) {
-                  setCredError(true);
-                  return;
-                }
-                setCredError(false);
-                setStep((s) => s + 1);
-              }}
-            >
+            <button type="button" className="btn btn-primary" disabled={!isAdmin || (step === 0 ? !kind : !selected)} onClick={() => setStep((x) => x + 1)}>
               Continue
             </button>
           )}
-          {step === 2 && (
+          {step === 2 && (msg?.type === 'ok' ? (
+            <button type="button" className="btn btn-primary" onClick={onClose}>Done</button>
+          ) : (
             <button type="button" className="btn btn-primary" disabled={!isAdmin || busy} onClick={saveAndDiscover}>
-              {busy ? 'Discovering…' : 'Save & discover'}
+              {busy ? (isLive ? 'Discovering…' : 'Saving…') : (isLive ? 'Save & discover' : 'Save credential')}
             </button>
-          )}
+          ))}
         </footer>
       </div>
     </div>

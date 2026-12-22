@@ -323,18 +323,18 @@ export const TopologyExplorer = () => {
 
       {(viewMode === 'graph' || viewMode === 'bars') && loadState === 'ready' && qubits.length > 0 && (
         <div className="card topo-scale-row">
-          <CalibrationScaleLegend
+          {CALIBRATION_MODES.has(colorMode) ? <CalibrationScaleLegend
             title="Qubit"
             metricLabel={qubitMetricLabel}
-            stats={CALIBRATION_MODES.has(colorMode) ? qStats : tableSummary.ro}
+            stats={qStats}
             tip={QUBIT_METRIC_TIPS[colorMode] || 'Choose T1, T2, or Readout error for a calibration scale. Health state uses rule-based colours only.'}
-          />
-          <CalibrationScaleLegend
+          /> : null}
+          {linkStats.n ? <CalibrationScaleLegend
             title="Coupling"
             metricLabel="2Q gate error"
             stats={linkStats}
             tip={LINK_METRIC_TIP}
-          />
+          /> : null}
         </div>
       )}
 
@@ -421,7 +421,7 @@ export const TopologyExplorer = () => {
                   ? ` · ${linkCoverage.withErr}/${linkCoverage.total} couplings coloured by ingested 2Q error`
                   : ''}
               </span>
-              <span>Scroll to zoom · drag to pan · synthetic layout (no chip coordinates in API)</span>
+              <span>Scroll to zoom · drag to pan · layout is schematic, not the physical chip</span>
             </div>
           )}
         </ChartPanel>

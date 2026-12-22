@@ -134,7 +134,7 @@ def stub_save(provider_id: str, token: str, endpoint_url: str, extra: Optional[D
         "status": "STUB",
         "provider_id": pid,
         "message": (
-            f"{spec.get('name', pid)} credentials stored. "
-            "Live poll adapter not installed — slot is STUB until wired."
+            f"{spec.get('name', pid)} credential saved. "
+            "Device discovery is not available for this provider yet."
         ),
     }

@@ -2,7 +2,7 @@ import React from 'react';
 import { Check, Eye } from 'lucide-react';
 import { DetailDrawer } from '../../components/observability/DetailDrawer.jsx';
 import {
-  DetailModalBody, DetailModalSection, DetailModalDl, DetailModalRow, DetailModalRelated, DetailModalHero, DetailModalCallout,
+  DetailModalBody, DetailModalSection, DetailModalDl, DetailModalRow, DetailModalRelated, DetailModalHero,
 } from '../../components/observability/DetailModalLayout.jsx';
 import { PageRelatedLink } from '../../components/observability/PageRelatedNav.jsx';
 import { getAlertSignalSpec, isMetricThresholdAlert } from '../../lib/alertSemantics.js';
@@ -11,9 +11,8 @@ import { buildDriftInvestigationLocation } from '../../lib/investigationLinks.js
 import { formatBackendTitle } from '../../lib/displayLabels.js';
 import { formatIST } from '../../utils/time';
 import { SevBadge, StatusBadge } from '../opsShared.jsx';
-import { timelineTo, healthTo } from '../opsHelpers.js';
+import { timelineTo, healthTo, qubitOf } from '../opsHelpers.js';
 import { ruleTitle } from './alertsHelpers.js';
-import { Empty } from '../../components/ui/Empty.jsx';
 
 const FETCH_LIMIT = 500; // API max for /alerts
 
@@ -40,12 +39,12 @@ export function AlertDrawer({
           </div>
           <div className="detail-drawer__foot-respond" aria-label="Respond">
             {alert.status === 'ACTIVE' && perms.canAckAlerts ? (
-              <button type="button" className="btn btn-secondary" onClick={() => bulk('acknowledge', [alert])}>
+              <button type="button" className="btn btn-primary" onClick={() => bulk('acknowledge', [alert])}>
                 <Eye size={14} aria-hidden /> Acknowledge
               </button>
             ) : null}
             {alert.status !== 'RESOLVED' && perms.canResolveAlerts ? (
-              <button type="button" className="btn btn-primary" onClick={() => bulk('resolve', [alert])}>
+              <button type="button" className="btn btn-secondary" onClick={() => bulk('resolve', [alert])}>
                 <Check size={14} aria-hidden /> Resolve
               </button>
             ) : alert.status === 'RESOLVED' ? (
@@ -64,43 +63,27 @@ export function AlertDrawer({
         const metricBreach = isMetricThresholdAlert(a);
         const signal = getAlertSignalSpec(a);
         const fmt = (v) => formatMetricValue(v, { decimals: signal?.decimals ?? 1, unit: signal?.unit });
-        const ratio = metricBreach && a.threshold_value > 0
-          ? Math.min(1.5, Math.max(0, a.current_value / a.threshold_value))
-          : null;
         return (
           <DetailModalBody className="dm-detail--alert">
-            <DetailModalHero note={a.message} />
-            {ratio != null ? (
-              <DetailModalSection title="Threshold vs observed">
-                <div className="al-meter al-meter--detail" role="img" aria-label={`Observed ${fmt(a.current_value)}, threshold ${fmt(a.threshold_value)}`}>
-                  <span className="al-meter__fill" style={{ width: `${ratio / 1.5 * 100}%` }} />
-                  <span className="al-meter__mark" style={{ left: `${100 / 1.5}%` }} />
-                </div>
-              </DetailModalSection>
-            ) : !metricBreach ? (
-              <DetailModalSection title="Impact">
-                <DetailModalCallout>
-                  No numeric threshold comparison is available for this alert.
-                </DetailModalCallout>
-              </DetailModalSection>
-            ) : null}
+            {metricBreach ? (
+              <div className="al-compare">
+                <div><span>Observed</span><strong className="al-compare__bad">{fmt(a.current_value)}</strong></div>
+                <div><span>{signal?.dir === 'above' ? 'Allowed maximum' : 'Required minimum'}</span><strong>{fmt(a.threshold_value)}</strong></div>
+              </div>
+            ) : (
+              <DetailModalHero note={a.message} />
+            )}
             <DetailModalSection title="Details">
               <DetailModalDl>
-                <DetailModalRow label="Alert"><span className="admin-mono">{a.alert_id}</span></DetailModalRow>
-                {metricBreach ? (
-                  <>
-                    <DetailModalRow label="Observed">{fmt(a.current_value)}</DetailModalRow>
-                    <DetailModalRow label={signal?.dir === 'above' ? 'Maximum' : 'Minimum'}>{fmt(a.threshold_value)}</DetailModalRow>
-                  </>
-                ) : null}
-                <DetailModalRow label="Backend">{formatBackendTitle({ backend_id: a.backend_id })}</DetailModalRow>
-                <DetailModalRow label="Resource">{a.resource_type} · {a.resource_id}</DetailModalRow>
+                <DetailModalRow label="Resource">{qubitOf(a) || a.resource_id}</DetailModalRow>
                 <DetailModalRow label="Detected">{formatIST(a.detected_at)}</DetailModalRow>
-                <DetailModalRow label="Acknowledged by">{a.acknowledged_by || <Empty reason="Not acknowledged" show />}</DetailModalRow>
-                <DetailModalRow label="Resolved">{a.resolved_at ? formatIST(a.resolved_at) : '—'}</DetailModalRow>
-                <DetailModalRow label="Related incident">
-                  {inc ? <button type="button" className="al-link" onClick={() => { onClose(); onOpenIncident(inc.incident_id); }}>{inc.title} ({inc.status})</button> : 'None linked'}
-                </DetailModalRow>
+                {a.acknowledged_by ? <DetailModalRow label="Acknowledged by">{a.acknowledged_by}</DetailModalRow> : null}
+                {a.resolved_at ? <DetailModalRow label="Resolved">{formatIST(a.resolved_at)}</DetailModalRow> : null}
+                {inc ? (
+                  <DetailModalRow label="Incident">
+                    <button type="button" className="al-link" onClick={() => { onClose(); onOpenIncident(inc.incident_id); }}>{inc.title} ({inc.status})</button>
+                  </DetailModalRow>
+                ) : null}
               </DetailModalDl>
             </DetailModalSection>
             <DetailModalRelated>

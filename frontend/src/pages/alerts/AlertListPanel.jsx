@@ -9,10 +9,22 @@ import { formatBackendTitle } from '../../lib/displayLabels.js';
 import { Breakdown } from './Breakdown.jsx';
 import { SEVERITIES, STATUSES } from './alertsHelpers.js';
 import { FilterBar } from '../../components/ds/FilterBar.jsx';
-import { ChevronDown, CheckCircle2, ChevronRight, PanelRightOpen, Eye } from 'lucide-react';
+import { ChevronDown, CheckCircle2, ChevronRight, PanelRightOpen, Eye, MessageSquare, Info } from 'lucide-react';
+import { IconAction } from '../../components/ui/IconAction.jsx';
 import { ViewModeToggle } from '../../components/observability/DataViewToolbar.jsx';
 import { qubitOf, sevRank } from '../opsHelpers.js';
 import { TableEmpty } from '../../components/observability/EmptyState.jsx';
+
+function Handled({ alert }) {
+  const notes = alert.comment_count || 0;
+  if (!alert.acknowledged_by && !notes) return null;
+  return (
+    <div className="al-sub al-handled">
+      {alert.acknowledged_by ? <span>by {alert.acknowledged_by}</span> : null}
+      {notes ? <span title={`${notes} note${notes === 1 ? '' : 's'}`}><MessageSquare size={11} aria-hidden /> {notes}</span> : null}
+    </div>
+  );
+}
 
 export function AlertListPanel({ CHILD_PAGE, alerts, applySevF, applyStatusF, backends, bulk, childPage, clearFilters, curPage, expanded, filtersActive, grouped, hasMoreAlerts, listCountLabel, listLayout, loadMoreAlerts, loadingMore, openAlert, openBackend, pageRows, pages, perms, query, rowActions, rows, scopeBackend, setBackend, setChildPage, setGrouped, setListLayout, setPage, setQuery, setSort, sevF, sort, sortTh, statusF, stopRow, toggleBackendFilter, toggleExpand }) {
   return (
@@ -136,7 +148,7 @@ export function AlertListPanel({ CHILD_PAGE, alerts, applySevF, applyStatusF, ba
                             <button type="button" className="al-icon-btn" title="Open details" aria-label="Open details" onClick={() => openAlert(a.alert_id)}>
                               <PanelRightOpen size={16} aria-hidden />
                             </button>
-                            {rowActions(a, { compact: true })}
+                            {rowActions(a)}
                           </div>
                         )}
                       </footer>
@@ -203,7 +215,7 @@ export function AlertListPanel({ CHILD_PAGE, alerts, applySevF, applyStatusF, ba
                   {
                     key: 'status',
                     label: 'Status',
-                    render: (row) => <StatusBadge status={row.status} />,
+                    render: (row) => <><StatusBadge status={row.status} /><Handled alert={row._alert} /></>,
                   },
                   { key: 'observed', label: 'Signal', className: 'al-nowrap' },
                   { key: 'latest_sort', label: 'Latest detected (IST)', defaultSortDir: 'desc', render: (row) => row.latest },
@@ -281,24 +293,23 @@ export function AlertListPanel({ CHILD_PAGE, alerts, applySevF, applyStatusF, ba
                               stopRow={stopRow}
                             />
                           </td>
-                          <td>{multi ? <><b>{g.count}</b><div className="al-sub"><Breakdown counts={g.st} order={STATUSES} /></div></> : <StatusBadge status={a.status} />}</td>
+                          <td>{multi ? <><b>{g.count}</b><div className="al-sub"><Breakdown counts={g.st} order={STATUSES} /></div></> : <><StatusBadge status={a.status} /><Handled alert={a} /></>}</td>
                           <td className="al-nowrap">{formatObservedVsThresholdGroup(g)}</td>
                           <td className="al-nowrap">{formatIST(g.latestIso, false)}</td>
                           <td>
                             <div className="dvt-actions al-actions" onClick={stopRow} onKeyDown={stopRow}>
                               {multi ? (
                                 <>
-                                  <button type="button" className="btn btn-secondary btn--xs" onClick={() => toggleExpand(g.key)}>{open ? 'Hide' : 'Expand'}</button>
                                   {g.open.length > 0 && perms.canAckAlerts && (
-                                    <button type="button" className="btn btn-secondary btn--xs" onClick={() => bulk('acknowledge', g.open)}>Ack {g.open.length}</button>
+                                    <IconAction icon={Eye} label={`Acknowledge ${g.open.length}`} count={g.open.length} tone="primary" onClick={() => bulk('acknowledge', g.open)} />
                                   )}
                                   {g.unresolved.length > 0 && perms.canResolveAlerts && (
-                                    <button type="button" className="btn btn-secondary btn--xs" onClick={() => bulk('resolve', g.unresolved)}>Resolve {g.unresolved.length}</button>
+                                    <IconAction icon={CheckCircle2} label={`Resolve ${g.unresolved.length}`} count={g.unresolved.length} tone="ok" onClick={() => bulk('resolve', g.unresolved)} />
                                   )}
                                 </>
                               ) : (
                                 <>
-                                  <button type="button" className="btn btn-secondary btn--xs" onClick={(e) => { stopRow(e); openAlert(a.alert_id); }}>Details</button>
+                                  <IconAction icon={Info} label="Details" onClick={(e) => { stopRow(e); openAlert(a.alert_id); }} />
                                   {rowActions(a)}
                                 </>
                               )}
@@ -325,10 +336,10 @@ export function AlertListPanel({ CHILD_PAGE, alerts, applySevF, applyStatusF, ba
                                   <td><SevBadge severity={c.severity} /></td>
                                   <td>{qubitOf(c) || c.resource_type}<div className="al-sub">{c.alert_id}</div></td>
                                   <td />
-                                  <td><StatusBadge status={c.status} /></td>
+                                  <td><StatusBadge status={c.status} /><Handled alert={c} /></td>
                                   <td className="al-nowrap">{formatObservedVsThreshold(c)}</td>
                                   <td className="al-nowrap">{formatIST(c.detected_at, false)}</td>
-                                  <td><div className="dvt-actions al-actions" onClick={stopRow} onKeyDown={stopRow}><button type="button" className="btn btn-secondary btn--xs" onClick={() => openAlert(c.alert_id)}>Details</button>{rowActions(c)}</div></td>
+                                  <td><div className="dvt-actions al-actions" onClick={stopRow} onKeyDown={stopRow}><IconAction icon={Info} label="Details" onClick={() => openAlert(c.alert_id)} />{rowActions(c)}</div></td>
                                 </tr>
                               ))}
                               {cpages > 1 && (

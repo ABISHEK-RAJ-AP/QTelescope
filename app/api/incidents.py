@@ -32,6 +32,7 @@ class IncidentResponse(BaseModel):
     resolution_notes: Optional[str] = None
     resolved_at: Optional[datetime.datetime] = None
     alert_count: int = 0
+    active_alert_count: int = 0
     alerts: List[AlertResponse] = []
     comments: List[dict] = []
 
@@ -71,6 +72,13 @@ def _serialize_list(db: Session, rows: List[IncidentModel]) -> List[IncidentResp
         .all()
     )
     counts = Counter(link.incident_id for link in links)
+    active_ids = {
+        row[0]
+        for row in db.query(AlertModel.alert_id)
+        .filter(AlertModel.alert_id.in_([getattr(l, "alert_id", None) for l in links]), AlertModel.status == "ACTIVE")
+        .all()
+    }
+    active_counts = Counter(l.incident_id for l in links if getattr(l, "alert_id", None) in active_ids)
     return [
         IncidentResponse(
             incident_id=inc.incident_id,
@@ -86,6 +94,7 @@ def _serialize_list(db: Session, rows: List[IncidentModel]) -> List[IncidentResp
             resolution_notes=inc.resolution_notes,
             resolved_at=inc.resolved_at,
             alert_count=counts.get(inc.incident_id, 0),
+            active_alert_count=active_counts.get(inc.incident_id, 0),
             alerts=[],
             comments=[],
         )
@@ -114,6 +123,9 @@ def _serialize(db: Session, inc: IncidentModel, include_alerts: bool = False) ->
         resolution_notes=inc.resolution_notes,
         resolved_at=inc.resolved_at,
         alert_count=len(alert_ids),
+        active_alert_count=db.query(AlertModel)
+        .filter(AlertModel.alert_id.in_(alert_ids), AlertModel.status == "ACTIVE")
+        .count(),
         alerts=alerts,
         comments=list_comments(inc.incident_id),
     )
@@ -242,6 +254,8 @@ def resolve_incident(
     inc.resolved_at = datetime.datetime.now(datetime.timezone.utc)
     db.commit()
     db.refresh(inc)
+    if (body.resolution_notes or "").strip():
+        add_comment(incident_id, author=actor, role=role, text=f"Resolved: {body.resolution_notes.strip()}")
     record_audit(
         "incident.resolve",
         actor=actor,

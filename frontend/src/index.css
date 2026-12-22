@@ -1704,6 +1704,7 @@ input.input-control {
 
 .sr-only {
   position: absolute;
+  left: 0; /* else it sits at its static x inside wide tables and scrolls the whole page on phones */
   width: 1px;
   height: 1px;
   padding: 0;
@@ -1982,3 +1983,21 @@ label.outline-field.outline-field input[type='number'] {
 /* Missing-value placeholder (components/ui/Empty.jsx) */
 .qt-empty { color: var(--text-muted, #6b7280); cursor: default; }
 .qt-empty--text { font-style: normal; font-size: 0.92em; }
+
+/* Filter rows never wrap; they scroll sideways on narrow screens. */
+.filter-bar.filter-bar.filter-bar--inline,
+.filter-bar.filter-bar.filter-bar--inline .filter-bar__filters,
+.filter-bar.filter-bar.filter-bar--inline .filter-bar__actions { flex-wrap: nowrap; }
+.filter-bar.filter-bar.filter-bar--inline { overflow-x: auto; scrollbar-width: thin; }
+.filter-bar.filter-bar.filter-bar--inline > * { flex-shrink: 0; }
+.filter-bar.filter-bar.filter-bar--inline > .filter-bar__search { flex: 1 1 150px; min-width: 140px; }
+.filter-bar.filter-bar--inline .filter-bar__filters label.outline-field select { min-width: 4.5rem; max-width: 11rem; }
+
+/* Laptop widths: controls shrink so the whole filter row, count included, stays visible. */
+@media (min-width: 1100px) {
+  .filter-bar.filter-bar.filter-bar--inline { gap: 8px; }
+  .filter-bar.filter-bar.filter-bar--inline > .filter-bar__filters { flex: 0 1 auto; min-width: 0; gap: 8px; }
+  .filter-bar.filter-bar.filter-bar--inline .filter-bar__filters label.outline-field { flex: 0 1 auto; min-width: 0; }
+  .filter-bar.filter-bar.filter-bar--inline .filter-bar__filters label.outline-field select { width: 100%; }
+  .filter-bar.filter-bar.filter-bar--inline > .filter-bar__search { flex: 1 1 140px; min-width: 140px; }
+}

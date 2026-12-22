@@ -92,7 +92,7 @@ CATALOG: List[Dict[str, Any]] = [
         "env_key": "RIGETTI_API_KEY",
         "fields": [{
             "key": "token",
-            "label": "QCS API token (optional — hardware ISA is public)",
+            "label": "QCS access token",
             "secret": True,
             "in": "token",
             "required": False,
@@ -232,6 +232,11 @@ CATALOG: List[Dict[str, Any]] = [
         ],
     },
 ]
+
+_SOFTWARE_IDS = {"aws_braket", "azure_quantum", "qbraid", "custom_integration"}
+for _p in CATALOG:
+    # "software" = a platform or API that fronts devices; "hardware" = the device vendor or lab itself.
+    _p["kind"] = "software" if _p["id"] in _SOFTWARE_IDS else "hardware"
 
 BY_ID = {p["id"]: p for p in CATALOG}
 

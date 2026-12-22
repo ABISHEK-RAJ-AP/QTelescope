@@ -41,3 +41,18 @@ def add_comment(alert_id: str, *, author: str, role: str, text: str) -> Dict[str
     with open(_PATH, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(row) + "\n")
     return row
+
+
+def comment_counts() -> Dict[str, int]:
+    if not os.path.isfile(_PATH):
+        return {}
+    counts: Dict[str, int] = {}
+    with open(_PATH, encoding="utf-8") as fh:
+        for line in fh:
+            try:
+                alert_id = json.loads(line).get("alert_id")
+            except (json.JSONDecodeError, AttributeError):
+                continue
+            if alert_id:
+                counts[alert_id] = counts.get(alert_id, 0) + 1
+    return counts

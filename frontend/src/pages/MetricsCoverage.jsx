@@ -1,3 +1,4 @@
+import { formatIST, formatISTTime } from '../utils/time';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
@@ -35,14 +36,6 @@ function StateMark({ id }) {
 }
 const ORDER = ['available', 'stale', 'missing', 'unsupported'];
 
-const PIPELINE = {
-  displayed: { label: 'Displayed', help: 'Stored sample and shown in operator console surfaces.' },
-  ingested_not_displayed: { label: 'In DB only', help: 'Ingested but not a primary UI metric yet.' },
-  exposed_not_ingested: { label: 'Not ingested', help: 'Vendor or adapter path exists; nothing stored for this backend.' },
-  not_exposed_by_vendor: { label: 'Not exposed', help: 'Provider capability matrix excludes this metric.' },
-};
-const PIPELINE_ORDER = ['displayed', 'ingested_not_displayed', 'exposed_not_ingested', 'not_exposed_by_vendor'];
-
 const METRIC_ABBR = {
   t1_us: 'T1',
   t2_us: 'T2',
@@ -63,36 +56,44 @@ const CAL_SCOPES = new Set(['qubit', 'gate', 'edge']);
 
 const pctText = (n, d) => (d ? `${Math.round((n / d) * 100)}%` : '—');
 
+const VALUE_FORMAT = {
+  t1_us: (v) => fmtUsShort(v), t2_us: (v) => fmtUsShort(v),
+  readout_error: (v) => `${(v * 100).toFixed(2)}%`, gate_error_1q: (v) => `${(v * 100).toFixed(2)}%`, gate_error_2q: (v) => `${(v * 100).toFixed(2)}%`,
+  frequency_ghz: (v) => (v > 1e6 ? v / 1e9 : v).toFixed(2), gate_duration_ns: (v) => (v < 1 ? (v * 1000).toFixed(0) : v.toFixed(0)),
+  queue_pending: (v) => String(v), queue_wait_s: (v) => `${Math.round(v)}s`, topology_edges: (v) => String(v), job_status: (v) => String(v),
+};
+const fmtUsShort = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}s` : v >= 1000 ? `${(v / 1000).toFixed(1)}ms` : `${v.toFixed(0)}µs`);
+const parseUtc = (iso) => (/[Z+]/.test(iso.slice(10)) ? iso : `${iso}Z`);
+const cellValue = (b, m) => {
+  const v = (b.metrics || []).find((x) => x.metric_id === m.metric_id)?.value;
+  return v == null || !VALUE_FORMAT[m.metric_id] ? null : VALUE_FORMAT[m.metric_id](v);
+};
+
 export const MetricsCoverage = () => {
   const nav = useNavigate();
   const lineage = useProviderLineage();
   const [registry, setRegistry] = useState([]);
   const [metricGroups, setMetricGroups] = useState([]);
   const [coverage, setCoverage] = useState(null);
-  const [caps, setCaps] = useState([]);
   const [fresh, setFresh] = useState({});
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(null); // { b, m }
   const [lastRefresh, setLastRefresh] = useState(null);
   const [backendQuery, setBackendQuery] = useState('');
-  const [fieldAudit, setFieldAudit] = useState(null);
+  const [view, setView] = useState('status');
   const { setActions, clearActions } = usePageActions();
 
   const load = useCallback(() => {
     setError(null);
     Promise.all([
       api.getMetricRegistry().catch(() => ({ metrics: [] })),
-      api.getMetricCapabilities().catch(() => ({ providers: [] })),
       api.getMetricCoverage(),
       api.getCalibrations().catch(() => []),
-      api.getMetricFieldAudit().catch(() => null),
-    ]).then(([reg, cap, cov, calList, audit]) => {
+    ]).then(([reg, cov, calList]) => {
       setRegistry(reg.metrics || []);
       setMetricGroups(reg.groups || []);
-      setCaps(cap.providers || []);
       setCoverage(cov.backends || []);
       setFresh(Object.fromEntries((calList || []).map((c) => [c.backend_id, c.freshness_status])));
-      setFieldAudit(audit);
       setLastRefresh(new Date());
     }).catch((e) => setError(String(e.message || e)));
   }, []);
@@ -118,6 +119,14 @@ export const MetricsCoverage = () => {
     const rank = new Map(order.map((id, i) => [id, i]));
     return rows.toSorted((a, b) => (rank.get(a.metric_id) ?? 999) - (rank.get(b.metric_id) ?? 999));
   }, [coverage, metricGroups]);
+
+  const groupSpans = useMemo(() => metricCols.reduce((out, m) => {
+    const id = (metricGroups || []).find((g) => (g.metric_ids || []).includes(m.metric_id))?.id || 'other';
+    const last = out[out.length - 1];
+    if (last?.id === id) last.span += 1;
+    else out.push({ id, label: groupLabel[id] || 'Other', span: 1 });
+    return out;
+  }, []), [metricCols, metricGroups, groupLabel]);
 
   const stateOf = useCallback((b, m) => {
     const raw = (b.metrics || []).find((x) => x.metric_id === m.metric_id);
@@ -159,21 +168,12 @@ export const MetricsCoverage = () => {
       const sup = b.supported_count || 0;
       const pct = sup ? (b.present_count ?? 0) / sup : 0;
       return { b, pct, sup };
-    }).sort((a, b) => a.pct - b.pct);
+    }).filter((r) => r.sup > 0).sort((a, b) => a.pct - b.pct);
     if (rows[0] && rows[0].pct < 0.75) {
       items.push({ kind: 'low_backend', row: rows[0] });
     }
     return items;
   }, [coverage, metricCols, stateOf]);
-
-  const pipelineSummary = useMemo(() => {
-    const c = Object.fromEntries(PIPELINE_ORDER.map((k) => [k, 0]));
-    (coverage || []).forEach((b) => (b.metrics || []).forEach((m) => {
-      const stage = m.pipeline_stage;
-      if (stage && c[stage] != null) c[stage] += 1;
-    }));
-    return c;
-  }, [coverage]);
 
   const filteredCoverage = useMemo(() => {
     const q = backendQuery.trim().toLowerCase();
@@ -185,33 +185,25 @@ export const MetricsCoverage = () => {
     ));
   }, [coverage, backendQuery]);
 
+  const gaps = useMemo(() => (coverage || [])
+    .map((b) => ({ b, metrics: metricCols.filter((m) => ['missing', 'unsupported'].includes(stateOf(b, m))) }))
+    .filter((g) => g.metrics.length), [coverage, metricCols, stateOf]);
+
   if (error && !coverage) return <div className="page-stack"><ErrorState variant="panel" message={error} onRetry={load} /></div>;
   if (!coverage) return <BoneyardSkeleton layout="grid" />;
   if (!coverage.length) return <EmptyState variant="panel" title="No coverage data" message="No backends have reported metric coverage yet." />;
 
-  const cap = open && caps.find((p) => p.provider_id === open.b.provider_id);
   const openState = open && stateOf(open.b, open.m);
-  const openRaw = open && (open.b.metrics || []).find((x) => x.metric_id === open.m.metric_id);
 
   return (
     <div className="page-stack">
       <section className="mc-kpis">
-        <div className="mc-kpi"><div className="mc-kpi__label">Supported metric coverage</div><div className="mc-kpi__value">{summary.pct}</div><div className="mc-kpi__sub">{summary.available + summary.stale} of {summary.supported} with samples</div></div>
-        {ORDER.map((s) => (
+        <div className="mc-kpi"><div className="mc-kpi__label">Supported metric coverage</div><div className="mc-kpi__value">{summary.pct}</div><div className="mc-kpi__sub">{summary.available + summary.stale} of {summary.supported} with samples · {summary.unsupported} unsupported</div></div>
+        {ORDER.filter((s) => s !== 'unsupported').map((s) => (
           <div className="mc-kpi" key={s}>
             <div className="mc-kpi__label"><StateMark id={s} /> {STATE[s].label}</div>
             <div className="mc-kpi__value">{summary[s]}</div>
-            <div className="mc-kpi__sub">{s === 'unsupported' ? `${summary.unsupported} of ${summary.totalCells} total cells` : s === 'available' ? `${pctText(summary.available, summary.supported)} of supported` : s === 'missing' ? `${pctText(summary.missing, summary.supported)} of supported` : `${pctText(summary.stale, summary.supported)} of supported`}</div>
-          </div>
-        ))}
-      </section>
-
-      <section className="mc-kpis mc-kpis--pipeline" aria-label="Coverage pipeline v2">
-        {PIPELINE_ORDER.map((id) => (
-          <div className="mc-kpi" key={id}>
-            <div className="mc-kpi__label">{PIPELINE[id].label}</div>
-            <div className="mc-kpi__value">{pipelineSummary[id]}</div>
-            <div className="mc-kpi__sub" title={PIPELINE[id].help}>{PIPELINE[id].help}</div>
+            <div className="mc-kpi__sub">{s === 'available' ? `${pctText(summary.available, summary.supported)} of supported` : s === 'missing' ? `${pctText(summary.missing, summary.supported)} of supported` : `${pctText(summary.stale, summary.supported)} of supported`}</div>
           </div>
         ))}
       </section>
@@ -224,28 +216,24 @@ export const MetricsCoverage = () => {
               Click a cell for metric details. Stale requires calibration freshness on file; when freshness is unavailable fleet-wide, stale cells are not computed.
             </InfoTooltip>
           </h3>
+          <div className="mc-toolbar">
+            <div className="mc-view" role="group" aria-label="Cell content">
+              <button type="button" aria-pressed={view === 'status'} onClick={() => setView('status')}>Status</button>
+              <button type="button" aria-pressed={view === 'values'} onClick={() => setView('values')}>Latest values</button>
+            </div>
+            <label className="mc-search">
+              <span className="sr-only">Search backends</span>
+              <input type="search" className="input-control" value={backendQuery} onChange={(e) => setBackendQuery(e.target.value)} placeholder="Search backends" />
+            </label>
+            <button type="button" className="btn btn-secondary btn--sm" onClick={() => api.downloadMetricCoverageCsv().catch((e) => setError(String(e.message || e)))}>
+              Export CSV
+            </button>
+          </div>
+        </div>
+        <div className="mc-subhead">
           <span className="mc-legend">{ORDER.map((s) => <span key={s} title={STATE[s].help}><i className={`mc-cell mc-cell--${s}`}><StateMark id={s} /></i>{STATE[s].label}</span>)}</span>
+          {lastRefresh ? <span className="page-hint" style={{ margin: 0 }}>Evaluated {formatIST(lastRefresh)}</span> : null}
         </div>
-        <div className="mc-toolbar">
-          <label className="mc-search">
-            <span className="sr-only">Search backends</span>
-            <input type="search" value={backendQuery} onChange={(e) => setBackendQuery(e.target.value)} placeholder="Search backends" />
-          </label>
-          <button type="button" className="btn btn-secondary btn--sm" onClick={() => api.downloadMetricCoverageCsv().catch((e) => setError(String(e.message || e)))}>
-            Export CSV
-          </button>
-          {fieldAudit?.unmapped_count != null && (
-            <span className="page-hint" style={{ margin: 0 }} title="From GET /metrics/field-audit manifest">
-              Field backlog: {fieldAudit.unmapped_count} unmapped vendor paths
-            </span>
-          )}
-          {lastRefresh ? <span className="page-hint" style={{ margin: 0 }}>Evaluated {lastRefresh.toLocaleString()}</span> : null}
-        </div>
-        {metricGroups.length > 0 ? (
-          <p className="page-hint mc-groups" style={{ margin: '0 0 12px' }}>
-            Metric groups: {metricGroups.map((g) => `${g.label} (${(g.metric_ids || []).length})`).join(' · ')}
-          </p>
-        ) : null}
         {fleetFindings.length > 0 && (
           <div className="mc-findings" role="status">
             <strong>Coverage findings</strong>
@@ -262,6 +250,13 @@ export const MetricsCoverage = () => {
         <div className="mc-scroll">
           <table className="mc-matrix">
             <thead>
+              {groupSpans.length > 1 && (
+                <tr className="mc-grouprow">
+                  <th className="mc-sticky" aria-hidden />
+                  <th aria-hidden />
+                  {groupSpans.map((g) => <th key={g.id} colSpan={g.span} scope="colgroup">{g.label}</th>)}
+                </tr>
+              )}
               <tr>
                 <th scope="col" className="mc-sticky">Backend</th>
                 <th scope="col" title="Supported metrics with stored samples">Cov.</th>
@@ -284,15 +279,16 @@ export const MetricsCoverage = () => {
                     <th scope="row" className="mc-sticky">
                       <div className="mc-bname">{b.backend_name || b.backend_id}</div>
                       <div className="mc-bmeta">{(b.qpu_modality || 'unknown').replace('_', ' ')} <LineageBadge lineage={lineage?.[b.provider_id]} /></div>
+                      {b.last_sample_at && <div className="mc-bmeta">Last sample {formatISTTime(parseUtc(b.last_sample_at), false)}</div>}
                     </th>
                     <td className="mc-pct">{pctText(b.present_count ?? 0, sup)}</td>
                     {metricCols.map((m) => {
                       const s = stateOf(b, m);
                       return (
                         <td key={m.metric_id}>
-                          <button type="button" className={`mc-cell mc-cell--${s}`} onClick={() => setOpen({ b, m })}
+                          <button type="button" className={`mc-cell mc-cell--${s}${view === 'values' ? ' mc-cell--value' : ''}`} onClick={() => setOpen({ b, m })}
                             aria-label={`${b.backend_name || b.backend_id}, ${m.name}: ${STATE[s].label}`} title={`${m.name}: ${STATE[s].label}`}>
-                            <StateMark id={s} />
+                            {view === 'values' ? (cellValue(b, m) ?? <StateMark id={s} />) : <StateMark id={s} />}
                           </button>
                         </td>
                       );
@@ -304,6 +300,21 @@ export const MetricsCoverage = () => {
           </table>
         </div>
       </section>
+
+      {gaps.length > 0 && (
+        <section className="card page-panel" aria-label="Not collected">
+          <h3 className="page-section-title" style={{ marginTop: 0 }}>Not collected</h3>
+          <ul className="mc-gaps">
+            {gaps.map((g) => (
+              <li key={g.b.backend_id}>
+                <strong>{g.b.backend_name || g.b.backend_id}</strong>
+                <span className="mc-gaps__chips">{g.metrics.map((m) => <span key={m.metric_id}>{m.name}</span>)}</span>
+                <button type="button" className="btn btn-secondary btn--sm" onClick={() => nav('/app/admin/integrations')}>Check integration</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <DetailDrawer
         open={!!open}
@@ -325,48 +336,18 @@ export const MetricsCoverage = () => {
             </DetailModalSection>
             <DetailModalSection title="Details">
               <DetailModalDl>
-                <DetailModalRow label="Metric"><code>{open.m.metric_id}</code> · {open.m.unit} · scope {openRaw?.scope || open.m.scope}</DetailModalRow>
+                <DetailModalRow label="Metric">{open.m.name} ({open.m.unit})</DetailModalRow>
                 <DetailModalRow label="Group">{groupLabel[regById[open.m.metric_id]?.group] || regById[open.m.metric_id]?.group || <Empty />}</DetailModalRow>
                 <DetailModalRow label="Description">{regById[open.m.metric_id]?.description || 'Not in registry.'}</DetailModalRow>
-                <DetailModalRow label="Backend">{open.b.backend_id} · {(open.b.qpu_modality || 'unknown').replace('_', ' ')}</DetailModalRow>
-                {lineage?.[open.b.provider_id] === 'live' && (
-                  <DetailModalRow label="Provenance"><LineageBadge lineage="live" /></DetailModalRow>
-                )}
                 <DetailModalRow label="Calibration">{fresh[open.b.backend_id] || 'unknown'}</DetailModalRow>
-                <DetailModalRow label="Adapter mode">{cap ? `${cap.adapter === 'live' ? 'Live connection' : 'Stub'} · ${cap.provider_id}` : 'No capability record.'}</DetailModalRow>
-                <DetailModalRow label="Metric support">{cap ? (cap.supported_metrics.includes(open.m.metric_id) ? 'Declared by capability matrix' : 'Not declared for this provider') : '—'}</DetailModalRow>
-                {openRaw?.pipeline_stage && (
-                  <DetailModalRow label="Data pipeline (v2)">
-                    {PIPELINE[openRaw.pipeline_stage]?.label || openRaw.pipeline_stage}
-                    {' '}
-                    (<code>{openRaw.pipeline_stage}</code>)
-                    {openRaw.vendor_paths?.length ? (
-                      <div className="page-hint" style={{ marginTop: 4 }}>Vendor: {openRaw.vendor_paths.join('; ')}</div>
-                    ) : null}
-                  </DetailModalRow>
-                )}
-                {lineage?.[open.b.provider_id] === 'live' ? (
-                  <DetailModalRow label="Data origin">Live ingest path</DetailModalRow>
-                ) : null}
-                <DetailModalRow label="Backend coverage">{open.b.present_count}/{open.b.supported_count} supported metrics present</DetailModalRow>
               </DetailModalDl>
               {openState === 'unsupported' && <p className="page-hint">Not every adapter exposes this metric.</p>}
             </DetailModalSection>
             <DetailModalSection title="Workspace">
               <button type="button" className="btn btn-primary" onClick={() => nav(buildBackendDetailsPath(open.b.backend_id, 'telemetry'))}>Open backend workspace</button>
             </DetailModalSection>
-            {fieldAudit?.rows?.length > 0 && (
-              <DetailModalSection title="Vendor field backlog (sample)">
-                <ul className="page-hint" style={{ margin: 0, paddingLeft: '1.1rem', maxHeight: 120, overflow: 'auto' }}>
-                  {fieldAudit.rows.filter((r) => !r.mapped_to).slice(0, 6).map((r) => (
-                    <li key={`${r.provider_id}-${r.raw_path}`}>{r.provider_id}: <code>{r.raw_path}</code></li>
-                  ))}
-                </ul>
-              </DetailModalSection>
-            )}
             <DetailModalRelated>
               <PageRelatedLink onClick={() => nav(`/app/telemetry/explorer?backend=${encodeURIComponent(open.b.backend_id)}&metric=${encodeURIComponent(open.m.metric_id)}`)}>Metrics explorer</PageRelatedLink>
-              <PageRelatedLink onClick={() => nav('/app/resources/placement')}>Placement advisor</PageRelatedLink>
               <PageRelatedLink onClick={() => nav(buildTimelineInvestigationLocation({ backendId: open.b.backend_id }))}>Ops timeline</PageRelatedLink>
               <PageRelatedLink onClick={() => nav(buildDriftInvestigationLocation({ backendId: open.b.backend_id }))}>Drift analysis</PageRelatedLink>
             </DetailModalRelated>

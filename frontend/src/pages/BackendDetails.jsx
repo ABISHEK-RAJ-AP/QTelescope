@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, HeartPulse, History, TrendingUp } from 'lucide-react';
+import '../components/ui/IconAction.css';
 import { api, fetchApi } from '../services/api';
 import { formatISTTime } from '../utils/time';
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
@@ -18,20 +19,21 @@ import { BACKEND_WORKSPACE_TABS } from '../lib/investigationLinks.js';
 import { STATES, STATE_GLYPH, STATE_TIER, ageMinutes, formatAge, isStale, lineageOf, median, modalityName, num, providerName, scopeSearch, useProviderLineage } from './backendUtils.js';
 import {
   backendRegistryHoverTitle,
-  BackendStatusStrip,
   GATE_ERROR_PROVENANCE,
   QUBIT_HEALTH_MINI_MAP_HELP,
   QUBIT_MAP_LEGEND_HELP,
   Sparkline,
   StateBar,
-  TelemetryCoverageHint,
+  LineageTag,
+  StatusText,
 } from './backendCommon.jsx';
 import { InfoTooltip } from '../components/observability/InfoTooltip.jsx';
-import { formatBackendTitle, formatEnumLabel, formatJobLabels } from '../lib/displayLabels.js';
+import { formatBackendTitle, formatEnumLabel, formatJobLabels, isOperatorHiddenLineage } from '../lib/displayLabels.js';
 import { ListPager } from '../components/observability/ListPager.jsx';
 import { unableToLoad, unableToLoadLabel } from '../constants/messages.js';
 import { formatWaitFromResolved, resolveWaitSeconds } from '../lib/queueWaitDisplay.js';
 import { CouplingGraphPreview } from '../components/backends/CouplingGraphPreview.jsx';
+import { QubitHealthModal } from './ResourceHealth.jsx';
 import './BackendDetails.css';
 import { Empty } from '../components/ui/Empty.jsx';
 
@@ -201,6 +203,9 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
     return qubitRows.toSorted((a, b) => (rank[a.state] ?? 9) - (rank[b.state] ?? 9) || a.qubit_index - b.qubit_index).slice(0, 12);
   }, [qubitRows]);
 
+  const [qubitOpen, setQubitOpen] = useState(null);
+  const openQubit = (idx) => setQubitOpen(idx);
+
   if (!backendId) {
     return <EmptyState variant="panel" title="No backend selected" message="Choose a backend from the library to open its workspace." action={<Link className="btn btn-primary" to="/app/backends/inventory">Open library</Link>} />;
   }
@@ -279,61 +284,41 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
     <div className="page-stack bd-workspace">
       <div className="bd-workspace-shell">
       <header className="card bd-head">
-        <div className="bd-head__top">
+        {onBack ? (
+          <nav className="bd-back" aria-label="Back to inventory">
+            <PageRelatedLink onClick={onBack}>
+              <ArrowLeft size={14} aria-hidden style={{ marginInlineEnd: 4, verticalAlign: 'middle' }} />
+              Back to inventory
+            </PageRelatedLink>
+          </nav>
+        ) : null}
+        <div className="bd-head__row">
           <div className="bd-head__id">
-            {onBack ? (
-              <nav className="bd-back" aria-label="Back to inventory">
-                <PageRelatedLink onClick={onBack}>
-                  <ArrowLeft size={14} aria-hidden style={{ marginInlineEnd: 4, verticalAlign: 'middle' }} />
-                  Back to inventory
-                </PageRelatedLink>
-              </nav>
-            ) : null}
             <h2 className="bd-title">{formatBackendTitle(backend)}</h2>
-            <p
-              className="bd-meta"
-              title={backendRegistryHoverTitle(formatBackendTitle(backend), backend.backend_id)}
-            >
-              {providerName(backend.provider_id)} · {modalityName(backend.qpu_modality)} · {backend.qubit_count} qubits
-              {backend.quantum_volume ? (
-                <span title="Reported quantum volume">
-                  {' · QV '}{backend.quantum_volume}
-                </span>
-              ) : null}
-              {backend.clops ? (
-                <span title="Reported CLOPS">
-                  {' · CLOPS '}{backend.clops}
-                </span>
-              ) : null}
-              {hv?.counts?.UNKNOWN > 0 ? (
-                <TelemetryCoverageHint
-                  unknownCount={hv.counts.UNKNOWN}
-                  totalCount={backend.qubit_count ?? hv.qubit_count}
-                />
-              ) : null}
+            <p className="bd-meta" title={backendRegistryHoverTitle(formatBackendTitle(backend), backend.backend_id)}>
+              {[providerName(backend.provider_id), modalityName(backend.qpu_modality), `${backend.qubit_count} qubits`,
+                backend.quantum_volume ? `QV ${backend.quantum_volume}` : null,
+                backend.clops ? `CLOPS ${backend.clops}` : null].filter(Boolean).join(' · ')}
             </p>
-            <BackendStatusStrip
-              operationalStatus={backend.operational_status}
-              routingState={hv?.router}
-              routingAction={hv?.recommended_action}
-              lineage={src}
-              lineageLoaded={lineage.loaded}
-            />
           </div>
-          <PageRelatedNav className="bd-actions" aria-label="Related views">
-            <Link className="bd-actions__link" to={link('/app/investigate/timeline')}>Ops timeline</Link>
-            <Link className="bd-actions__link" to={link('/app/resources/health')}>Resource health</Link>
-            <Link className="bd-actions__link" to={link('/app/telemetry/drift')}>Drift</Link>
-          </PageRelatedNav>
+          <nav className="bd-icons" aria-label="Related views">
+            <Link className="ia" data-tip="Ops timeline" aria-label="Ops timeline" to={link('/app/investigate/timeline')}><History size={16} aria-hidden /></Link>
+            <Link className="ia" data-tip="Resource health" aria-label="Resource health" to={link('/app/resources/health')}><HeartPulse size={16} aria-hidden /></Link>
+            <Link className="ia" data-tip="Drift" aria-label="Drift" to={link('/app/telemetry/drift')}><TrendingUp size={16} aria-hidden /></Link>
+          </nav>
         </div>
         <dl className="bd-facts">
+          <div><dt>Reachability</dt><dd><StatusText status={backend.operational_status} /></dd></div>
           <div>
-            <dt>Telemetry</dt>
-            <dd className={stale ? 'bd-facts--warn' : undefined}>{stale ? 'Stale' : 'Fresh'} · {formatAge(age)} ago</dd>
+            <dt>Health</dt>
+            <dd>
+              {hv?.router ? <span className="bd-routing" data-s={hv.router}>{STATE_TIER[hv.router] || formatEnumLabel(hv.router)}</span> : <Empty />}
+              {hv?.counts?.UNKNOWN > 0 && hv.router !== 'UNKNOWN' ? <span className="bd-facts__sub"> {hv.counts.UNKNOWN} unscored</span> : null}
+            </dd>
           </div>
-          {calibration?.freshness_status ? (
-            <div><dt>Calibration</dt><dd>{formatEnumLabel(calibration.freshness_status)}</dd></div>
-          ) : null}
+          {src && !isOperatorHiddenLineage(src) && lineage.loaded ? <div><dt>Data source</dt><dd><LineageTag lineage={src} compact /></dd></div> : null}
+          <div><dt>Telemetry</dt><dd className={stale ? 'bd-facts--warn' : undefined}>{stale ? 'Stale' : 'Fresh'} · {formatAge(age)} ago</dd></div>
+          {calibration?.freshness_status ? <div><dt>Calibration</dt><dd>{formatEnumLabel(calibration.freshness_status)}</dd></div> : null}
           {d.ingestionQuality ? (
             <div>
               <dt>Ingestion</dt>
@@ -347,13 +332,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
           ) : null}
           <div>
             <dt>Active alerts</dt>
-            <dd>
-              {activeAlerts.length ? (
-                <Link className="bd-facts__link" to={link('/app/alerts')}>{activeAlerts.length} open</Link>
-              ) : (
-                'None'
-              )}
-            </dd>
+            <dd>{activeAlerts.length ? <Link className="bd-facts__link" to={link('/app/alerts')}>{activeAlerts.length} open</Link> : 'None'}</dd>
           </div>
         </dl>
       </header>
@@ -409,11 +388,6 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                 <div className="bk-kpi__label">Calibration age</div>
                 <div className="bk-kpi__value">{calAgeH != null ? `${num(calAgeH, 1)} h` : '—'}</div>
                 <div className="bk-kpi__sub">{calibration?.freshness_status ? formatEnumLabel(calibration.freshness_status) : (secErr('calibration') ? unableToLoadLabel('calibration') : 'No calibration record')}</div>
-              </div>
-              <div className={`bk-kpi${activeAlerts.length ? ' bk-kpi--warn' : ''}`}>
-                <div className="bk-kpi__label">Active alerts</div>
-                <div className="bk-kpi__value">{d.alertsOk ? activeAlerts.length : '—'}</div>
-                <div className="bk-kpi__sub">{d.alertsOk ? 'This backend' : 'Alerts unavailable'}</div>
               </div>
               <div className={`bk-kpi${d.availability?.current_state === 'DOWN' ? ' bk-kpi--warn' : ''}`}>
                 <div className="bk-kpi__label">Availability (7 d)</div>
@@ -533,8 +507,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                 </h3>
                 <div className="bd-hm bd-hm--workspace">
                   {qubitRows.map((q) => (
-                    <Link key={q.qubit_index} className="bd-cell" data-s={q.state} to={link('/app/resources/health')}
-                      title={`Q${q.qubit_index} · ${q.state} · T1 ${fmtDur(q.t1)}`} aria-label={`Qubit ${q.qubit_index}, ${q.state}`}>{q.qubit_index}</Link>
+                    <button type="button" key={q.qubit_index} className="bd-cell" data-s={q.state} onClick={() => openQubit(q.qubit_index)} title={`Q${q.qubit_index} · ${q.state} · T1 ${fmtDur(q.t1)}`} aria-label={`Qubit ${q.qubit_index}, ${q.state}`}>{q.qubit_index}</button>
                   ))}
                 </div>
                 <div className="bd-legend">
@@ -564,7 +537,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                       {qShown.length === 0 && <tr><td colSpan={11} className="bk-muted">No qubits match.</td></tr>}
                       {qShown.map((q) => (
                         <tr key={q.qubit_index}>
-                          <td><Link className="bd-link" to={link('/app/resources/health')}>Q{q.qubit_index}</Link></td>
+                          <td><button type="button" className="bk-link" onClick={() => openQubit(q.qubit_index)}>Q{q.qubit_index}</button></td>
                           <td>{STATE_GLYPH[q.state]} {STATE_TIER[q.state]}</td>
                           <td>{q.status || <Empty />}</td>
                           <td className="bk-r">{fmtDur(q.t1)}</td>
@@ -679,8 +652,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                     <>
                       <div className="bd-hm bd-hm--compact">
                         {qubitRows.map((q) => (
-                          <Link key={q.qubit_index} className="bd-cell" data-s={q.state} to={link('/app/resources/health')}
-                            title={`Q${q.qubit_index} · ${q.state}`} aria-label={`Qubit ${q.qubit_index}, ${q.state}`}>{q.qubit_index}</Link>
+                          <button type="button" key={q.qubit_index} className="bd-cell" data-s={q.state} onClick={() => openQubit(q.qubit_index)} title={`Q${q.qubit_index} · ${q.state}`} aria-label={`Qubit ${q.qubit_index}, ${q.state}`}>{q.qubit_index}</button>
                         ))}
                       </div>
                     </>
@@ -752,6 +724,12 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
           </>
         )}
       </div>
+      <QubitHealthModal
+        backendId={backendId}
+        title={formatBackendTitle(backend)}
+        qubit={qubitOpen == null ? null : hvQubits.find((q) => q.qubit_index === qubitOpen) || { qubit_index: qubitOpen, state: 'UNKNOWN' }}
+        onClose={() => setQubitOpen(null)}
+      />
     </div>
   );
 };

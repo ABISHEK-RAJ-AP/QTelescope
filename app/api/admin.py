@@ -305,6 +305,12 @@ def save_provider_credentials(
     if spec.get("adapter") != "live":
         if url:
             url = assert_safe_http_url(url, allow_loopback=not is_production_profile())
+        for field in spec.get("fields") or []:
+            where = field.get("in")
+            if where not in ("token", "endpoint_url") or not field.get("required", True):
+                continue
+            if not (token if where == "token" else url) and not stored_configured(prov):
+                raise HTTPException(status_code=400, detail=f"{field['label']} is required.")
         return stub_save(prov, token, url, data.extra)
 
     validate_live_credentials(prov, token, url)
@@ -316,6 +322,15 @@ def save_provider_credentials(
     adapter = build_live_adapter(prov, token, url)
     if not adapter:
         raise HTTPException(status_code=400, detail=f"Live adapter for '{prov}' is not wired.")
+
+    if prov == "cdac_quantum" and url and not adapter.is_connected:
+        return {
+            "status": "UNREACHABLE",
+            "provider_id": prov,
+            "discovered": 0,
+            "backend_ids": [],
+            "message": f"Saved, but nothing answered at {url}. No devices were discovered.",
+        }
 
     collector = TelemetryCollector(db, provider_adapter=adapter)
     collector.run_full_collection_cycle()

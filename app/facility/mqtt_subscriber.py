@@ -20,7 +20,6 @@ _state: Dict[str, Any] = {
 }
 
 _client = None
-_thread: Optional[threading.Thread] = None
 
 
 def _broker_configured() -> bool:
@@ -66,7 +65,7 @@ def _on_message(_client, _userdata, msg) -> None:
 
 
 def start_mqtt_subscriber() -> None:
-    global _client, _thread
+    global _client
     if not _enabled():
         with _lock:
             _state.update(
@@ -97,54 +96,51 @@ def start_mqtt_subscriber() -> None:
     broker = os.getenv("FACILITY_MQTT_BROKER", "").strip()
     topic = os.getenv("FACILITY_MQTT_TOPIC", "qtelescope/facility/env").strip()
     port = int(os.getenv("FACILITY_MQTT_PORT", "1883"))
+    host, sep, tail = broker.rpartition(":")
+    if sep and tail.isdigit() and ":" not in host:
+        broker, port = host, int(tail)
     user = os.getenv("FACILITY_MQTT_USERNAME", "").strip() or None
     password = os.getenv("FACILITY_MQTT_PASSWORD", "").strip() or None
 
-    def _run() -> None:
-        global _client
-        try:
-            client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-        except AttributeError:
-            client = mqtt.Client()
-        if user:
-            client.username_pw_set(user, password)
+    try:
+        client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    except AttributeError:
+        client = mqtt.Client()
+    if user:
+        client.username_pw_set(user, password)
 
-        def _on_connect(_c, _u, _f, rc, *_extra) -> None:
-            code = rc if isinstance(rc, int) else getattr(rc, "value", 1)
-            _set_connected(code == 0)
-
-        def _set_connected(ok: bool) -> None:
-            with _lock:
-                _state["connected"] = ok
-                _state["status"] = "LIVE" if ok else "ERROR"
-                if not ok:
-                    _state["last_error"] = "MQTT connect failed"
-
-        client.on_connect = _on_connect
-        client.on_message = _on_message
-
-        try:
-            client.connect(broker, port, keepalive=60)
-        except Exception as exc:
-            with _lock:
-                _state.update({"status": "ERROR", "last_error": str(exc)[:500], "connected": False})
-            return
-        _client = client
+    def _set(status: str, error: Optional[str] = None) -> None:
         with _lock:
-            _state.update(
-                {
-                    "status": "CONNECTING",
-                    "broker": broker,
-                    "topic": topic,
-                    "connected": False,
-                    "note": "Subscribes to JSON facility samples; no synthetic readings.",
-                }
-            )
-        client.subscribe(topic)
-        client.loop_forever()
+            _state.update({"status": status, "connected": status == "LIVE"})
+            if error or status == "LIVE":
+                _state["last_error"] = error
 
-    _thread = threading.Thread(target=_run, name="facility-mqtt", daemon=True)
-    _thread.start()
+    def _on_connect(c, _u, _f, rc, *_extra) -> None:
+        code = rc if isinstance(rc, int) else getattr(rc, "value", 1)
+        if code != 0:
+            _set("ERROR", f"Broker refused the connection (code {code})")
+            return
+        c.subscribe(topic)  # here, so it is renewed after every reconnect
+        _set("LIVE")
+
+    client.on_connect = _on_connect
+    client.on_disconnect = lambda *_a: _set("ERROR", "Disconnected from broker; retrying")
+    client.on_connect_fail = lambda *_a: _set("ERROR", "Broker not reachable; retrying")
+    client.on_message = _on_message
+    with _lock:
+        _state.update(
+            {
+                "status": "CONNECTING",
+                "broker": f"{broker}:{port}",
+                "topic": topic,
+                "connected": False,
+                "note": "Subscribes to JSON facility samples; no synthetic readings.",
+            }
+        )
+    client.reconnect_delay_set(min_delay=1, max_delay=30)
+    client.connect_async(broker, port, keepalive=60)
+    client.loop_start()  # retries the first connection too
+    _client = client
 
 
 def stop_mqtt_subscriber() -> None:
@@ -152,6 +148,7 @@ def stop_mqtt_subscriber() -> None:
     if _client is not None:
         try:
             _client.disconnect()
+            _client.loop_stop()
         except Exception:
             pass
         _client = None

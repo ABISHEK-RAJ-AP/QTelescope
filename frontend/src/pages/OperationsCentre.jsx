@@ -25,14 +25,14 @@ const SOURCES = ['centre', 'alerts', 'health', 'incidents'];
 const LANES = [
   ['ack', 'Acknowledgement', 'Open incidents and unowned alert groups.'],
   ['inv', 'Investigation', 'Degraded backends, stale collectors, or unknown health.'],
-  ['fix', 'Remediation', 'Advisory routing from the health engine.'],
+  ['fix', 'Remediation', 'Qubits to quarantine or recalibrate.'],
   ['info', 'Informational', 'Acknowledged alerts and lower-priority context.'],
 ];
 
 const LANE_EMPTY = {
   ack: 'No incidents or alert groups awaiting acknowledgement.',
   inv: 'No backends or collectors require investigation.',
-  fix: 'No advisory quarantine or recalibration items.',
+  fix: 'Nothing to quarantine or recalibrate.',
   info: 'No informational items in the queue.',
 };
 

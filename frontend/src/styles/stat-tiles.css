@@ -38,7 +38,7 @@
 /* One inline row; extra tiles scroll sideways and snap. */
 :is(.tm-kpis, .jm-kpis, .qm-kpis, .mc-kpis, .hv-kpis, .bk-kpis, .al-kpi-row, .cs-kpis, .page-kpi-grid, .ot-stats)[class] {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 12px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
@@ -46,7 +46,7 @@
   scrollbar-width: thin;
 }
 :is(.tm-kpis, .jm-kpis, .qm-kpis, .mc-kpis, .hv-kpis, .bk-kpis, .al-kpi-row, .cs-kpis, .page-kpi-grid, .ot-stats)[class] > * {
-  flex: 1 0 max(200px, calc((100% - 36px) / 4));
+  flex: 1 1 150px;
   min-width: 0;
   scroll-snap-align: start;
 }

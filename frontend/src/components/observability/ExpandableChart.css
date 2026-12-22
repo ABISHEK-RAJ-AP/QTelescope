@@ -1,0 +1,3 @@
+.xc { position: relative; min-width: 0; }
+.xc__btn { position: absolute; top: 0; right: 0; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card); color: var(--text-muted); cursor: pointer; }
+.xc__btn:hover, .xc__btn:focus-visible { color: var(--accent-cyan); border-color: var(--accent-cyan); }

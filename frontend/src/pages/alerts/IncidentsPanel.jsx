@@ -1,3 +1,5 @@
+import { ArrowRight } from 'lucide-react';
+import { IconAction } from '../../components/ui/IconAction.jsx';
 import React from 'react';
 import { BackendNavLink } from './BackendNavLink.jsx';
 import { EnterpriseDataTable } from '../../components/observability/EnterpriseDataTable.jsx';
@@ -32,9 +34,6 @@ export function IncidentsPanel({ alerts, filteredIncidents, incActions, incCur, 
                 hideToolbar
                 rows={filteredIncidents.map((inc) => {
                   const { backendLabel, rule } = parseIncidentTitle(inc.title);
-                  const activeNow = alerts.filter(
-                    (a) => a.backend_id === inc.backend_id && String(inc.title).endsWith(a.alert_type) && a.status === 'ACTIVE',
-                  ).length;
                   return {
                     id: inc.incident_id,
                     backend_id: inc.backend_id,
@@ -43,7 +42,7 @@ export function IncidentsPanel({ alerts, filteredIncidents, incActions, incCur, 
                     severity_rank: sevRank(inc.severity),
                     severity: inc.severity,
                     status: inc.status,
-                    alerts_label: `${inc.alert_count} (${activeNow} active)`,
+                    alerts_label: `${inc.alert_count} (${inc.active_alert_count ?? 0} active)`,
                     alert_count: inc.alert_count,
                     owner: inc.owner || inc.acknowledged_by || 'No owner',
                     detected_sort: toMs(inc.first_detected_at) ?? 0,
@@ -87,7 +86,7 @@ export function IncidentsPanel({ alerts, filteredIncidents, incActions, incCur, 
                     render: (row) => (
                       <div className="dvt-actions al-actions" onClick={stopRow} onKeyDown={stopRow}>
                         {incActions(row._inc)}
-                        <button type="button" className="btn btn-secondary btn--xs" onClick={() => openIncident(row.id)}>Open workspace</button>
+                        <IconAction icon={ArrowRight} label="Open" onClick={() => openIncident(row.id)} />
                       </div>
                     ),
                   },
@@ -142,7 +141,7 @@ export function IncidentsPanel({ alerts, filteredIncidents, incActions, incCur, 
                       <div><dt>Last activity</dt><dd className="al-nowrap" title={formatIST(inc.last_detected_at, false)}>{activity}</dd></div>
                     </dl>
                     <footer className="al-inc-card__foot" onClick={stopRow} onKeyDown={stopRow}>
-                      <button type="button" className="btn btn-secondary btn--xs" onClick={() => openIncident(inc.incident_id)}>Open workspace</button>
+                      <IconAction icon={ArrowRight} label="Open workspace" onClick={() => openIncident(inc.incident_id)} />
                       <div className="al-actions">{incActions(inc)}</div>
                     </footer>
                   </article>

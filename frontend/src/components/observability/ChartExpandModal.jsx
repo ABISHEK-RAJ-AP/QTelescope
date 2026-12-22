@@ -12,12 +12,12 @@ export function ChartExpandModal({ title, question, onClose, children }) {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     document.body.classList.add('chart-expand-open');
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); onClose(); } };
+    window.addEventListener('keydown', onKey, true);
     return () => {
       document.body.style.overflow = prev;
       document.body.classList.remove('chart-expand-open');
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
     };
   }, [onClose]);
 

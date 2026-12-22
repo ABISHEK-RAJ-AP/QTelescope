@@ -422,3 +422,12 @@
 
 /* Keep backend names on one line in tables so rows stay a single height. */
 .al-table .al-backend-link { white-space: nowrap; }
+
+.al-handled { display: flex; gap: 8px; align-items: center; margin-top: 2px; }
+.al-handled span, .al-comment-btn { display: inline-flex; align-items: center; gap: 4px; }
+
+.al-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.al-compare > div { padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 10px; }
+.al-compare span { display: block; font-size: 12px; color: var(--text-muted); }
+.al-compare strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.al-compare__bad { color: var(--accent-rose); }

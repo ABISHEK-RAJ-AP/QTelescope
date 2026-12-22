@@ -40,7 +40,12 @@ class HardwareDiscoveryEngine:
 
         onprem_adapter = OnPremiseProviderAdapter(endpoint_url=settings.ONPREM_QPU_URL)
         if airgap_mode_enabled():
-            return [("cdac_quantum", onprem_adapter, "C-DAC on-prem (air-gap profile)")]
+            local = [("cdac_quantum", onprem_adapter, "C-DAC on-prem (air-gap profile)")]
+            # A site-hosted Rigetti system is local too; only the public cloud endpoint is off limits.
+            rigetti_base = os.getenv("RIGETTI_QCS_API_BASE", "").strip()
+            if rigetti_base and "api.qcs.rigetti.com" not in rigetti_base:
+                local.append(("rigetti_quantum", RigettiProviderAdapter(), "Rigetti on-prem (air-gap profile)"))
+            return local
 
         # 1. IBM Quantum Probe (Flagship Superconducting Transmon)
         ibm_token = settings.IBM_QUANTUM_TOKEN or os.getenv("IBM_QUANTUM_TOKEN", "")

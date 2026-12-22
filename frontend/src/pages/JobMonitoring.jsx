@@ -115,13 +115,11 @@ function JobCalibrationContext({ jobId }) {
 }
 
 function JobDrawerBody({ job, nav }) {
-  const m = meta(job.status);
   const queueWait = jobQueueWaitS(job);
   const timeline = [
     { label: 'Submitted', value: formatIST(job.submitted_at), known: true },
     { label: 'Started', value: job.started_at ? formatIST(job.started_at) : 'Not recorded', known: Boolean(job.started_at) },
     { label: 'Finished', value: job.completed_at ? formatIST(job.completed_at) : 'Not recorded', known: Boolean(job.completed_at) },
-    { label: 'Current state', value: `${m.label}${m.terminal ? '' : ' (in progress)'}`, known: true },
   ];
   return (
     <DetailModalBody>
@@ -132,25 +130,18 @@ function JobDrawerBody({ job, nav }) {
         <DetailModalTimeline items={timeline} />
       </DetailModalSection>
       <DetailModalSection title="Execution record">
-        <p className="page-hint" style={{ marginTop: 0 }}>{COPY.jobs.forensicsHint}</p>
         <DetailModalDl>
-          <DetailModalRow label="Job ID">{job.job_id}</DetailModalRow>
-          <DetailModalRow label="Backend">{job.backend_id}</DetailModalRow>
           <DetailModalRow label="Queue wait">{fmtDur(queueWait)}</DetailModalRow>
           <DetailModalRow label="Execution time">{fmtDur(job.runtime)}</DetailModalRow>
           {job.runtime_source && <DetailModalRow label="Runtime source">
             {job.runtime_source === 'timestamps' ? 'Start to finish' : 'Recorded duration'}
           </DetailModalRow>}
           <DetailModalRow label="Calibration at submit">{job.calibration_identifier || <Empty />}</DetailModalRow>
-          <DetailModalRow label={COPY.jobs.shots}>{job.shots ?? <Empty />}</DetailModalRow>
-          <DetailModalRow label={COPY.jobs.circuitDepth}>{job.circuit_depth ?? <Empty />}</DetailModalRow>
-          <DetailModalRow label={COPY.jobs.twoQ}>{job.n_two_qubit_gates ?? <Empty />}</DetailModalRow>
-          <DetailModalRow label={COPY.jobs.layout}>
-            {Array.isArray(job.initial_layout) ? job.initial_layout.join(', ') : '—'}
-          </DetailModalRow>
-          <DetailModalRow label="Labels">
-            {formatJobLabels(job) || '—'}
-          </DetailModalRow>
+          {job.shots != null && <DetailModalRow label={COPY.jobs.shots}>{job.shots}</DetailModalRow>}
+          {job.circuit_depth != null && <DetailModalRow label={COPY.jobs.circuitDepth}>{job.circuit_depth}</DetailModalRow>}
+          {job.n_two_qubit_gates != null && <DetailModalRow label={COPY.jobs.twoQ}>{job.n_two_qubit_gates}</DetailModalRow>}
+          {Array.isArray(job.initial_layout) && <DetailModalRow label={COPY.jobs.layout}>{job.initial_layout.join(', ')}</DetailModalRow>}
+          {formatJobLabels(job) && <DetailModalRow label="Labels">{formatJobLabels(job)}</DetailModalRow>}
         </DetailModalDl>
       </DetailModalSection>
       <DetailModalSection title="Calibration in force">
@@ -289,7 +280,7 @@ export const JobMonitoring = () => {
       submitted_sort: parseDate(j.submitted_at)?.getTime() ?? 0,
       runtime: j.runtime ?? -1,
       runtime_label: fmtDur(j.runtime),
-      failure_reason: j.failure_reason || 'None',
+      failure_reason: j.failure_reason || '—',
       _job: j,
     })),
     [filtered, label],

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUp, ArrowDown, Eye, CheckCircle2 } from 'lucide-react';
+import { ArrowUp, ArrowDown, Eye, CheckCircle2, MessageSquare, Search } from 'lucide-react';
+import { IconAction } from '../components/ui/IconAction.jsx';
 
 import { PageRefreshCluster } from '../components/ui/PageRefreshCluster.jsx';
 import { OpsMonthCalendar } from '../components/observability/OpsMonthCalendar.jsx';
@@ -445,7 +446,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
       investigate: { title: 'Start investigating?', body: inc.title, confirm: 'Investigate', fn: () => api.investigateIncident(inc.incident_id), ok: 'Incident marked as under investigation.' },
       resolve: {
         title: 'Resolve incident?',
-        body: `${inc.title} — closes the incident record. Linked alerts are not auto-resolved.`,
+        body: `${inc.title} — linked alerts stay open.`,
         confirm: 'Resolve',
         danger: true,
         input: 'Resolution notes (optional)',
@@ -506,47 +507,19 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
   const openCritInc = openIncidents.filter((i) => i.severity === 'CRITICAL').length;
   const unassignedInc = openIncidents.filter((i) => !i.owner && !i.acknowledged_by).length;
 
-  const rowActions = (a, { compact = false } = {}) => (
+  const rowActions = (a) => (
     <>
-      {a.status === 'ACTIVE' && perms.canAckAlerts && (
-        <button
-          type="button"
-          className={compact ? 'al-icon-btn' : 'btn btn-secondary btn--xs'}
-          title="Acknowledge"
-          aria-label="Acknowledge"
-          onClick={() => bulk('acknowledge', [a])}
-        >
-          {compact ? <Eye size={16} aria-hidden /> : 'Ack'}
-        </button>
-      )}
-      {a.status !== 'RESOLVED' && perms.canResolveAlerts && (
-        <button
-          type="button"
-          className={compact ? 'al-icon-btn al-icon-btn--primary' : 'btn btn-secondary btn--xs'}
-          title="Resolve"
-          aria-label="Resolve"
-          onClick={() => bulk('resolve', [a])}
-        >
-          {compact ? <CheckCircle2 size={16} aria-hidden /> : 'Resolve'}
-        </button>
-      )}
+      {a.status === 'ACTIVE' && perms.canAckAlerts && <IconAction icon={Eye} label="Acknowledge" tone="primary" onClick={() => bulk('acknowledge', [a])} />}
+      {a.status !== 'RESOLVED' && perms.canResolveAlerts && <IconAction icon={CheckCircle2} label="Resolve" tone="ok" onClick={() => bulk('resolve', [a])} />}
     </>
   );
 
   const incActions = (inc) => (
     <>
-      {inc.status === 'OPEN' && perms.canManageIncidents && (
-        <button type="button" className="btn btn-secondary btn--xs" onClick={() => incAction(inc, 'acknowledge')}>Ack</button>
-      )}
-      {inc.status === 'ACKNOWLEDGED' && perms.canManageIncidents && (
-        <button type="button" className="btn btn-secondary btn--xs" onClick={() => incAction(inc, 'investigate')}>Investigate</button>
-      )}
-      {inc.status !== 'RESOLVED' && perms.canResolveIncidents && (
-        <button type="button" className="btn btn-secondary btn--xs" onClick={() => incAction(inc, 'resolve')}>Resolve</button>
-      )}
-      {perms.canComment && (
-        <button type="button" className="btn btn-secondary btn--xs" onClick={() => incAction(inc, 'comment')}>Comment</button>
-      )}
+      {inc.status === 'OPEN' && perms.canManageIncidents && <IconAction icon={Eye} label="Acknowledge" tone="primary" onClick={() => incAction(inc, 'acknowledge')} />}
+      {inc.status === 'ACKNOWLEDGED' && perms.canManageIncidents && <IconAction icon={Search} label="Investigate" tone="primary" onClick={() => incAction(inc, 'investigate')} />}
+      {inc.status !== 'RESOLVED' && perms.canResolveIncidents && <IconAction icon={CheckCircle2} label="Resolve" tone="ok" onClick={() => incAction(inc, 'resolve')} />}
+      {perms.canComment && <IconAction icon={MessageSquare} label={`Comment (${(inc.comments || []).length})`} count={(inc.comments || []).length} onClick={() => incAction(inc, 'comment')} />}
     </>
   );
 
@@ -585,54 +558,9 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
         <button type="button" className="al-kpi al-kpi--glass" onClick={() => onViewChange?.('incidents')}>
           <span className="al-kpi__label">Open incidents</span>
           <span className="al-kpi__value"><AnimatedNumber value={openIncidents.length} /></span>
-          <span className="al-kpi__hint">{openCritInc} critical · {openIncidents.length - openCritInc} other</span>
-        </button>
-        <button
-          type="button"
-          className={`al-kpi al-kpi--glass${unassignedInc === 0 ? ' is-locked' : ''}`}
-          disabled={unassignedInc === 0}
-          title={unassignedInc === 0 ? 'All open incidents have an owner' : 'Show unassigned incidents'}
-          onClick={() => onViewChange?.('incidents')}
-        >
-          <span className="al-kpi__label">Unassigned</span>
-          <span className="al-kpi__value"><AnimatedNumber value={unassignedInc} /></span>
-          <span className="al-kpi__hint">{unassignedInc === 0 ? 'All assigned' : 'Needs an owner'}</span>
+          <span className="al-kpi__hint">{openCritInc} critical · {unassignedInc ? `${unassignedInc} unassigned` : 'all assigned'}</span>
         </button>
       </section>
-
-      <CollapsibleSection
-        id="al-cal-section"
-        title={calTitle}
-        help="Grouped by day — open a day to inspect alerts and incidents."
-        className="card al-cal-embed al-card al-cal-compact"
-        defaultOpen={false}
-      >
-        <div className="al-pad al-cal-compact__body">
-          <OpsMonthCalendar
-            layout="stacked"
-            variant="default"
-            dayDetailMode="modal"
-            title={calTitle}
-            showTitle={false}
-            events={calEvents}
-            onOpenEvent={(ev) => {
-              if (typeof ev?.open === 'function') ev.open();
-              else if (ev?.kind === 'Incident') openIncident(ev.id);
-              else openAlert(ev.id);
-            }}
-            canAckAlerts={perms.canAckAlerts}
-            canResolveAlerts={perms.canResolveAlerts}
-            onAckAlert={(ev) => {
-              const a = alertById.get(ev.id);
-              if (a) bulk('acknowledge', [a]);
-            }}
-            onResolveAlert={(ev) => {
-              const a = alertById.get(ev.id);
-              if (a) bulk('resolve', [a]);
-            }}
-          />
-        </div>
-      </CollapsibleSection>
 
       {view === 'incidents' ? (
         <IncidentsPanel
@@ -698,7 +626,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
             toggleExpand={toggleExpand}
           />
 
-          <CollapsibleSection id="al-chart-h" title="New detections · last 24 hours" help="New alerts per hour (IST) by severity." className="card al-card al-pad al-chart-card" defaultOpen>
+          <CollapsibleSection id="al-chart-h" title="New detections · last 24 hours" help="New alerts per hour (IST) by severity." className="card al-card al-pad al-chart-card" defaultOpen={false}>
             <QtECharts option={trendOption} style={{ height: 220, width: '100%' }} />
           </CollapsibleSection>
 
@@ -716,6 +644,40 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
 
         </>
       )}
+
+      <CollapsibleSection
+        id="al-cal-section"
+        title={calTitle}
+        help="Grouped by day — open a day to inspect alerts and incidents."
+        className="card al-cal-embed al-card al-cal-compact"
+        defaultOpen={false}
+      >
+        <div className="al-pad al-cal-compact__body">
+          <OpsMonthCalendar
+            layout="stacked"
+            variant="default"
+            dayDetailMode="modal"
+            title={calTitle}
+            showTitle={false}
+            events={calEvents}
+            onOpenEvent={(ev) => {
+              if (typeof ev?.open === 'function') ev.open();
+              else if (ev?.kind === 'Incident') openIncident(ev.id);
+              else openAlert(ev.id);
+            }}
+            canAckAlerts={perms.canAckAlerts}
+            canResolveAlerts={perms.canResolveAlerts}
+            onAckAlert={(ev) => {
+              const a = alertById.get(ev.id);
+              if (a) bulk('acknowledge', [a]);
+            }}
+            onResolveAlert={(ev) => {
+              const a = alertById.get(ev.id);
+              if (a) bulk('resolve', [a]);
+            }}
+          />
+        </div>
+      </CollapsibleSection>
 
       <AlertDrawer
         drawerId={drawerId}

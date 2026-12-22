@@ -3,6 +3,7 @@ import logging
 import os
 from typing import Any, Dict, List, Optional
 from urllib.error import HTTPError, URLError
+from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from app.core.config import settings
@@ -140,23 +141,44 @@ class OnPremiseProviderAdapter(BaseProviderAdapter):
             "status_message": "Controller unreachable" if not self.is_connected else "Not found",
         }
 
+    def _optional(self, backend_id: str, name: str) -> Any:
+        """GET {base}/backends/{id}/{name}; None when the controller does not serve it."""
+        if not self.is_connected:
+            return None
+        url = f"{self.endpoint_url}/backends/{quote(backend_id, safe='')}/{name}"
+        try:
+            return self._get_json(url)
+        except (HTTPError, URLError, TimeoutError, ValueError, OSError) as err:
+            logger.info("On-prem %s not available: %s", url, err)
+            return None
+
     def get_backend_properties(self, backend_id: str) -> Dict[str, Any]:
         if settings.ENABLE_MOCK_DATA and not self.is_connected:
             return get_mock_backend_properties(backend_id)
+        data = self._optional(backend_id, "properties")
+        data = data if isinstance(data, dict) else {}
         return {
             "backend_id": backend_id,
-            "calibration_timestamp": None,
-            "qubits": [],
-            "gates": [],
-            "general_properties": {},
+            "calibration_timestamp": data.get("calibration_timestamp"),
+            "qubits": [q for q in data.get("qubits") or [] if isinstance(q, dict) and "qubit_index" in q],
+            "gates": [g for g in data.get("gates") or [] if isinstance(g, dict) and g.get("qubits")],
+            "general_properties": data.get("general_properties") or {},
         }
 
     def get_connectivity(self, backend_id: str) -> List[Dict[str, Any]]:
         if settings.ENABLE_MOCK_DATA and not self.is_connected:
             return get_mock_connectivity(backend_id)
-        return []
+        data = self._optional(backend_id, "connectivity")
+        rows = data.get("edges") if isinstance(data, dict) else data
+        return [e for e in rows or [] if isinstance(e, dict) and len(e.get("qubits") or []) == 2]
 
     def get_jobs(self, backend_id: str, limit: int = 15) -> List[Dict[str, Any]]:
         if settings.ENABLE_MOCK_DATA and not self.is_connected:
             return get_mock_jobs(backend_id, limit=limit)
-        return []
+        data = self._optional(backend_id, "jobs")
+        rows = data.get("jobs") if isinstance(data, dict) else data
+        return [
+            {**j, "backend_id": backend_id}
+            for j in rows or []
+            if isinstance(j, dict) and j.get("job_id") and j.get("status") and j.get("submitted_at")
+        ][:limit]

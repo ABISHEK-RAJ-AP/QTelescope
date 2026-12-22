@@ -1,3 +1,4 @@
+import { ExpandableChart } from '../components/observability/ExpandableChart.jsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
@@ -88,7 +89,7 @@ function QueueDrawerBody({ q, an, hist, jobs, nav }) {
           <DetailModalRow label="Peak pending / wait">{an?.pending_max ?? <Empty />} / {fmtSecs(an?.wait_max_s)}</DetailModalRow>
           <DetailModalRow label="Mean pending / wait">{an?.pending_mean ?? <Empty />} / {fmtSecs(an?.wait_mean_s)}</DetailModalRow>
           <DetailModalRow label="Samples">{an?.samples ?? 0}</DetailModalRow>
-          <DetailModalRow label="Telemetry source"><SourceTag source={an?.telemetry_source_latest} /></DetailModalRow>
+          {an?.telemetry_source_latest && <DetailModalRow label="Telemetry source"><SourceTag source={an.telemetry_source_latest} /></DetailModalRow>}
           <DetailModalRow label="Trend">{q.trend}</DetailModalRow>
           <DetailModalRow label="Operational status">{q.operational_status}</DetailModalRow>
         </DetailModalDl>
@@ -96,7 +97,7 @@ function QueueDrawerBody({ q, an, hist, jobs, nav }) {
       <DetailModalSection title="History">
         {(hist || []).length < 2
           ? <p className="page-hint">{COPY.queue.sparseTrend}</p>
-          : <QtECharts option={option} style={{ height: 220 }} />}
+          : <ExpandableChart title={`${q.backend_name || q.backend_id} queue`} option={option} height={220} />}
       </DetailModalSection>
       <DetailModalSection title="Job records for this backend">
         {jobs == null ? <p className="page-hint">Job records unavailable.</p> : (

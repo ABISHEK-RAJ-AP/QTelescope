@@ -525,3 +525,18 @@
 }
 .bd-jobs-head { justify-content: flex-start; gap: 12px; flex-wrap: wrap; }
 .bd-jobs-head .bk-muted { margin-right: auto; }
+
+/* Workspace header: title + icon links, then one aligned status strip. */
+.bd-head { gap: 14px; }
+.bd-head__row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.bd-head .bd-meta { margin: 4px 0 0; color: var(--text-muted); font-size: 0.9375rem; }
+.bd-icons { display: flex; gap: 8px; }
+.bd-head .bd-facts { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0; border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; }
+.bd-head .bd-facts > div { border: 0; border-radius: 0; background: none; padding: 10px 14px; box-shadow: 1px 0 0 var(--border-color), 0 1px 0 var(--border-color); }
+.bd-facts__sub { font-size: 0.8125rem; font-weight: 400; color: var(--text-muted); }
+.bd-overview-kpis.bk-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.bk-spark-wrap { position: relative; }
+.bk-spark__expand { position: absolute; top: -2px; right: -2px; display: inline-flex; padding: 3px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-card); color: var(--text-muted); cursor: pointer; }
+.bk-spark__expand:hover, .bk-spark__expand:focus-visible { color: var(--accent-cyan); border-color: var(--accent-cyan); }
+
+button.bd-cell { font: inherit; cursor: pointer; }

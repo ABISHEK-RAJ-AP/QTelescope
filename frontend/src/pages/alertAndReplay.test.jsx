@@ -41,7 +41,7 @@ describe('alert investigation', () => {
     expect(screen.queryByText('T1 coherence (µs)')).not.toBeInTheDocument();
   });
 
-  it('offers independent links to warnings and incidents from an alert detail', async () => {
+  it('offers independent links to alerts and incidents from an alert detail', async () => {
     const url = '/app/alerts/detail/a2?backend=qpu&alert=a2';
     render(
       <MemoryRouter initialEntries={[url]}>
@@ -49,13 +49,13 @@ describe('alert investigation', () => {
           currentUser={{ role: 'Admin' }} location={{ pathname: '/app/alerts/detail/a2' }} />
       </MemoryRouter>,
     );
-    expect(await screen.findByRole('link', { name: 'Warnings' }))
-      .toHaveAttribute('href', '/app/alerts?backend=qpu&view=alerts&severity=WARNING&status=ACTIVE');
+    expect(await screen.findByRole('link', { name: 'Alerts' }))
+      .toHaveAttribute('href', '/app/alerts?backend=qpu&view=alerts&status=ACTIVE');
     expect(screen.getByRole('link', { name: 'Incidents' }))
       .toHaveAttribute('href', '/app/alerts/incidents?backend=qpu');
   });
 
-  it('switches from incidents to warnings even when incidents are the saved default', async () => {
+  it('switches from incidents to alerts even when incidents are the saved default', async () => {
     function Workspace() {
       const location = useLocation();
       const navigate = useNavigate();
@@ -71,11 +71,11 @@ describe('alert investigation', () => {
     api.getBackends.mockResolvedValue([]);
     render(<MemoryRouter initialEntries={['/app/alerts/incidents']}><Workspace /></MemoryRouter>);
     expect(screen.getByRole('link', { name: 'Incidents' })).toHaveAttribute('aria-current', 'page');
-    fireEvent.click(screen.getByRole('link', { name: 'Warnings' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Alerts' }));
     fireEvent.click(screen.getByRole('button', { name: 'Load saved preference' }));
-    expect(screen.getByRole('link', { name: 'Warnings' })).toHaveAttribute('aria-current', 'page');
-    fireEvent.click(screen.getByRole('link', { name: 'Active alerts' }));
-    expect(screen.getByRole('link', { name: 'Active alerts' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Alerts' })).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(screen.getByRole('link', { name: 'Alerts' }));
+    expect(screen.getByRole('link', { name: 'Alerts' })).toHaveAttribute('aria-current', 'page');
   });
 });
 

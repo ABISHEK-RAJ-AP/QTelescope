@@ -9,7 +9,7 @@ import { useTheme } from '../components/ui/ThemeProvider';
 import { ChartPanel } from '../components/observability/ChartPanel.jsx';
 import { InfoTooltip } from '../components/observability/InfoTooltip.jsx';
 import { EmptyState } from '../components/observability/EmptyState.jsx';
-import { getChartTheme, baseTooltip, getChartSemanticColors, getChartInkColor } from '../components/observability/chartTheme.js';
+import { getChartTheme, baseTooltip } from '../components/observability/chartTheme.js';
 import { buildBackendDetailsPath } from '../lib/investigationLinks.js';
 import { usePageActions } from '../context/PageActionsContext.jsx';
 import { formatISTTime } from '../utils/time';
@@ -111,67 +111,6 @@ export const EnvironmentPage = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [samples, activeChannel, backends]);
 
-  const coverageHeat = useMemo(() => {
-    const ys = backendIds.map((id) => backendName(id));
-    const xs = channels;
-    const cellVal = (id, c) => {
-      const s = latest[`${id}|${c}`];
-      if (!s) return 0;
-      return sourceTone(s.source) === 'derived' ? 2 : 1;
-    };
-    return {
-      ys,
-      xs,
-      data: backendIds.flatMap((id, y) => channels.map((c, x) => [x, y, cellVal(id, c)])),
-    };
-  }, [backendIds, channels, latest, backends]);
-
-  const heatOption = useMemo(() => {
-    const t = getChartTheme(resolved === 'dark');
-    return {
-      grid: { left: 120, right: 16, top: 16, bottom: 48 },
-      tooltip: {
-        ...baseTooltip(resolved === 'dark'),
-        trigger: 'item',
-        formatter: (p) => {
-          const b = backendIds[p.data[1]];
-          const ch = channels[p.data[0]];
-          const s = latest[`${b}|${ch}`];
-          if (!s) return `${backendName(b)} · ${ch}<br/>No sample`;
-          const d = display(s);
-          return `${backendName(b)} · ${ch}<br/>${d.text}<br/>${sourceLabel(s.source)} · ${formatISTTime(s.timestamp)}`;
-        },
-      },
-      xAxis: { type: 'category', data: coverageHeat.xs, axisLabel: { color: t.textColor, rotate: 30, fontSize: 10 }, axisLine: { lineStyle: { color: t.axisLine } } },
-      yAxis: { type: 'category', data: coverageHeat.ys, axisLabel: { color: t.textColor, width: 110, overflow: 'truncate' }, axisLine: { lineStyle: { color: t.axisLine } } },
-      visualMap: {
-        type: 'piecewise', orient: 'horizontal', left: 'center', bottom: 0, textStyle: { color: t.textColor },
-        pieces: (() => {
-          const sem = getChartSemanticColors();
-          return [
-            { value: 0, label: '— none', color: sem.unknown },
-            { value: 1, label: '✓ imported', color: sem.accent },
-            { value: 2, label: '◔ derived', color: sem.warn },
-          ];
-        })(),
-        dimension: 2,
-      },
-      series: [{
-        type: 'heatmap',
-        data: coverageHeat.data,
-        label: { show: backendIds.length * channels.length <= 40, formatter: (p) => ['—', '✓', '◔'][p.data[2]], color: getChartInkColor(), fontSize: 10 },
-        itemStyle: { borderColor: t.splitColor, borderWidth: 1 },
-      }],
-    };
-  }, [coverageHeat, resolved, backendIds, channels, latest, backends]);
-
-  const onHeatClick = (p) => {
-    const ch = channels[p?.data?.[0]];
-    const b = backendIds[p?.data?.[1]];
-    if (ch) setChannel(ch);
-    if (b) nav({ pathname: buildBackendDetailsPath(b), search: `?backend=${encodeURIComponent(b)}` });
-  };
-
   const option = useMemo(() => {
     const t = getChartTheme(resolved === 'dark');
     const unit = samples.find((s) => s.channel === activeChannel)?.unit || '';
@@ -228,6 +167,7 @@ export const EnvironmentPage = () => {
             </InfoTooltip>
           </h3>
           <span className="env-coverage">{covered} / {backendIds.length * channels.length} sampled</span>
+          <span className="env-coverage" title="Live facility feed over MQTT">MQTT: {{ LIVE: 'connected', DISABLED: 'not set up', CONNECTING: 'connecting', ERROR: 'not connected', NEEDS_CLIENT: 'client missing', STOPPED: 'stopped' }[mqttStatus] || mqttStatus}</span>
           {ingestStatus?.inbox_pending_files > 0 && (
             <span className="env-coverage">{ingestStatus.inbox_pending_files} inbox pending</span>
           )}
@@ -237,60 +177,52 @@ export const EnvironmentPage = () => {
             const res = await api.scanEnvironmentInbox();
             setMsg(`Inbox: ${res.files_processed} file(s), ${res.records_added} record(s).`);
             load();
-          }}><Inbox size={18} aria-hidden /></button>
-          <button type="button" className="env-icon-btn" title="Import JSON file" aria-label="Import JSON" onClick={() => fileRef.current?.click()}><Upload size={18} aria-hidden /></button>
-          <button type="button" className="env-icon-btn" title="Download import template" aria-label="Download template" onClick={async () => downloadJson('environment_template.json', await api.getEnvironmentTemplate())}><FileJson size={18} aria-hidden /></button>
-          <button type="button" className="env-icon-btn" title="Export all samples" aria-label="Export JSON" onClick={async () => downloadJson('environment_export.json', await api.exportEnvironment())}><Download size={18} aria-hidden /></button>
-          <button type="button" className="env-icon-btn" title="Collector settings" aria-label="Admin collectors" onClick={() => nav('/app/admin/collectors')}><Settings size={18} aria-hidden /></button>
+          }}><Inbox size={18} aria-hidden /><span>Scan inbox</span></button>
+          <button type="button" className="env-icon-btn" title="Import JSON file" aria-label="Import JSON" onClick={() => fileRef.current?.click()}><Upload size={18} aria-hidden /><span>Import</span></button>
+          <button type="button" className="env-icon-btn" title="Download import template" aria-label="Download template" onClick={async () => downloadJson('environment_template.json', await api.getEnvironmentTemplate())}><FileJson size={18} aria-hidden /><span>Template</span></button>
+          <button type="button" className="env-icon-btn" title="Export all samples" aria-label="Export JSON" onClick={async () => downloadJson('environment_export.json', await api.exportEnvironment())}><Download size={18} aria-hidden /><span>Export</span></button>
+          <button type="button" className="env-icon-btn" title="Collector settings" aria-label="Admin collectors" onClick={() => nav('/app/admin/collectors')}><Settings size={18} aria-hidden /><span>Settings</span></button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={onFile} />
         </div>
         {msg && <p className="page-status-msg" role="status">{msg}</p>}
       </section>
 
-      <ChartPanel
-        title="Coverage map"
-        question="Imported vs derived samples by backend and channel."
-        sourceKind="imported"
-        state={backendIds.length && channels.length ? 'ready' : 'empty'}
-        emptyMessage="No backends or sensor channels are configured yet."
-        minHeight={320}
-      >
-        <QtECharts option={heatOption} style={{ height: Math.max(280, backendIds.length * 36 + 80), width: '100%' }} onEvents={{ click: onHeatClick }} notMerge />
-      </ChartPanel>
-
-      <details className="card env-matrix-details" style={{ padding: 0 }}>
-        <summary className="env-matrix-head">
+      <section className="card env-matrix-details" style={{ padding: 0 }}>
+        <div className="env-matrix-head">
           <h3 className="chart-panel__title env-sources__title">
-            Coverage by backend and channel
+            Latest reading by channel
             <InfoTooltip label="What each cell shows">
-              Latest value, age, and source. Imported values came from a file or API push. Derived values come from calibration snapshots, not facility sensors.
-              Empty cells mean no sample (not a nominal reading). Stale: older than {STALE_HOURS} h.
-              Facility channels have no alert thresholds, so OK/breach is not shown.
+              Imported values came from a file or API push. Derived values come from calibration snapshots, not facility sensors.
+              A dash means no sample. Stale: older than {STALE_HOURS} h. Facility channels have no alert thresholds.
             </InfoTooltip>
           </h3>
-        </summary>
+        </div>
         <div className="env-matrix-wrap">
           <table className="env-matrix">
             <thead>
-              <tr><th scope="col">Backend</th>{channels.map((c) => <th scope="col" key={c}>{formatEnvChannel(c)}</th>)}</tr>
-            </thead>
-            <tbody>
-              {backendIds.map((id) => (
-                <tr key={id}>
-                  <th scope="row">
+              <tr>
+                <th scope="col">Channel</th>
+                {backendIds.map((id) => (
+                  <th scope="col" key={id}>
                     <button type="button" className="env-link" onClick={() => nav({ pathname: buildBackendDetailsPath(id), search: `?backend=${encodeURIComponent(id)}` })}>{backendName(id)}</button>
                   </th>
-                  {channels.map((c) => {
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {channels.map((c) => (
+                <tr key={c}>
+                  <th scope="row">{formatEnvChannel(c)}</th>
+                  {backendIds.map((id) => {
                     const s = latest[`${id}|${c}`];
-                    if (!s) return <td key={c} className="env-cell env-cell--none" aria-label="No sample reported" title="No sample reported">—</td>;
+                    if (!s) return <td key={id} className="env-cell env-cell--none" aria-label="No sample reported" title="No sample reported">—</td>;
                     const d = display(s);
                     const stale = isStale(s.timestamp);
                     return (
-                      <td key={c} className={`env-cell env-cell--${sourceTone(s.source)}${stale ? ' env-cell--stale' : ''}`}>
+                      <td key={id} className={`env-cell env-cell--${sourceTone(s.source)}${stale ? ' env-cell--stale' : ''}`}>
                         <button type="button" className="env-cell__btn" onClick={() => setChannel(c)} title={`${sourceLabel(s.source)} · ${formatISTTime(s.timestamp)}`}>
                           <span className="env-cell__val">{d.text}</span>
-                          <span className="env-cell__meta">{age(s.timestamp)}{stale ? ' · stale' : ''}</span>
-                          <span className="env-cell__meta">{sourceTone(s.source) === 'derived' ? 'derived' : 'imported'}</span>
+                          <span className="env-cell__meta">{sourceTone(s.source) === 'derived' ? 'derived' : 'imported'} · {age(s.timestamp)}{stale ? ' · stale' : ''}</span>
                           {d.note && <span className="env-cell__warn">{d.note}</span>}
                         </button>
                       </td>
@@ -301,7 +233,7 @@ export const EnvironmentPage = () => {
             </tbody>
           </table>
         </div>
-      </details>
+      </section>
 
       <ChartPanel
         title={`History: ${activeChannel ? formatEnvChannel(activeChannel) : '—'}`}

@@ -113,7 +113,7 @@ export const DeviceCapabilities = () => {
           <h2 className="dc-title">
             Device capabilities
             <InfoTooltip label="About device capabilities">
-              Metric coverage by provider and backend. Export downloads the full fleet payload as JSON for scripts and evidence. It is not an API import.
+              Metric coverage by provider and backend. Export downloads the full fleet payload as JSON for scripts and evidence.
             </InfoTooltip>
           </h2>
           <p className="dc-sub">{devices.length} device{devices.length === 1 ? '' : 's'}</p>
@@ -121,7 +121,7 @@ export const DeviceCapabilities = () => {
         <button
           type="button"
           className="btn btn-secondary"
-          title="Download the fleet payload as JSON. Not an API import."
+          title="Download as JSON"
           onClick={() => downloadJson(`device-capabilities-${Date.now()}.json`, payload)}
         >
           Export JSON
@@ -256,7 +256,7 @@ export const DeviceCapabilities = () => {
                       <thead>
                         <tr>
                           <th>Name</th>
-                          <th>n</th>
+                          <th>Qubits</th>
                           <th>Fidelity</th>
                           <th>Duration (µs)</th>
                         </tr>
@@ -265,7 +265,7 @@ export const DeviceCapabilities = () => {
                         {(sheet.gates || []).slice(0, 24).map((op, i) => (
                           <tr key={`${op.name}-${i}`}>
                             <td>{op.name}</td>
-                            <td>{op.qubit_count ?? <Empty />}</td>
+                            <td>{op.qubits?.length ? op.qubits.join('–') : <Empty />}</td>
                             <td>{fmt(op.fidelity, 4)}</td>
                             <td>{fmt(op.duration_us, 3)}</td>
                           </tr>
