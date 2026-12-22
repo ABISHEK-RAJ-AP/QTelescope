@@ -9,16 +9,11 @@ export function parseDate(dateInput) {
   if (!dateInput) return null;
   if (dateInput instanceof Date) return isNaN(dateInput.getTime()) ? null : dateInput;
 
-  let str = String(dateInput).trim();
-  // If string has no timezone indicator and no 'Z', append 'Z' so it's parsed as UTC
-  if (!str.endsWith('Z') && !str.includes('+') && !str.includes('T')) {
-    str = str.replace(' ', 'T') + 'Z';
-  } else if (!str.endsWith('Z') && !str.includes('+') && str.includes('T')) {
-    str = str + 'Z';
-  }
-
-  const d = new Date(str);
-  return isNaN(d.getTime()) ? new Date(dateInput) : d;
+  const str = String(dateInput).trim().replace(/^(\d{4}-\d{2}-\d{2}) /, '$1T');
+  // Legacy API timestamps omit the UTC offset; preserve offsets when present.
+  const naiveTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(str);
+  const d = new Date(naiveTime ? `${str}Z` : str);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 /**

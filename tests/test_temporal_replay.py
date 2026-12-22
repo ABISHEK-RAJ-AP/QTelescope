@@ -49,7 +49,11 @@ def test_replay_uses_newest_telemetry_frames():
         timeline = build_replay_timeline(db, "ibm_test", limit=3)
         frames = timeline["frames"]
         assert len(frames) == 3
+        assert frames[-1]["at"] == "2025-01-01T04:00:00+00:00"
         assert frames[-1]["panels"]["queue"]["pending_jobs"] == 4
         assert frames[0]["panels"]["queue"]["pending_jobs"] == 2
+        only = build_replay_timeline(db, "ibm_test", limit=1)
+        assert only["frame_count"] == 1
+        assert only["frames"][0]["at"] == frames[-1]["at"]
     finally:
         db.close()

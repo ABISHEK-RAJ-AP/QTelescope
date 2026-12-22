@@ -1,7 +1,18 @@
+import React from 'react';
 import { parseAppPath } from '../appNav.js';
 import { DashboardHome, BackendInventory, BackendDetails, LiveTelemetry, CalibrationStatus, DriftAnalysis, HistoricalTrends, MetricsExplorer, TopologyExplorer, CalibrationTimeline, MetricsCoverage, BackendComparison, AnomalyMonitor, TemporalReplay, JobMonitoring, QueueMonitoring, ResourceHealth, PlacementAdvisor, EnvironmentPage, DeviceCapabilities, AlertsEvents, ReportsPage, AdministrationPage, OperationsCentre, PlatformHealth, OpsTimeline, UserSettings, IncidentDetailPage, AlertDetailPage, DesignSystemGallery } from '../appLazyPages.js';
 import { canSeeNavItem, visibleAdminNav } from '../lib/permissions.js';
 import { AccessDenied, NotFoundPage } from '../components/shell/RouteStatus.jsx';
+import { AlertWorkspaceNav } from '../pages/alerts/AlertWorkspaceNav.jsx';
+
+function alertsWorkspace(view, content) {
+  return (
+    <div className="page-stack">
+      <div className="al-view-bar"><AlertWorkspaceNav view={view} /></div>
+      {content}
+    </div>
+  );
+}
 
 export function ConsoleContent({ currentUser, onUserUpdate, mainTopic, backendSubTab, telemetrySubTab, executionSubTab, resourceSubTab, alertsView, adminSubTab, backendWorkspaceTab, selectedBackendId, selectedIncidentId, selectedAlertId, location, canConfigure, go, onNavigateAlerts, onNavigateJobs, onNavigateInventory, onNavigateBackend, onNavigateOperations, onNavigatePlatformHealth, onNavigateTimeline, onNavigateCompare, onNavigateResourceHealth, handleSelectBackend, openAlertInvestigation, openAlertDrift, openBackendWorkspace }) {
     if (parseAppPath(location.pathname).unmatched) {
@@ -88,7 +99,7 @@ export function ConsoleContent({ currentUser, onUserUpdate, mainTopic, backendSu
 
       case 'alerts':
         if (selectedAlertId) {
-          return (
+          return alertsWorkspace('alerts', (
             <AlertDetailPage
               alertId={selectedAlertId}
               currentUser={currentUser}
@@ -103,10 +114,10 @@ export function ConsoleContent({ currentUser, onUserUpdate, mainTopic, backendSu
               onInvestigateDrift={openAlertDrift}
               onOpenBackend={(backendId) => openBackendWorkspace(backendId, 'qubits')}
             />
-          );
+          ));
         }
         if (selectedIncidentId) {
-          return (
+          return alertsWorkspace('incidents', (
             <IncidentDetailPage
               incidentId={selectedIncidentId}
               currentUser={currentUser}
@@ -118,17 +129,18 @@ export function ConsoleContent({ currentUser, onUserUpdate, mainTopic, backendSu
                 selectedIncidentId: '',
               })}
             />
-          );
+          ));
         }
-        return (
+        return alertsWorkspace(alertsView, (
           <AlertsEvents
             view={alertsView}
             currentUser={currentUser}
             onOpenAlertWorkspace={(id) => go({ mainTopic: 'alerts', alertsView: 'alerts', selectedAlertId: id })}
             onOpenIncident={(id) => go({ mainTopic: 'alerts', alertsView: 'incidents', selectedIncidentId: id })}
-            onViewChange={(view) => go({
+            onViewChange={(view, alertFilters) => go({
               mainTopic: 'alerts',
               alertsView: view,
+              alertFilters,
               selectedIncidentId: '',
               selectedAlertId: '',
             })}
@@ -136,7 +148,7 @@ export function ConsoleContent({ currentUser, onUserUpdate, mainTopic, backendSu
             onInvestigateDrift={openAlertDrift}
             onOpenBackend={(backendId) => openBackendWorkspace(backendId, 'qubits')}
           />
-        );
+        ));
 
       case 'settings':
         return (

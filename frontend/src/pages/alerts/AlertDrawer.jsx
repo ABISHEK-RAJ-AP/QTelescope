@@ -5,13 +5,14 @@ import {
   DetailModalBody, DetailModalSection, DetailModalDl, DetailModalRow, DetailModalRelated, DetailModalHero, DetailModalCallout,
 } from '../../components/observability/DetailModalLayout.jsx';
 import { PageRelatedLink } from '../../components/observability/PageRelatedNav.jsx';
-import { isMetricThresholdAlert } from '../../lib/alertSemantics.js';
+import { getAlertSignalSpec, isMetricThresholdAlert } from '../../lib/alertSemantics.js';
+import { formatMetricValue } from '../../lib/formatMetricValue.js';
 import { buildDriftInvestigationLocation } from '../../lib/investigationLinks.js';
 import { formatBackendTitle } from '../../lib/displayLabels.js';
 import { formatIST } from '../../utils/time';
 import { SevBadge, StatusBadge } from '../opsShared.jsx';
 import { timelineTo, healthTo } from '../opsHelpers.js';
-import { num, ruleTitle } from './alertsHelpers.js';
+import { ruleTitle } from './alertsHelpers.js';
 import { Empty } from '../../components/ui/Empty.jsx';
 
 const FETCH_LIMIT = 500; // API max for /alerts
@@ -61,33 +62,35 @@ export function AlertDrawer({
       ) : (() => {
         const a = alert; const inc = relatedIncident(a);
         const metricBreach = isMetricThresholdAlert(a);
-        const ratio = metricBreach && a.threshold_value
+        const signal = getAlertSignalSpec(a);
+        const fmt = (v) => formatMetricValue(v, { decimals: signal?.decimals ?? 1, unit: signal?.unit });
+        const ratio = metricBreach && a.threshold_value > 0
           ? Math.min(1.5, Math.max(0, a.current_value / a.threshold_value))
           : null;
         return (
           <DetailModalBody className="dm-detail--alert">
             <DetailModalHero note={a.message} />
-            {metricBreach ? (
+            {ratio != null ? (
               <DetailModalSection title="Threshold vs observed">
-                <div className="al-meter al-meter--detail" role="img" aria-label={`Observed ${num(a.current_value)}, threshold ${num(a.threshold_value)}`}>
-                  <span className="al-meter__fill" style={{ width: `${(ratio ?? 0) / 1.5 * 100}%` }} />
+                <div className="al-meter al-meter--detail" role="img" aria-label={`Observed ${fmt(a.current_value)}, threshold ${fmt(a.threshold_value)}`}>
+                  <span className="al-meter__fill" style={{ width: `${ratio / 1.5 * 100}%` }} />
                   <span className="al-meter__mark" style={{ left: `${100 / 1.5}%` }} />
                 </div>
               </DetailModalSection>
-            ) : (
+            ) : !metricBreach ? (
               <DetailModalSection title="Impact">
                 <DetailModalCallout>
-                  Platform or connectivity alert. Threshold comparison does not apply — use Provider evidence in the full workspace when available.
+                  No numeric threshold comparison is available for this alert.
                 </DetailModalCallout>
               </DetailModalSection>
-            )}
+            ) : null}
             <DetailModalSection title="Details">
               <DetailModalDl>
                 <DetailModalRow label="Alert"><span className="admin-mono">{a.alert_id}</span></DetailModalRow>
                 {metricBreach ? (
                   <>
-                    <DetailModalRow label="Observed">{num(a.current_value)}</DetailModalRow>
-                    <DetailModalRow label="Threshold">{num(a.threshold_value)} (alert when below)</DetailModalRow>
+                    <DetailModalRow label="Observed">{fmt(a.current_value)}</DetailModalRow>
+                    <DetailModalRow label={signal?.dir === 'above' ? 'Maximum' : 'Minimum'}>{fmt(a.threshold_value)}</DetailModalRow>
                   </>
                 ) : null}
                 <DetailModalRow label="Backend">{formatBackendTitle({ backend_id: a.backend_id })}</DetailModalRow>

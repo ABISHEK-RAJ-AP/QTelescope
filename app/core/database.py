@@ -18,6 +18,9 @@ def _pool_kwargs() -> dict:
     if settings.DATABASE_URL.startswith("sqlite"):
         return {}
     return {
+        # PostgreSQL converts aware values to the session zone when writing
+        # TIMESTAMP WITHOUT TIME ZONE. Telemetry and API readers expect UTC.
+        "connect_args": {"options": "-c timezone=UTC"},
         "pool_pre_ping": True,
         "pool_size": int(os.getenv("DB_POOL_SIZE", "10")),
         "max_overflow": int(os.getenv("DB_MAX_OVERFLOW", "20")),

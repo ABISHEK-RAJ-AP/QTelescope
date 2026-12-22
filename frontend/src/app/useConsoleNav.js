@@ -3,6 +3,7 @@ import { buildAppPath, parseAppPath, isLegacyAppPath } from '../appNav.js';
 import { api } from '../services/api';
 import { readCachedAlertsView } from '../lib/userLandingPrefs.js';
 import { resolveDefaultBackendId, backendExists } from '../lib/defaultBackend.js';
+import { mergeScopeSearch } from '../lib/appScopeQuery.js';
 
 /** Console navigation state derived from the URL, plus the `go(patch)` navigator. */
 export function useConsoleNav(location, navigate) {
@@ -11,7 +12,7 @@ export function useConsoleNav(location, navigate) {
   const [telemetrySubTab, setTelemetrySubTab] = useState('live');
   const [executionSubTab, setExecutionSubTab] = useState('jobs');
   const [resourceSubTab, setResourceSubTab] = useState('health');
-  const [alertsView, setAlertsView] = useState(() => readCachedAlertsView());
+  const [savedAlertsView, setSavedAlertsView] = useState(() => readCachedAlertsView());
   const [operationsSubTab, setOperationsSubTab] = useState('centre');
   const [investigateSubTab, setInvestigateSubTab] = useState('timeline');
   const [adminSubTab, setAdminSubTab] = useState('hub');
@@ -21,6 +22,10 @@ export function useConsoleNav(location, navigate) {
   const [selectedIncidentId, setSelectedIncidentId] = useState('');
   const [selectedAlertId, setSelectedAlertId] = useState('');
 
+  const search = new URLSearchParams(location.search);
+  const useSavedAlertView = /^\/app\/alerts\/?$/.test(location.pathname)
+    && !['view', 'alert', 'severity', 'status'].some((key) => search.has(key));
+  const alertsView = useSavedAlertView ? savedAlertsView : parseAppPath(location.pathname).alertsView;
 
   const navStateRef = useRef({
     mainTopic,
@@ -77,10 +82,6 @@ export function useConsoleNav(location, navigate) {
     setTelemetrySubTab(parsed.telemetrySubTab);
     setExecutionSubTab(parsed.executionSubTab);
     setResourceSubTab(parsed.resourceSubTab);
-    const pathParts = location.pathname.split('/').filter(Boolean);
-    const bareAlertsRoute =
-      parsed.mainTopic === 'alerts' && pathParts.length === 2 && pathParts[1] === 'alerts';
-    setAlertsView(bareAlertsRoute ? readCachedAlertsView() : parsed.alertsView);
     setOperationsSubTab(parsed.operationsSubTab);
     setInvestigateSubTab(parsed.investigateSubTab);
     setAdminSubTab(parsed.adminSubTab);
@@ -101,10 +102,12 @@ export function useConsoleNav(location, navigate) {
 
   const go = useCallback((patch) => {
     const next = { ...navStateRef.current, ...patch };
-    const search = new URLSearchParams(location.search);
-    if (patch.mainTopic && patch.mainTopic !== 'alerts') {
+    const search = mergeScopeSearch(location.search, patch.alertFilters || {});
+    if (next.mainTopic !== 'alerts' || patch.selectedAlertId === '' || patch.alertFilters || patch.alertsView === 'incidents') {
       search.delete('alert');
     }
+    if (next.mainTopic !== 'alerts' || next.alertsView === 'incidents') search.delete('view');
+    else if (patch.alertsView === 'alerts') search.set('view', 'alerts');
     const onQueues = next.mainTopic === 'execution' && next.executionSubTab === 'queues';
     if (!onQueues) search.delete('queue');
     const q = search.toString();
@@ -119,6 +122,6 @@ export function useConsoleNav(location, navigate) {
     mainTopic, backendSubTab, telemetrySubTab, executionSubTab, resourceSubTab, alertsView,
     operationsSubTab, investigateSubTab, adminSubTab, backendWorkspaceTab,
     selectedBackendId, selectedIncidentId, selectedAlertId,
-    setAlertsView, setSelectedBackendId, go,
+    setSavedAlertsView, setSelectedBackendId, go,
   };
 }

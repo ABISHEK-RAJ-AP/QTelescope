@@ -15,31 +15,14 @@ import { CollapsibleSection } from '../components/observability/CollapsibleSecti
 import { DiscussionModal } from '../components/observability/DiscussionModal.jsx';
 import { buildBackendDetailsPath, buildDriftInvestigationLocation, buildLogsExplorerLocation } from '../lib/investigationLinks.js';
 import { can, canManageFleet } from '../lib/permissions.js';
+import { formatMetricValue } from '../lib/formatMetricValue.js';
 import {
+  formatAlertMetricLabel,
   getAlertSignalSpec,
   isMetricThresholdAlert,
-  NON_METRIC_ALERT_TYPES,
 } from '../lib/alertSemantics.js';
 import './IncidentDetailPage.css';
 import './AlertDetailPage.css';
-
-function formatObserved(alert) {
-  const spec = getAlertSignalSpec(alert);
-  if (NON_METRIC_ALERT_TYPES.has(alert.alert_type)) return 'N/A';
-  if (!isMetricThresholdAlert(alert)) return 'N/A';
-  const d = spec?.decimals ?? 1;
-  const u = spec?.unit ? ` ${spec.unit}` : ' µs';
-  return `${Number(alert.current_value).toFixed(d)}${u}`;
-}
-
-function formatThreshold(alert) {
-  if (!isMetricThresholdAlert(alert)) return 'N/A';
-  const spec = getAlertSignalSpec(alert);
-  const d = spec?.decimals ?? 1;
-  const u = spec?.unit ? ` ${spec.unit}` : ' µs';
-  const bound = spec?.dir === 'above' ? 'max' : 'min';
-  return `${bound} ${Number(alert.threshold_value).toFixed(d)}${u}`;
-}
 
 function buildAlertTimeline(alert, comments) {
   const events = [];
@@ -115,19 +98,19 @@ export function AlertDetailPage({
   useEffect(() => { load(); }, [load]);
 
   const comments = alert?.comments || [];
-  const timeline = useMemo(() => buildAlertTimeline(alert, comments), [alert, comments]);
-
-  const num = (v) => Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  const timeline = useMemo(() => buildAlertTimeline(alert, alert?.comments), [alert]);
 
   const metricStats = useMemo(() => {
     if (!alert || !isMetricThresholdAlert(alert)) return null;
     const thr = Number(alert.threshold_value);
     const obs = Number(alert.current_value);
-    if (!Number.isFinite(thr) || !Number.isFinite(obs) || thr <= 0) return null;
-    const margin = obs - thr;
-    const pct = (100 * obs) / thr;
-    const breached = obs < thr;
-    return { thr, obs, margin, pct, breached };
+    const spec = getAlertSignalSpec(alert);
+    const above = spec?.dir === 'above';
+    const margin = above ? thr - obs : obs - thr;
+    const pct = thr > 0 ? (100 * obs) / thr : null;
+    const scale = Math.max(thr, obs) * 1.1;
+    const fmt = (v) => formatMetricValue(v, { decimals: spec?.decimals ?? 1, unit: spec?.unit });
+    return { thr, obs, margin, pct, scale, above, fmt, label: formatAlertMetricLabel(alert) };
   }, [alert]);
 
   const run = async (fn, okMsg) => {
@@ -149,7 +132,6 @@ export function AlertDetailPage({
   if (!alert) return <ErrorState message="Alert not found." onRetry={onBack} />;
 
   const qubit = qubitOf(alert);
-  const metric = isMetricThresholdAlert(alert);
   const headTitle = qubit ? `Qubit ${qubit.slice(1)}` : alert.backend_id;
   const headSub = qubit ? alert.backend_id : alert.alert_type.replace(/_/g, ' ');
 
@@ -180,12 +162,6 @@ export function AlertDetailPage({
           <div><dt>Rule</dt><dd>{alert.alert_type}</dd></div>
           <div><dt>Resource</dt><dd>{alert.resource_type}{alert.resource_id ? ` · ${alert.resource_id}` : ''}</dd></div>
           <div><dt>Detected</dt><dd>{formatIST(alert.detected_at, false)}</dd></div>
-          {metric && (
-            <>
-              <div><dt>Observed</dt><dd>{formatObserved(alert)}</dd></div>
-              <div><dt>Threshold</dt><dd>{formatThreshold(alert)}</dd></div>
-            </>
-          )}
           {alert.acknowledged_by && (
             <div><dt>Acknowledged by</dt><dd>{alert.acknowledged_by}</dd></div>
           )}
@@ -200,44 +176,44 @@ export function AlertDetailPage({
         {metricStats && (
           <div className="al-detail__metric">
             <div className="al-detail__metric-head">
-              <span className={`al-detail__metric-verdict${metricStats.breached ? ' is-breach' : ''}`}>
-                {metricStats.breached ? 'Below threshold' : 'Within threshold'}
+              <span className={`al-detail__metric-verdict${metricStats.margin < 0 ? ' is-breach' : ''}`}>
+                {metricStats.margin < 0 ? (metricStats.above ? 'Above threshold' : 'Below threshold') : 'Within threshold'}
               </span>
-              <span className="page-hint">T1 coherence (µs)</span>
+              <span className="page-hint">{metricStats.label}</span>
             </div>
             <div className="al-detail__metric-nums">
               <div>
                 <span className="al-detail__metric-label">Observed</span>
-                <strong className="al-detail__metric-val">{num(metricStats.obs)}</strong>
+                <strong className="al-detail__metric-val">{metricStats.fmt(metricStats.obs)}</strong>
               </div>
               <div>
-                <span className="al-detail__metric-label">Threshold</span>
-                <strong className="al-detail__metric-val">{num(metricStats.thr)}</strong>
+                <span className="al-detail__metric-label">{metricStats.above ? 'Maximum' : 'Minimum'}</span>
+                <strong className="al-detail__metric-val">{metricStats.fmt(metricStats.thr)}</strong>
               </div>
               <div>
                 <span className="al-detail__metric-label">Margin</span>
-                <strong className={`al-detail__metric-val${metricStats.margin < 0 ? ' is-bad' : ''}`}>{num(metricStats.margin)}</strong>
+                <strong className={`al-detail__metric-val${metricStats.margin < 0 ? ' is-bad' : ''}`}>{metricStats.fmt(metricStats.margin)}</strong>
               </div>
               <div>
-                <span className="al-detail__metric-label">% of floor</span>
-                <strong className="al-detail__metric-val">{metricStats.pct.toFixed(1)}%</strong>
+                <span className="al-detail__metric-label">% of threshold</span>
+                <strong className="al-detail__metric-val">{metricStats.pct == null ? '—' : `${metricStats.pct.toFixed(1)}%`}</strong>
               </div>
             </div>
-            <div
+            {metricStats.scale > 0 && <div
               className="al-detail__metric-bar"
               role="img"
-              aria-label={`Observed ${num(metricStats.obs)} µs versus threshold ${num(metricStats.thr)} µs`}
+              aria-label={`Observed ${metricStats.fmt(metricStats.obs)} versus threshold ${metricStats.fmt(metricStats.thr)}`}
             >
               <span
                 className="al-detail__metric-bar-fill"
-                style={{ width: `${Math.min(100, (metricStats.obs / (Math.max(metricStats.thr, metricStats.obs) * 1.1)) * 100)}%` }}
+                style={{ width: `${Math.max(0, 100 * metricStats.obs / metricStats.scale)}%` }}
               />
               <span
                 className="al-detail__metric-bar-threshold"
-                style={{ left: `${Math.min(100, (metricStats.thr / (Math.max(metricStats.thr, metricStats.obs) * 1.1)) * 100)}%` }}
+                style={{ left: `${Math.max(0, 100 * metricStats.thr / metricStats.scale)}%` }}
                 aria-hidden
               />
-            </div>
+            </div>}
           </div>
         )}
         <div className="al-detail__actions">

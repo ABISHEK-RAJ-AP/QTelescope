@@ -360,17 +360,15 @@ function DashboardHomeInner() {
       {
         id: 'jobs',
         label: queueTelemetryLabel('kpi'),
-        value: kpiSnap.pending,
-        hint: d.fleetSummary?.as_of
-          ? `${KPI_PENDING_HINT} Reflects the most recent snapshot.`
-          : KPI_PENDING_HINT,
+        value: kpiSnap.pending ?? '—',
+        hint: kpiSnap.pending == null ? 'No queue telemetry' : KPI_PENDING_HINT,
         to: '/app/execution/queues',
         tone: kpiSnap.pending > 20 ? 'warn' : 'neutral',
       },
       { id: 'active', label: 'Active alerts', value: kpiSnap.activeAlerts, hint: 'All severities', to: '/app/alerts?status=ACTIVE', tone: kpiSnap.activeAlerts ? 'warn' : 'ok' },
       { id: 'green', label: 'Green qubits', value: kpiSnap.greenPct, suffix: '%', hint: 'Excludes simulators', to: '/app/resources/health', tone: kpiSnap.greenPct >= 50 ? 'ok' : 'warn' },
     ];
-  }, [kpiSnap, rows, d.fleetSummary?.as_of]);
+  }, [kpiSnap, rows]);
 
   // A source that never loaded must not read as zero: "0 critical alerts" during an outage looks healthy.
   const heroCards = useMemo(() => heroCardsRaw.map((c) => (

@@ -83,7 +83,7 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
     mainTopic, backendSubTab, telemetrySubTab, executionSubTab, resourceSubTab, alertsView,
     operationsSubTab, investigateSubTab, adminSubTab, backendWorkspaceTab,
     selectedBackendId, selectedIncidentId, selectedAlertId,
-    setAlertsView, go,
+    setSavedAlertsView, go,
   } = useConsoleNav(location, navigate);
   const [productTourOpen, setProductTourOpen] = useState(false);
   const [logoutDlg, setLogoutDlg] = useState(false);
@@ -176,7 +176,7 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
         cacheWorkspacePrefs(p || {});
         setConsoleHomePath(readCachedLandingPath(fallback));
         const av = p?.default_alerts_view;
-        if (av === 'incidents' || av === 'alerts') setAlertsView(av);
+        if (av === 'incidents' || av === 'alerts') setSavedAlertsView(av);
         if (p?.theme === 'light' || p?.theme === 'dark' || p?.theme === 'system') {
           setTheme(p.theme);
         }
@@ -186,7 +186,7 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [currentUser?.username, currentUser?.role, setTheme]);
+  }, [currentUser?.username, currentUser?.role, setSavedAlertsView, setTheme]);
 
   const onNavigateAlerts = useCallback(() => go({ mainTopic: 'alerts', alertsView: 'alerts' }), [go]);
   const onNavigateJobs = useCallback(() => go({ mainTopic: 'execution', executionSubTab: 'jobs' }), [go]);

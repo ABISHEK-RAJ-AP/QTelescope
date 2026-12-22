@@ -1,7 +1,7 @@
 """Temporal replay — synced panels from stored telemetry (not vendor time-travel)."""
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
@@ -16,6 +16,12 @@ from app.models.entities import (
 
 # Qubit rows are written after backend status in the same cycle; align to latest batch ≤ frame.
 _BATCH_SLACK = timedelta(seconds=90)
+
+
+def _utc_iso(ts: datetime | None) -> str | None:
+    if ts is None:
+        return None
+    return (ts.astimezone(timezone.utc) if ts.tzinfo else ts.replace(tzinfo=timezone.utc)).isoformat()
 
 
 def coherence_panel_at(at, qubit_rows) -> Dict[str, Any]:
@@ -47,7 +53,7 @@ def coherence_panel_at(at, qubit_rows) -> Dict[str, Any]:
         "t1_mean_us": mean_or_none(t1s),
         "t2_mean_us": mean_or_none(t2s),
         "qubit_samples": len(t1s),
-        "coherence_as_of": best_ts.isoformat() if best_ts else None,
+        "coherence_as_of": _utc_iso(best_ts),
     }
 
 
@@ -102,7 +108,7 @@ def build_replay_timeline(db: Session, backend_id: str, limit: int = 80) -> Dict
         frames.append(
             {
                 "index": i,
-                "at": at.isoformat() if at else None,
+                "at": _utc_iso(at),
                 "panels": {
                     "queue": {
                         "pending_jobs": bt.pending_jobs,
@@ -115,11 +121,7 @@ def build_replay_timeline(db: Session, backend_id: str, limit: int = 80) -> Dict
                         "freshness_status": cal.freshness_status if cal else None,
                         "calibration_identifier": cal.calibration_identifier if cal else None,
                         "calibration_age_hours": cal.calibration_age if cal else None,
-                        "calibration_timestamp": (
-                            cal.calibration_timestamp.isoformat()
-                            if cal and cal.calibration_timestamp
-                            else None
-                        ),
+                        "calibration_timestamp": _utc_iso(cal.calibration_timestamp) if cal else None,
                     },
                 },
             }

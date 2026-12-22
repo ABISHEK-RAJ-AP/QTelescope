@@ -248,15 +248,22 @@ verify_nginx_api_proxy() {
 wait_for_api() {
   local url="${1:-http://127.0.0.1:8000/api/v1/auth/captcha}"
   local log="${2:-}"
+  local pid="${3:-}"
   local i
   for i in $(seq 1 30); do
+    if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then
+      break
+    fi
     if curl -sf -m 3 -o /dev/null "$url" 2>/dev/null; then
+      if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then
+        break
+      fi
       echo "API ready (${i}s)"
       return 0
     fi
     sleep 1
   done
-  echo "FAIL: API not up after 30s — ${url}" >&2
+  echo "FAIL: API did not become ready — ${url}" >&2
   if [[ -n "$log" && -f "$log" ]]; then
     echo "--- tail ${log} ---" >&2
     tail -40 "$log" >&2
@@ -264,32 +271,31 @@ wait_for_api() {
   return 1
 }
 
-qtelescope_db_ok() {
-  local base="${1:-http://127.0.0.1:8000}"
-  curl -sf -m 12 "${base}/api/v1/alerts/summary" 2>/dev/null | grep -q '"active"'
-}
-
 restart_uvicorn() {
   local ROOT="${1:?}"
   local log="${ROOT}/.backend.log"
+  local attempt pid
   stop_foreign_api_port 8000
   pkill -f 'uvicorn app.main:app' 2>/dev/null || true
-  sleep 1
+  for attempt in {1..15}; do
+    port_is_listening 8000 || break
+    sleep 1
+  done
+  if port_is_listening 8000; then
+    echo "FAIL: port 8000 did not clear; cannot confirm the API restarted." >&2
+    return 1
+  fi
   export PYTHONPATH="${ROOT}"
   load_env_file "${ROOT}/.env"
   activate_python_venv "$ROOT"
   mkdir -p "${ROOT}/data"
   nohup python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 >"$log" 2>&1 &
+  pid=$!
   echo "API log: $log"
-  wait_for_api "http://127.0.0.1:8000/api/v1/auth/config-status" "$log" || return 1
+  wait_for_api "http://127.0.0.1:8000/readyz" "$log" "$pid" || return 1
   qtelescope_api_ok "http://127.0.0.1:8000" || {
     echo "FAIL: uvicorn on :8000 is not Q-TeleScope (check .backend.log)" >&2
     tail -30 "$log" >&2 || true
     return 1
   }
-  if ! qtelescope_db_ok "http://127.0.0.1:8000"; then
-    echo "FAIL: /api/v1/alerts/summary unhealthy (DB/migrations?) — run: alembic upgrade head" >&2
-    tail -40 "$log" >&2 || true
-    return 1
-  fi
 }

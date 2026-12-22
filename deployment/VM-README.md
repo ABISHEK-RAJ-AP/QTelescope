@@ -51,6 +51,21 @@ The script asks for:
 | UI (nginx) | `http://<host>:4173` |
 | Health | `curl -s http://127.0.0.1:8000/api/v1/health/live` |
 
+## Refresh a Git-based VM
+
+From the VM's existing checkout (the directory with `.git` and the live `.env`):
+
+```bash
+git pull --ff-only origin main &&
+NGINX_PORT=4173 bash scripts/vm-update-from-git.sh
+```
+
+The updater reports the deployed Git revision, runs migrations, restarts the
+API, and publishes one fresh frontend build to nginx. It checks API readiness
+and verifies that nginx serves the generated HTML and JavaScript. Keep the
+existing `.env`; `VM_DEMO_ENV=1` is for intentionally resetting lab settings.
+For a ZIP installation without `.git`, use an updated release bundle instead.
+
 C-DAC acceptance (pytest + VM curl): `./scripts/run_bengaluru_qa_bundle.sh` then  
 `TELESCOPE_BEARER_TOKEN=<session> ./scripts/verify_bengaluru_vm_matrix.sh`
 

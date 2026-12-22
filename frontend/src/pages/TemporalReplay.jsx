@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
 import { Play, Pause, SkipBack, SkipForward } from 'lucide-react';
@@ -25,7 +25,8 @@ import { Empty } from '../components/ui/Empty.jsx';
 
 const PLAY_MS = 700;
 const FRAME_TABLE_SIZE = 25;
-const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const NO_FRAMES = [];
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
 // 2 = data present, 1 = present but not fresh, 0 = missing
 const coverage = (f) => {
@@ -79,37 +80,52 @@ export const TemporalReplay = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [lastRefresh, setLastRefresh] = useState(null);
+  const replayRequest = useRef(0);
   const { setActions, clearActions } = usePageActions();
   const noMotion = reducedMotion();
 
   useEffect(() => {
+    let active = true;
     api.getBackends()
       .then((res) => {
+        if (!active) return;
         const list = res || [];
         setBackends(list);
         if (list.length && !(backendId && list.some((b) => b.backend_id === backendId))) setBackend(list[0].backend_id);
+        else if (!backendId) setLoading(false);
       })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+      .catch(() => { if (active && !backendId) { setError(true); setLoading(false); } });
+    return () => { active = false; };
   }, [backendId, setBackend]);
 
   const loadTimeline = useCallback(() => {
     if (!backendId) return;
+    const request = ++replayRequest.current;
     setLoading(true);
     setError(false);
     setPlaying(false);
     api.getReplayTimeline(backendId, 200)
-      .then((tl) => { setTimeline(tl); setIndex(Math.max(0, (tl.frame_count || 1) - 1)); setLastRefresh(new Date()); })
-      .catch(() => { setTimeline(null); setError(true); })
-      .finally(() => setLoading(false));
+      .then((tl) => {
+        if (request !== replayRequest.current) return;
+        const frames = tl?.frames ?? NO_FRAMES;
+        setTimeline({ backendId, frames });
+        setIndex(Math.max(0, frames.length - 1));
+        setLastRefresh(new Date());
+      })
+      .catch(() => { if (request === replayRequest.current) { setTimeline(null); setError(true); } })
+      .finally(() => { if (request === replayRequest.current) setLoading(false); });
   }, [backendId]);
-  useEffect(() => { loadTimeline(); }, [loadTimeline]);
+  useEffect(() => {
+    loadTimeline();
+    return () => { replayRequest.current += 1; };
+  }, [loadTimeline]);
   useEffect(() => {
     setActions(<RefreshButton onClick={loadTimeline} lastRefreshAt={lastRefresh} label="Refresh replay" />);
     return () => clearActions();
   }, [loadTimeline, lastRefresh, setActions, clearActions]);
 
-  const frames = useMemo(() => timeline?.frames || [], [timeline]);
+  const currentTimeline = timeline?.backendId === backendId ? timeline : null;
+  const frames = currentTimeline?.frames ?? NO_FRAMES;
   const maxIdx = Math.max(0, frames.length - 1);
   const frame = frames[index];
 
@@ -180,13 +196,20 @@ export const TemporalReplay = () => {
     };
   }, [frames, labels, cursor, isDark, th]);
 
-  const onChartClick = (p) => { const i = p.data?.[0]; if (Number.isInteger(i)) setIndex(i); };
+  const onChartClick = ({ seriesType, data, dataIndex }) => {
+    const i = seriesType === 'heatmap' ? data?.[0] : dataIndex;
+    if (Number.isInteger(i) && i >= 0 && i < frames.length) {
+      setPlaying(false);
+      setIndex(i);
+    }
+  };
   const p = frame?.panels || {};
   const lastAt = frames[frames.length - 1]?.at;
   const modality = modalityOf(backends, backendId);
   const selectedBackend = backends.find((b) => b.backend_id === backendId);
   const providerId = selectedBackend?.provider_id || '';
   const frameAgeH = ageHours(lastAt);
+  const futureFrame = frameAgeH != null && frameAgeH < -1 / 60;
   const queueKnown = p.queue?.pending_jobs != null;
   const coh = p.coherence || {};
   const coherenceSub = coh.coherence_as_of
@@ -210,18 +233,26 @@ export const TemporalReplay = () => {
       {error && <ErrorState variant="panel" message={unableToLoad('replay timeline')} onRetry={loadTimeline} />}
       {!error && !loading && !backends.length && <EmptyState variant="panel" title="No backends" message="No backends are registered yet." />}
       {!error && !loading && backends.length > 0 && !frames.length && (
-        <EmptyState variant="panel" title="No replay frames" message={COPY.replay.noFrames} />
+        <EmptyState variant="panel" title="No replay frames" message="No telemetry samples are stored for this backend. Check collection status or select another backend." />
       )}
-      {!error && loading && !timeline && <BoneyardSkeleton layout="grid" />}
+      {!error && loading && !currentTimeline && <BoneyardSkeleton layout="grid" />}
 
       {frames.length > 0 && (
         <>
+          {futureFrame && (
+            <p className="tm-callout tm-callout--bad" role="status">
+              The newest stored timestamp is ahead of the current time. Check the collector and database clocks.
+            </p>
+          )}
           {isStale(lastAt) && (
             <p className="tm-callout tm-callout--bad" role="status">
               Historical replay data is stale. Newest stored frame: {formatIST(lastAt)}
               {frameAgeH != null ? ` (about ${fmtNum(frameAgeH, 1)} h old).` : '.'}
               {' '}Collector may be paused, or ingestion lags live telemetry.
             </p>
+          )}
+          {frames.length === 1 && (
+            <p className="page-hint" role="status">Only one telemetry sample is stored for this backend. Playback becomes available after another collection succeeds.</p>
           )}
           <div className="card tm-player" role="group" aria-label="Replay controls">
             <button type="button" className="btn btn-secondary" onClick={() => { setPlaying(false); setIndex((i) => Math.max(0, i - 1)); }} aria-label="Previous frame" disabled={index <= 0}><SkipBack size={16} /></button>
@@ -232,22 +263,20 @@ export const TemporalReplay = () => {
             >{playing ? <Pause size={16} /> : <Play size={16} />}</button>
             <button type="button" className="btn btn-secondary" onClick={() => { setPlaying(false); setIndex((i) => Math.min(maxIdx, i + 1)); }} aria-label="Next frame" disabled={index >= maxIdx}><SkipForward size={16} /></button>
             <button type="button" className="btn btn-secondary btn--sm" onClick={() => { setPlaying(false); setIndex(maxIdx); }} disabled={index >= maxIdx}>Latest frame</button>
-            <input id="replay-scrub" type="range" min={0} max={maxIdx} value={index} aria-label="Replay frame" aria-valuetext={`Frame ${index + 1} of ${frames.length}, ${frame?.at ? formatISTTime(frame.at) : ''}`}
+            <input id="replay-scrub" type="range" min={0} max={maxIdx} value={index} disabled={frames.length < 2} aria-label="Replay frame" aria-valuetext={`Frame ${index + 1} of ${frames.length}, ${frame?.at ? formatISTTime(frame.at) : ''}`}
               onChange={(e) => { setPlaying(false); setIndex(Number(e.target.value)); }} />
             <span className="page-hint" style={{ margin: 0, flex: '1 1 auto' }}>
               Frame {index + 1}/{frames.length}
               {frame?.at ? ` · ${formatIST(frame.at, false)}` : ''}
-              {lastAt ? (
+              {lastAt && frame?.at !== lastAt ? (
                 <>
                   {' · '}
                   Newest {formatISTTime(lastAt)}
-                  {frameAgeH != null
-                    ? frameAgeH < 1
-                      ? ` (${Math.round(frameAgeH * 60)}m ago)`
-                      : ` (${fmtNum(frameAgeH, 1)}h ago)`
-                    : ''}
                 </>
               ) : null}
+              {frameAgeH != null && !futureFrame && (frameAgeH < 1
+                ? ` (${Math.max(0, Math.round(frameAgeH * 60))}m ago)`
+                : ` (${fmtNum(frameAgeH, 1)}h ago)`)}
             </span>
           </div>
 

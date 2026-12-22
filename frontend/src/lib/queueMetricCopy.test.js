@@ -8,7 +8,7 @@ import {
 
 describe('queueTelemetryLabel', () => {
   it('returns KPI wording', () => {
-    expect(queueTelemetryLabel('kpi')).toBe('Pending jobs (telemetry)');
+    expect(queueTelemetryLabel('kpi')).toBe('Pending jobs');
   });
 
   it('returns axis wording', () => {
@@ -21,8 +21,8 @@ describe('queueTelemetryLabel', () => {
 });
 
 describe('queue metric copy', () => {
-  it('distinguishes telemetry from jobs table', () => {
-    expect(KPI_PENDING_HINT).toMatch(/telemetry/i);
+  it('identifies telemetry without repeating the KPI label', () => {
+    expect(KPI_PENDING_HINT).toBe('Queue telemetry');
     expect(queueChartQuestion()).toMatch(/Jobs/i);
   });
 });

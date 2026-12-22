@@ -6,6 +6,7 @@
 #   ./scripts/setup-nginx-host.sh
 #   # optional:
 #   SERVER_NAME=qtelescope.local NGINX_PORT=4173 ./scripts/setup-nginx-host.sh
+#   NGINX_USE_PREBUILT=1 ./scripts/setup-nginx-host.sh  # publish existing frontend/dist
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,10 +26,20 @@ echo "==> Repo: $ROOT"
 echo "==> server_name: $SERVER_NAME"
 echo "==> listen port: $NGINX_PORT"
 
-command -v node >/dev/null || { echo "Need Node 20+ (node -v)"; exit 1; }
-NODE_MAJOR="$(node -v | sed -E 's/^v([0-9]+).*/\1/')"
-if [[ "$NODE_MAJOR" -lt 20 ]]; then
-  echo "Node $(node -v) is too old. Install Node 20+."
+if [[ "${NGINX_USE_PREBUILT:-0}" != "1" ]]; then
+  echo "==> Building frontend"
+  (
+    cd "$ROOT/frontend"
+    if [[ ! -d node_modules ]]; then
+      npm install
+    fi
+    npm run build
+  )
+fi
+test -f "$BUILD_DIST/index.html" || { echo "FAIL: missing $BUILD_DIST/index.html" >&2; exit 1; }
+ENTRY_ASSET="$(sed -nE 's@.*<script type="module"[^>]+src="(/assets/[A-Za-z0-9_-]+\.js)".*@\1@p' "$BUILD_DIST/index.html")"
+if [[ -z "$ENTRY_ASSET" || ! -s "$BUILD_DIST$ENTRY_ASSET" ]]; then
+  echo "FAIL: frontend build has no readable module entry in $BUILD_DIST" >&2
   exit 1
 fi
 
@@ -46,14 +57,6 @@ if ss -lntp 2>/dev/null | grep -qE ":${NGINX_PORT}[[:space:]]"; then
     free_lab_port "$NGINX_PORT"
   fi
 fi
-
-echo "==> Building frontend"
-cd "$ROOT/frontend"
-if [[ ! -d node_modules ]]; then
-  npm install
-fi
-npm run build
-test -f "$BUILD_DIST/index.html" || { echo "Build failed: missing $BUILD_DIST/index.html"; exit 1; }
 
 echo "==> Installing static files to $WWW_ROOT"
 sudo mkdir -p "$WWW_ROOT"
@@ -106,6 +109,17 @@ if ! nginx_ui_ok "$NGINX_PORT"; then
   exit 1
 fi
 echo "==> healthz OK on :${NGINX_PORT}"
+
+UI_URL="http://127.0.0.1:${NGINX_PORT}"
+if ! curl -fsS -m 15 "$UI_URL/index.html" | cmp -s "$BUILD_DIST/index.html" -; then
+  echo "FAIL: $UI_URL/index.html is not the index from $BUILD_DIST" >&2
+  exit 1
+fi
+if ! curl -fsS -m 15 "$UI_URL$ENTRY_ASSET" | cmp -s "$BUILD_DIST$ENTRY_ASSET" -; then
+  echo "FAIL: $UI_URL$ENTRY_ASSET is missing or does not match the build" >&2
+  exit 1
+fi
+echo "==> nginx serves $ENTRY_ASSET (matches frontend/dist)"
 
 echo "==> Verify /api/v1 proxy (needs Q-TeleScope uvicorn on :${API_UPSTREAM##*:})"
 verify_nginx_api_proxy "$NGINX_PORT"

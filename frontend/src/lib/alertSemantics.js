@@ -5,6 +5,8 @@ export const NON_METRIC_ALERT_TYPES = new Set([
   'BACKEND_DEGRADED',
   'COLLECTOR_FAILURE',
   'COLLECTOR_STALE',
+  'DEAD_COUPLING_EDGE',
+  'DEAD_QUBIT_TELEMETRY',
 ]);
 
 /** @typedef {{ unit: string, dir: 'below'|'above', label: string, decimals?: number }} AlertSignalSpec */
@@ -19,6 +21,7 @@ const SIGNAL_BY_TYPE = {
   HIGH_READOUT: { unit: '', dir: 'above', label: 'Readout error', decimals: 3 },
   HIGH_GATE_1Q: { unit: '', dir: 'above', label: '1Q gate error', decimals: 4 },
   HIGH_GATE_2Q: { unit: '', dir: 'above', label: '2Q gate error', decimals: 4 },
+  HIGH_GATE_CZ: { unit: '', dir: 'above', label: 'CZ / native 2Q gate error', decimals: 4 },
   HIGH_FREQUENCY_DRIFT: { unit: 'MHz', dir: 'above', label: 'Frequency drift' },
 };
 
@@ -39,6 +42,7 @@ export function getAlertSignalSpec(alert) {
 /** True when observed/threshold numeric comparison is meaningful for UI. */
 export function isMetricThresholdAlert(alert) {
   if (!alert || NON_METRIC_ALERT_TYPES.has(alert.alert_type)) return false;
+  if ([alert.current_value, alert.threshold_value].some((v) => v == null || String(v).trim() === '')) return false;
   const spec = getAlertSignalSpec(alert);
   if (spec) {
     const thr = Number(alert.threshold_value);
@@ -78,9 +82,9 @@ export function formatObservedVsThreshold(alert) {
   if (!alert) return 'Not available';
   const spec = getAlertSignalSpec(alert);
   if (spec) {
+    if (!isMetricThresholdAlert(alert)) return 'Not available';
     const obs = Number(alert.current_value);
     const thr = Number(alert.threshold_value);
-    if (!Number.isFinite(obs) || !Number.isFinite(thr)) return 'Not available';
     return formatValuePair(obs, thr, spec);
   }
   if (!isMetricThresholdAlert(alert)) return 'Not applicable';

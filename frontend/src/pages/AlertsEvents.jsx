@@ -52,6 +52,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
     alertId: scopeAlert,
     severity: scopeSeverity,
     status: scopeStatus,
+    patchScope,
     setBackend,
     setAlertId,
     setSeverity,
@@ -71,8 +72,8 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
   const [error, setError] = useState(null);
   const [lastRefresh, setLastRefresh] = useState(null);
 
-  const [sevF, setSevF] = useState('ALL');
-  const [statusF, setStatusF] = useState('ACTIVE');
+  const sevF = scopeSeverity || 'ALL';
+  const statusF = scopeStatus || 'ACTIVE';
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 300);
   const [grouped, setGrouped] = useState(true); // collapse repeats of one rule on one backend (e.g. 100 qubits)
@@ -107,22 +108,10 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
   const [registryIds, setRegistryIds] = useState(null);
 
   const applySevF = useCallback((v) => {
-    setSevF(v);
     setSeverity(v === 'ALL' ? '' : v);
   }, [setSeverity]);
 
-  const applyStatusF = useCallback((v) => {
-    setStatusF(v);
-    setStatus(v === 'ALL' ? '' : v);
-  }, [setStatus]);
-
-  useEffect(() => {
-    if (scopeSeverity) setSevF(scopeSeverity);
-  }, [scopeSeverity]);
-
-  useEffect(() => {
-    if (scopeStatus) setStatusF(scopeStatus);
-  }, [scopeStatus]);
+  const applyStatusF = setStatus;
 
   const load = useCallback(async () => {
     try {
@@ -489,12 +478,8 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
     nav({ pathname, search });
   }, [nav]);
   const clearFilters = () => {
-    setSevF('ALL');
-    setStatusF('ALL');
     setQuery('');
-    setBackend('');
-    setSeverity('');
-    setStatus('');
+    patchScope({ backend: '', severity: '', status: 'ALL' });
   };
 
   const toggleBackendFilter = useCallback((id) => {
@@ -580,24 +565,8 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
 
   return (
     <div className="alerts-container page-stack" data-qt-page-pending="false">
-      <div className="al-view-bar">
-        <nav className="al-view-switch" aria-label="Alerts workspace">
-          <button type="button" className={`al-view-switch__btn ${view === 'alerts' ? 'is-active' : ''}`} onClick={() => onViewChange?.('alerts')}>
-            <span className="al-view-switch__label">Active alerts</span>
-            <span className={`al-view-switch__n${stats.active ? '' : ' is-zero'}`}>{stats.active}</span>
-          </button>
-          <button type="button" className={`al-view-switch__btn ${view === 'incidents' ? 'is-active' : ''}`} onClick={() => onViewChange?.('incidents')}>
-            <span className="al-view-switch__label">Open incidents</span>
-            <span className={`al-view-switch__n${openIncidents.length ? '' : ' is-zero'}`}>{openIncidents.length}</span>
-          </button>
-        </nav>
-        {openCritInc > 0 && view === 'incidents' ? (
-          <p className="al-view-meta" role="status">{openCritInc} critical incident{openCritInc === 1 ? '' : 's'}</p>
-        ) : null}
-      </div>
-
       <section className="al-kpi-row al-kpi-row--glass" aria-label="Operational summary" data-tour="page-alert-kpis">
-        <button type="button" className="al-kpi al-kpi--glass" onClick={() => { onViewChange?.('alerts'); applyStatusF('ACTIVE'); applySevF('ALL'); }}>
+        <button type="button" className="al-kpi al-kpi--glass" onClick={() => onViewChange?.('alerts', { status: 'ACTIVE', severity: '' })}>
           <span className="al-kpi__label">Active alerts</span>
           <span className="al-kpi__value"><AnimatedNumber value={activeCount} /></span>
           <span className="al-kpi__hint">Across {Object.keys(alertSummary?.by_backend || {}).length || stats.byBackend.length} backend{(Object.keys(alertSummary?.by_backend || {}).length || stats.byBackend.length) === 1 ? '' : 's'}</span>
@@ -607,7 +576,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
           className={`al-kpi al-kpi--glass${criticalCount === 0 ? ' is-locked' : ''}`}
           disabled={criticalCount === 0}
           title={criticalCount === 0 ? 'No critical active alerts' : 'Filter to critical active alerts'}
-          onClick={() => { onViewChange?.('alerts'); applySevF('CRITICAL'); applyStatusF('ACTIVE'); }}
+          onClick={() => onViewChange?.('alerts', { status: 'ACTIVE', severity: 'CRITICAL' })}
         >
           <span className="al-kpi__label">Critical (active)</span>
           <span className="al-kpi__value al-kpi__value--crit"><AnimatedNumber value={criticalCount} /></span>

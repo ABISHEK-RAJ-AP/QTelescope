@@ -10,7 +10,7 @@ export const SCOPE_QUERY = {
 };
 
 const ALERT_SEVERITIES = new Set(['CRITICAL', 'WARNING', 'INFO']);
-const ALERT_STATUSES = new Set(['ACTIVE', 'ACKNOWLEDGED', 'RESOLVED']);
+const ALERT_STATUSES = new Set(['ALL', 'ACTIVE', 'ACKNOWLEDGED', 'RESOLVED']);
 
 function normAlertSeverity(raw) {
   const u = String(raw || '').trim().toUpperCase();
