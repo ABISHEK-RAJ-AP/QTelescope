@@ -38,9 +38,9 @@ const COLUMNS = [
   { key: 'modality', label: 'Modality' },
   { key: 'qubits', label: 'Qubits', right: true },
   { key: 'health', label: 'Qubit health' },
+  { key: 'alerts', label: 'Alerts', right: true },
   { key: 'status', label: 'Status' },
   { key: 'age', label: 'Last telemetry', right: true },
-  { key: 'alerts', label: 'Alerts', right: true },
   { key: 'queue', label: 'Queue', right: true },
 ];
 
