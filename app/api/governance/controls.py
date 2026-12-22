@@ -59,7 +59,16 @@ class Rates(BaseModel):
     per_1k_shots: Optional[float] = Field(default=None, ge=0, le=1e9)
 
 
+class DeviceSetting(BaseModel):
+    bookable: bool = True
+    max_hours: Optional[float] = Field(default=None, ge=0.25, le=720)
+    location: str = Field(default="", max_length=120)
+    contact: str = Field(default="", max_length=120)
+    notes: str = Field(default="", max_length=500)
+
+
 class PolicyIn(BaseModel):
+    devices: Dict[str, DeviceSetting] = Field(default_factory=dict, max_length=500)
     rules: Rules = Field(default_factory=Rules)
     quotas: List[Quota] = Field(default_factory=list, max_length=500)
     blackouts: List[Blackout] = Field(default_factory=list, max_length=200)

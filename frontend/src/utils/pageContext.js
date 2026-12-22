@@ -179,6 +179,11 @@ export function resolvePageContext(state) {
       title = 'Reports & evidence';
       description = 'Exports and signed evidence snapshots for audit.';
       break;
+    case 'reservations':
+      breadcrumbs.push({ label: 'Reservations' });
+      title = 'Reservations';
+      description = 'Who has which device, what they used, and the limits.';
+      break;
     case 'settings':
       breadcrumbs.push({ label: 'Account' });
       breadcrumbs.push({ label: 'Settings' });

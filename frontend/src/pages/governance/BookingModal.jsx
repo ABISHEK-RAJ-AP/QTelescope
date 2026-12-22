@@ -3,6 +3,9 @@ import { DetailDrawer } from '../../components/observability/DetailDrawer.jsx';
 import { api } from '../../services/api';
 import { formatIST } from '../../utils/time.js';
 import { hoursBetween, toInput } from './shared.js';
+import { Steps } from './Steps.jsx';
+
+const STEPS = ['Device', 'Time', 'Details', 'Review'];
 
 function defaults(preset) {
   const start = preset?.start ? new Date(preset.start) : new Date(Date.now() + 86400000);
@@ -17,11 +20,14 @@ function defaults(preset) {
   };
 }
 
-export function BookingModal({ preset, devices, projects, onClose, onDone }) {
+export function BookingModal({ preset, devices, projects, settings = {}, onClose, onDone }) {
   const [form, setForm] = useState(() => defaults(preset));
   const [problems, setProblems] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState(preset?.resource_ref ? 1 : 0);
+  const [reached, setReached] = useState(step);
+  const go = (i) => { setStep(i); setReached((r) => Math.max(r, i)); };
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const validTimes = form.start && form.end && new Date(form.end) > new Date(form.start);
@@ -65,42 +71,90 @@ export function BookingModal({ preset, devices, projects, onClose, onDone }) {
     }
   };
 
+  const device = devices.find((d) => d.backend_id === form.resource_ref);
+  const clear = problems && !problems.length;
+  // The check needs a device and a time, so rule problems show from the time step on.
+  const canNext = [Boolean(form.resource_ref), Boolean(validTimes), Boolean(form.purpose.trim())][step];
+
   return (
     <DetailDrawer
       open
+      size="lg"
       title="New booking"
       subtitle="It waits for approval before it counts as held."
       onClose={onClose}
       footer={(
         <>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="button" className="btn btn-primary" disabled={busy || !body || !form.purpose.trim() || !problems || problems.length > 0} onClick={submit}>
-            {busy ? 'Sending…' : 'Request booking'}
-          </button>
+          <button type="button" className="btn btn-secondary" onClick={step ? () => go(step - 1) : onClose}>{step ? 'Back' : 'Cancel'}</button>
+          {step < 3 ? (
+            <button type="button" className="btn btn-primary" disabled={!canNext} onClick={() => go(step + 1)}>Next</button>
+          ) : (
+            <button type="button" className="btn btn-primary" disabled={busy || !body || !form.purpose.trim() || !clear} onClick={submit}>
+              {busy ? 'Sending…' : 'Request booking'}
+            </button>
+          )}
         </>
       )}
     >
-      <div className="gv-form">
-        <label>Device
-          <select value={form.resource_ref} onChange={set('resource_ref')}>
-            <option value="">Choose a device</option>
-            {devices.map((d) => <option key={d.backend_id} value={d.backend_id}>{d.name} ({d.qubits} qubits)</option>)}
-          </select>
-        </label>
-        <label>Project
-          <input value={form.project_id} onChange={set('project_id')} list="gv-projects" maxLength={128} placeholder="Project code" />
-          <datalist id="gv-projects">{projects.map((p) => <option key={p} value={p} />)}</datalist>
-        </label>
-        <label>Starts<input type="datetime-local" value={form.start} onChange={set('start')} /></label>
-        <label>Ends<input type="datetime-local" value={form.end} onChange={set('end')} /></label>
-        <label>Repeat weekly (weeks, up to 12)<input type="number" min={1} max={12} value={form.repeat} onChange={set('repeat')} /></label>
-        <label className="gv-form__wide">Purpose<input value={form.purpose} onChange={set('purpose')} maxLength={512} placeholder="What the time is for" /></label>
-      </div>
-      {validTimes ? (
-        <p className="gv-note">{formatIST(new Date(form.start), false)} → {formatIST(new Date(form.end), false)} · {Number(hoursBetween(form.start, form.end).toFixed(2))} h</p>
-      ) : <p className="gv-problem">End must be after start.</p>}
-      {problems?.length ? <ul className="gv-problem" role="alert">{problems.map((p) => <li key={p}>{p}</li>)}</ul> : null}
-      {problems && !problems.length ? <p className="gv-ok" role="status">Passes the booking rules.</p> : null}
+      <Steps steps={STEPS} current={step} reached={reached} onGo={go} />
+
+      {step === 0 && (
+        <div className="gv-pick" role="radiogroup" aria-label="Device">
+          {devices.map((d) => {
+            const own = settings[d.backend_id] || {};
+            return (
+              <button key={d.backend_id} type="button" role="radio" aria-checked={form.resource_ref === d.backend_id} disabled={own.bookable === false}
+                className={`gv-pick__item${form.resource_ref === d.backend_id ? ' is-active' : ''}`}
+                onClick={() => setForm((f) => ({ ...f, resource_ref: d.backend_id }))}>
+                <strong>{d.name}</strong>
+                <span className="gv-note">{d.qubits} qubits · {d.provider_id}{own.location ? ` · ${own.location}` : ''}</span>
+                <span className="gv-note">{own.bookable === false ? 'Closed to booking' : own.max_hours ? `Up to ${own.max_hours} h` : d.status}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {step === 1 && (
+        <>
+          <div className="gv-inline gv-inline--chips" role="group" aria-label="Length">
+            {[1, 2, 4, 8].map((h) => (
+              <button key={h} type="button" className={`gv-chip${validTimes && hoursBetween(form.start, form.end) === h ? ' is-active' : ''}`}
+                onClick={() => form.start && setForm((f) => ({ ...f, end: toInput(new Date(new Date(f.start).getTime() + h * 3600000)) }))}>{h} h</button>
+            ))}
+          </div>
+          <div className="gv-form">
+            <label>Starts<input type="datetime-local" value={form.start} onChange={set('start')} /></label>
+            <label>Ends<input type="datetime-local" value={form.end} onChange={set('end')} /></label>
+            <label>Repeat weekly (1 to 12 weeks)<input type="number" min={1} max={12} value={form.repeat} onChange={set('repeat')} /></label>
+          </div>
+        </>
+      )}
+
+      {step === 2 && (
+        <div className="gv-form">
+          <label>Project
+            <input value={form.project_id} onChange={set('project_id')} list="gv-projects" maxLength={128} placeholder="Project code" />
+            <datalist id="gv-projects">{projects.map((p) => <option key={p} value={p} />)}</datalist>
+          </label>
+          <label className="gv-form__wide">Purpose<input value={form.purpose} onChange={set('purpose')} maxLength={512} placeholder="What the time is for" /></label>
+        </div>
+      )}
+
+      {step === 3 && (
+        <dl className="gv-review">
+          <div><dt>Device</dt><dd>{device?.name}</dd></div>
+          <div><dt>From</dt><dd>{validTimes ? formatIST(new Date(form.start), false) : '—'}</dd></div>
+          <div><dt>To</dt><dd>{validTimes ? formatIST(new Date(form.end), false) : '—'}</dd></div>
+          <div><dt>Length</dt><dd>{validTimes ? `${Number(hoursBetween(form.start, form.end).toFixed(2))} h` : '—'}{Number(form.repeat) > 1 ? `, ${form.repeat} weeks` : ''}</dd></div>
+          <div><dt>Project</dt><dd>{form.project_id || 'None'}</dd></div>
+          <div><dt>Purpose</dt><dd>{form.purpose}</dd></div>
+        </dl>
+      )}
+
+      {step === 1 && !validTimes ? <p className="gv-problem">End must be after start.</p> : null}
+      {step > 0 && problems?.length ? <ul className="gv-problem" role="alert">{problems.map((p) => <li key={p}>{p}</li>)}</ul> : null}
+      {step > 0 && clear ? <p className="gv-ok" role="status">Passes the booking rules.</p> : null}
       {error ? <p className="gv-problem" role="alert">{error}</p> : null}
     </DetailDrawer>
   );

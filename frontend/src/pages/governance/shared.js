@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 export const DIMENSIONS = {
   reservation_hours_month: { label: 'Booked hours a month', unit: 'h', enforced: true },
   qpu_seconds_month: { label: 'QPU seconds a month', unit: 's', enforced: false },
@@ -6,7 +8,14 @@ export const DIMENSIONS = {
 
 export const STATE_LABEL = { requested: 'Awaiting approval', active: 'Approved', released: 'Released', cancelled: 'Cancelled', rejected: 'Rejected' };
 
-export const projectName = (id) => (id === '*' ? 'Every project' : id || 'No project');
+// Project ids from the developer studio are long; the first part is enough to tell them apart.
+export const projectName = (id) => {
+  if (id === '*') return 'Every project';
+  if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id || '')) return id.slice(0, 8);
+  return id || 'No project';
+};
+
+export const isOver = (row, now = Date.now()) => new Date(row.window_end).getTime() <= now;
 
 export const at = (value) => new Date(value).getTime();
 
@@ -44,4 +53,16 @@ export function toIcs(rows, names) {
     `DESCRIPTION:${escapeText(r.purpose)}`, 'END:VEVENT',
   ].join('\r\n'));
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Q-TeleScope//Bookings//EN', ...events, 'END:VCALENDAR', ''].join('\r\n');
+}
+
+/** A view setting remembered in this browser. */
+export function usePref(key, initial) {
+  const [value, setValue] = useState(() => {
+    try { const saved = localStorage.getItem(key); return saved == null ? initial : JSON.parse(saved); } catch { return initial; }
+  });
+  const save = (next) => {
+    setValue(next);
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* not remembered */ }
+  };
+  return [value, save];
 }

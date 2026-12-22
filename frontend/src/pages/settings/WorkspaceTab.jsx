@@ -1,5 +1,5 @@
 import { Toggle } from '../../components/ui/Toggle.jsx';
-import { governancePreviewOn, setGovernancePreview } from '../../lib/previewFlags.js';
+import { reservationsOn, setReservationsOn } from '../../lib/previewFlags.js';
 
 
 export function WorkspaceTab({ saving, prefs, setPrefs, prefsDirty, savePrefs }) {
@@ -69,13 +69,13 @@ export function WorkspaceTab({ saving, prefs, setPrefs, prefsDirty, savePrefs })
             </section>
 <section className="us-card">
   <header className="us-card__head">
-    <h2 className="us-card__title">Preview features</h2>
-    <p className="us-card__desc">Built but not part of the standard product. Applies to this browser only; the page reloads.</p>
+    <h2 className="us-card__title">Optional modules</h2>
+    <p className="us-card__desc">Adds a section to the sidebar. Applies to this browser only; the page reloads.</p>
   </header>
   <div className="us-card__body">
     <Toggle
-      checked={governancePreviewOn()}
-      onChange={(on) => { setGovernancePreview(on); window.location.reload(); }}
+      checked={reservationsOn()}
+      onChange={(on) => { setReservationsOn(on); window.location.reload(); }}
       label="Reservations, quotas and metering"
     />
   </div>

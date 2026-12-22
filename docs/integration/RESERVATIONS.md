@@ -1,10 +1,10 @@
-# Reservations, quotas and metering (preview)
+# Reservations, quotas and metering
 
-Hidden by default. Turn on: Settings → Workspace → Preview features. The page reloads and
-**Resources → Reservations & quotas** appears. The switch is per browser; API permissions still apply.
+An optional module, hidden by default. Turn on: Settings → Workspace → Optional modules. The page
+reloads and **Reservations** appears in the sidebar. The switch is per browser; API permissions still apply.
 
 To show it: open the page, press **Add sample bookings** (removable afterwards), then set rules,
-limits and a rate card under **Rules & rates**.
+device settings, limits and a rate card under **Setup**.
 
 What it does not do:
 - A booking is a record here. It does not lock the device at the provider.

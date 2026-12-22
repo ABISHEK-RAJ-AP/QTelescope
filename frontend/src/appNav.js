@@ -62,6 +62,8 @@ export function buildAppPath(state) {
       return alertsView === 'incidents' ? '/app/alerts/incidents' : '/app/alerts';
     case 'reports':
       return '/app/reports';
+    case 'reservations':
+      return '/app/reservations';
     case 'settings':
       return '/app/settings';
     case 'design':
@@ -143,6 +145,10 @@ export function parseAppPath(pathname) {
     }
     out.mainTopic = 'operations';
     out.operationsSubTab = 'centre';
+    return out;
+  }
+  if (head === 'reservations') {
+    out.mainTopic = 'reservations';
     return out;
   }
   if (head === 'reports') {

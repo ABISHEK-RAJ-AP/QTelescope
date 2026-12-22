@@ -1,5 +1,6 @@
 import React, { Suspense, useState, useEffect, useMemo, useCallback } from 'react';
-import { LayoutDashboard, Cpu, Activity, CheckCircle2, FileText, AlertTriangle, PlaySquare, Sun, Moon, Server, GitCompare, Menu, X } from 'lucide-react';
+import { reservationsOn } from './lib/previewFlags.js';
+import { LayoutDashboard, CalendarClock, Cpu, Activity, CheckCircle2, FileText, AlertTriangle, PlaySquare, Sun, Moon, Server, GitCompare, Menu, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { parseAppPath } from './appNav.js';
 import { EXECUTION_NAV, RESOURCES_NAV } from './appSidebarNav.js';
@@ -336,6 +337,7 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
       { id: 'telemetry', label: 'Telemetry', icon: Activity, children: LABS_TELEMETRY_NAV },
       { id: 'execution', label: 'Execution', icon: PlaySquare, children: EXECUTION_NAV },
       { id: 'resources', label: 'Resources', icon: CheckCircle2, children: RESOURCES_NAV },
+      ...(reservationsOn() ? [{ id: 'reservations', label: 'Reservations', icon: CalendarClock }] : []),
       { id: 'platform', label: 'Platform health', icon: Server },
       {
         id: 'alerts',

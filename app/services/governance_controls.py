@@ -35,6 +35,7 @@ DEFAULT_POLICY: Dict[str, Any] = {
     },
     "quotas": [],
     "blackouts": [],
+    "devices": {},
     "rates": {"currency": "INR", "per_reservation_hour": None, "per_qpu_second": None, "per_1k_shots": None},
     "warn_pct": 80,
 }
@@ -124,10 +125,18 @@ def violations(
     if not start or not end or end <= start:
         return ["End must be after start."]
     out: List[str] = []
+    if approving and end <= now:
+        out.append("This booking's time has already passed.")
     project = candidate.get("project_id")
     resource = candidate.get("resource_ref")
     others = [r for r in existing if r.get("reservation_id") != candidate.get("reservation_id")]
     minutes = (end - start).total_seconds() / 60.0
+
+    device = policy.get("devices", {}).get(resource) or {}
+    if not approving and device.get("bookable") is False:
+        out.append("This device is not open for booking.")
+    if device.get("max_hours") and minutes > device["max_hours"] * 60:
+        out.append(f"Longer than this device's {device['max_hours']:g} hour maximum.")
 
     if rules["min_minutes"] and minutes < rules["min_minutes"]:
         out.append(f"Shorter than the {rules['min_minutes']:g} minute minimum.")
