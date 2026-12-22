@@ -441,11 +441,8 @@ export const JobMonitoring = () => {
         <div className="jm-kpi"><div className="jm-kpi__label">In flight</div><div className="jm-kpi__value">{stats.active}</div><div className="jm-kpi__sub">{stats.counts.RUNNING || 0} running · {stats.counts.QUEUED || 0} queued</div></div>
         <div className="jm-kpi"><div className="jm-kpi__label">Success rate</div><div className="jm-kpi__value">{pct(stats.ok, stats.terminal)}</div><div className="jm-kpi__sub">{stats.ok} of {stats.terminal} finished (excludes in-flight)</div></div>
         <div className="jm-kpi"><div className="jm-kpi__label">Not successful</div><div className="jm-kpi__value">{stats.terminal - stats.ok}</div><div className="jm-kpi__sub">{stats.counts.FAILED || 0} failed · {stats.counts.CANCELLED || 0} cancelled</div></div>
-      </section>
-
-      <section className="jm-charts">
         {!timingFailed && (queueSamples > 0 || runtimeSamples > 0) && (
-          <div className="jm-kpis" aria-label="Timing percentiles (fleet)">
+          <>
             <div className="jm-kpi">
               <div className="jm-kpi__label">Queue wait p50</div>
               <div className="jm-kpi__value">{timing.queue_wait?.p50_s != null ? fmtDur(timing.queue_wait.p50_s) : '—'}</div>
@@ -456,8 +453,11 @@ export const JobMonitoring = () => {
               <div className="jm-kpi__value">{timing.runtime?.p50_s != null ? fmtDur(timing.runtime.p50_s) : '—'}</div>
               <div className="jm-kpi__sub">{runtimeSamples} timing samples</div>
             </div>
-          </div>
+          </>
         )}
+      </section>
+
+      <section className="jm-charts">
 
         <ChartPanel
           title="Queue vs execution (p50 by backend)"
