@@ -244,9 +244,15 @@ class TelemetryCollector:
                     val = job_data.get(date_key)
                     if isinstance(val, str):
                         try:
-                            job_data[date_key] = datetime.datetime.fromisoformat(val.replace("Z", "+00:00"))
-                        except Exception:
+                            val = datetime.datetime.fromisoformat(val.replace("Z", "+00:00"))
+                        except ValueError:
                             job_data.pop(date_key, None)
+                            continue
+                    if isinstance(val, datetime.datetime):
+                        # The database stores naive UTC, including on SQLite.
+                        job_data[date_key] = (
+                            val.astimezone(datetime.timezone.utc).replace(tzinfo=None) if val.tzinfo else val
+                        )
 
                 if not job_data.get("submitted_at"):
                     continue
@@ -256,7 +262,9 @@ class TelemetryCollector:
                     self.db.add(JobRecordModel(**job_data))
                 else:
                     existing_job.status = job_data.get("status", existing_job.status)
-                    existing_job.runtime = job_data.get("runtime", existing_job.runtime)
+                    for field in ("started_at", "completed_at", "runtime", "failure_reason"):
+                        if job_data.get(field) is not None:
+                            setattr(existing_job, field, job_data[field])
 
 
             # Check Alert Rules

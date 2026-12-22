@@ -1,15 +1,38 @@
 """Queue wait vs execution time from stored job timestamps."""
 from __future__ import annotations
 
-import statistics
-from datetime import datetime
+from collections.abc import Mapping
+from datetime import datetime, timezone
+from math import isfinite
 from typing import Any, Dict, List, Optional
 
 
 def _seconds_between(a: Optional[datetime], b: Optional[datetime]) -> Optional[float]:
     if a is None or b is None:
         return None
-    return max(0.0, (b - a).total_seconds())
+    # Stored legacy timestamps are UTC without an offset.
+    a = a if a.tzinfo else a.replace(tzinfo=timezone.utc)
+    b = b if b.tzinfo else b.replace(tzinfo=timezone.utc)
+    seconds = (b - a).total_seconds()
+    return seconds if seconds >= 0 else None
+
+
+def job_timing_fields(job: Any) -> Dict[str, Any]:
+    def field(name: str) -> Any:
+        return job.get(name) if isinstance(job, Mapping) else getattr(job, name, None)
+
+    started = field("started_at")
+    queue_wait = _seconds_between(field("submitted_at"), started)
+    runtime = field("runtime")
+    if isinstance(runtime, (int, float)) and isfinite(runtime) and runtime >= 0:
+        return {"queue_wait_s": queue_wait, "runtime": float(runtime), "runtime_source": "recorded"}
+
+    runtime = _seconds_between(started, field("completed_at"))
+    return {
+        "queue_wait_s": queue_wait,
+        "runtime": runtime,
+        "runtime_source": "timestamps" if runtime is not None else None,
+    }
 
 
 def _percentile(sorted_vals: List[float], p: float) -> Optional[float]:
@@ -44,18 +67,14 @@ def summarize_job_timing(jobs: List[Any]) -> Dict[str, Any]:
     by_backend: Dict[str, Dict[str, List[float]]] = {}
 
     for job in jobs:
-        bid = getattr(job, "backend_id", None) or job.get("backend_id")
-        sub = getattr(job, "submitted_at", None) or job.get("submitted_at")
-        sta = getattr(job, "started_at", None) or job.get("started_at")
-        done = getattr(job, "completed_at", None) or job.get("completed_at")
-        runtime = getattr(job, "runtime", None) if hasattr(job, "runtime") else job.get("runtime")
-
-        qw = _seconds_between(sub, sta)
+        bid = job.get("backend_id") if isinstance(job, Mapping) else job.backend_id
+        timing = job_timing_fields(job)
+        qw = timing["queue_wait_s"]
         if qw is not None:
             queue_waits.append(qw)
             by_backend.setdefault(bid, {"queue_wait_s": [], "runtime_s": []})["queue_wait_s"].append(qw)
 
-        rt = float(runtime) if runtime is not None else _seconds_between(sta, done)
+        rt = timing["runtime"]
         if rt is not None:
             runtimes.append(rt)
             by_backend.setdefault(bid, {"queue_wait_s": [], "runtime_s": []})["runtime_s"].append(rt)

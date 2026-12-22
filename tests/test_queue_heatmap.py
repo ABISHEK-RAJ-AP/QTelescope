@@ -7,48 +7,44 @@ from app.models.entities import utcnow
 from app.models.entities import BackendModel, BackendTelemetryModel, ProviderModel
 
 
-def test_submit_heatmap_buckets():
+def test_submit_heatmap_uses_visible_nonfuture_queue_samples():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
-        db.add(ProviderModel(provider_id="p_heatmap", provider_name="Test", provider_type="simulated"))
+        if db.get(ProviderModel, "rigetti_quantum") is None:
+            db.add(ProviderModel(provider_id="rigetti_quantum", provider_name="Test", provider_type="rigetti"))
+        db.flush()
         backend_id = "ibm_heatmap_test"
-        db.add(
-            BackendModel(
-                backend_id=backend_id,
-                provider_id="p_heatmap",
-                backend_name="Test",
-                backend_type="qpu",
-                qubit_count=3,
-                operational_status="active",
+        for bid, hidden in ((backend_id, False), ("hidden_heatmap_test", True)):
+            db.add(
+                BackendModel(
+                    backend_id=bid,
+                    provider_id="rigetti_quantum",
+                    backend_name="Test",
+                    backend_type="hardware",
+                    qubit_count=3,
+                    operational_status="active",
+                    is_hidden=hidden,
+                )
             )
-        )
-        base = utcnow().replace(minute=0, second=0, microsecond=0)
-        db.add(
-            BackendTelemetryModel(
-                timestamp=base,
-                backend_id=backend_id,
-                operational=True,
-                pending_jobs=10,
-                estimated_wait_time=30.0,
-                telemetry_source="simulated:test",
+        db.flush()
+        base = utcnow().replace(minute=0, second=0, microsecond=0) - timedelta(hours=1)
+        for bid, stamp, pending in (
+            (backend_id, base, 0), (backend_id, base, 10), (backend_id, base, None),
+            (backend_id, base + timedelta(hours=3), 100),
+            ("hidden_heatmap_test", base, 100),
+            (backend_id, base - timedelta(days=30), 4),
+        ):
+            db.add(
+                BackendTelemetryModel(timestamp=stamp, backend_id=bid, operational=True, pending_jobs=pending)
             )
-        )
-        db.add(
-            BackendTelemetryModel(
-                timestamp=base + timedelta(hours=1),
-                backend_id=backend_id,
-                operational=True,
-                pending_jobs=20,
-                estimated_wait_time=60.0,
-                telemetry_source="simulated:test",
-            )
-        )
-        db.commit()
+        db.flush()
 
         out = build_submit_heatmap(db, backend_id=backend_id, days=7)
         with_samples = [c for c in out["cells"] if c["samples"] > 0]
-        assert len(with_samples) >= 1
-        assert with_samples[0]["pending_mean"] is not None
+        assert with_samples == [{"dow": base.weekday(), "hour": base.hour, "pending_mean": 5, "samples": 2}]
+        assert build_submit_heatmap(db, days=7)["cells"] == out["cells"]
+        extended = build_submit_heatmap(db, backend_id=backend_id, days=90)
+        assert sum(c["samples"] for c in extended["cells"]) == 3
     finally:
         db.close()

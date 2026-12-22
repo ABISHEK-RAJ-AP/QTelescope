@@ -24,7 +24,7 @@ import { getChartTheme, baseTooltip, getChartSemanticColors, getJobStatusChartCo
 import { buildBackendDetailsPath, buildTimelineInvestigationLocation, buildDriftInvestigationLocation } from '../lib/investigationLinks.js';
 import { usePageActions } from '../context/PageActionsContext.jsx';
 import { sortCopy } from '../lib/sortCopy.js';
-import { formatIST } from '../utils/time';
+import { formatIST, parseDate } from '../utils/time';
 import { DataPanelToolbar } from '../components/observability/DataViewToolbar.jsx';
 import { EnterpriseDataTable } from '../components/observability/EnterpriseDataTable.jsx';
 import { unableToLoad } from '../constants/messages.js';
@@ -62,9 +62,11 @@ const meta = (s) => {
 };
 const isFail = (s) => s !== 'COMPLETED' && meta(s).terminal;
 
-const ts = (v) => (v ? new Date(v.endsWith('Z') ? v : `${v}Z`) : null);
-const fmtTs = (v) => (v ? formatIST(ts(v)) : '—');
-const fmtDur = (s) => (s == null ? '—' : s >= 60 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${s.toFixed(1)}s`);
+const fmtDur = (s) => {
+  if (!Number.isFinite(s) || s < 0) return '—';
+  const whole = Math.round(s);
+  return whole >= 60 ? `${Math.floor(whole / 60)}m ${whole % 60}s` : `${s.toFixed(1)}s`;
+};
 const pct = (n, d) => (d ? `${((n / d) * 100).toFixed(0)}%` : '—');
 
 function StatusBadge({ status }) {
@@ -73,10 +75,11 @@ function StatusBadge({ status }) {
 }
 
 function jobQueueWaitS(job) {
-  const sub = ts(job.submitted_at);
-  const sta = ts(job.started_at);
+  if (job.queue_wait_s !== undefined) return job.queue_wait_s;
+  const sub = parseDate(job.submitted_at);
+  const sta = parseDate(job.started_at);
   if (!sub || !sta) return null;
-  return Math.max(0, (sta.getTime() - sub.getTime()) / 1000);
+  return sta >= sub ? (sta.getTime() - sub.getTime()) / 1000 : null;
 }
 
 function CalibrationSide({ title, c }) {
@@ -114,9 +117,9 @@ function JobDrawerBody({ job, nav }) {
   const m = meta(job.status);
   const queueWait = jobQueueWaitS(job);
   const timeline = [
-    { label: 'Submitted', value: fmtTs(job.submitted_at), known: true },
-    { label: 'Started', value: job.started_at ? fmtTs(job.started_at) : 'Not recorded by provider', known: Boolean(job.started_at) },
-    { label: 'Finished', value: job.completed_at ? fmtTs(job.completed_at) : 'Not recorded by provider', known: Boolean(job.completed_at) },
+    { label: 'Submitted', value: formatIST(job.submitted_at), known: true },
+    { label: 'Started', value: job.started_at ? formatIST(job.started_at) : 'Not recorded', known: Boolean(job.started_at) },
+    { label: 'Finished', value: job.completed_at ? formatIST(job.completed_at) : 'Not recorded', known: Boolean(job.completed_at) },
     { label: 'Current state', value: `${m.label}${m.terminal ? '' : ' (in progress)'}`, known: true },
   ];
   return (
@@ -132,8 +135,11 @@ function JobDrawerBody({ job, nav }) {
         <DetailModalDl>
           <DetailModalRow label="Job ID">{job.job_id}</DetailModalRow>
           <DetailModalRow label="Backend">{job.backend_id}</DetailModalRow>
-          <DetailModalRow label="Queue wait">{queueWait != null ? fmtDur(queueWait) : '—'}</DetailModalRow>
-          <DetailModalRow label="Execution time">{job.runtime != null ? fmtDur(job.runtime) : '—'}</DetailModalRow>
+          <DetailModalRow label="Queue wait">{fmtDur(queueWait)}</DetailModalRow>
+          <DetailModalRow label="Execution time">{fmtDur(job.runtime)}</DetailModalRow>
+          {job.runtime_source && <DetailModalRow label="Runtime source">
+            {job.runtime_source === 'timestamps' ? 'Start to finish' : 'Recorded duration'}
+          </DetailModalRow>}
           <DetailModalRow label="Calibration at submit">{job.calibration_identifier || <Empty />}</DetailModalRow>
           <DetailModalRow label={COPY.jobs.shots}>{job.shots ?? <Empty />}</DetailModalRow>
           <DetailModalRow label={COPY.jobs.circuitDepth}>{job.circuit_depth ?? <Empty />}</DetailModalRow>
@@ -280,8 +286,8 @@ export const JobMonitoring = () => {
       backend_label: label(j.backend_id),
       status: j.status,
       status_rank: STATUS_ORDER.indexOf(j.status) >= 0 ? STATUS_ORDER.indexOf(j.status) : 99,
-      submitted_at: fmtTs(j.submitted_at),
-      submitted_sort: ts(j.submitted_at)?.getTime() ?? 0,
+      submitted_at: formatIST(j.submitted_at),
+      submitted_sort: parseDate(j.submitted_at)?.getTime() ?? 0,
       runtime: j.runtime ?? -1,
       runtime_label: fmtDur(j.runtime),
       failure_reason: j.failure_reason || 'None',
@@ -420,6 +426,9 @@ export const JobMonitoring = () => {
   if (!jobs) return <div className="page-stack"><ErrorState variant="panel" message={error} onRetry={load} /></div>;
 
   const stale = lastRefresh && now - lastRefresh.getTime() > POLL_MS * 2.5;
+  const timingFailed = !timing || timing.degraded;
+  const queueSamples = timing?.queue_wait?.count ?? 0;
+  const runtimeSamples = timing?.runtime?.count ?? 0;
   return (
     <div className="page-stack jm">
       {(error || stale) && (
@@ -436,17 +445,17 @@ export const JobMonitoring = () => {
       </section>
 
       <section className="jm-charts">
-        {(timing?.queue_wait?.count > 0 || timing?.runtime?.count > 0) && (
+        {!timingFailed && (queueSamples > 0 || runtimeSamples > 0) && (
           <div className="jm-kpis" aria-label="Timing percentiles (fleet)">
             <div className="jm-kpi">
               <div className="jm-kpi__label">Queue wait p50</div>
               <div className="jm-kpi__value">{timing.queue_wait?.p50_s != null ? fmtDur(timing.queue_wait.p50_s) : '—'}</div>
-              <div className="jm-kpi__sub">{timing.queue_wait?.count || 0} jobs with start time</div>
+              <div className="jm-kpi__sub">{queueSamples} timing samples</div>
             </div>
             <div className="jm-kpi">
               <div className="jm-kpi__label">Execution p50</div>
               <div className="jm-kpi__value">{timing.runtime?.p50_s != null ? fmtDur(timing.runtime.p50_s) : '—'}</div>
-              <div className="jm-kpi__sub">{timing.runtime?.count || 0} jobs with runtime</div>
+              <div className="jm-kpi__sub">{runtimeSamples} timing samples</div>
             </div>
           </div>
         )}
@@ -454,21 +463,28 @@ export const JobMonitoring = () => {
         <ChartPanel
           title="Queue vs execution (p50 by backend)"
           titleTo="/app/execution/jobs"
-          question="Median queue wait (submitted→started) and execution time per backend from stored timestamps."
-          sourceKind="derived"
-          state={timingOption ? 'ready' : 'empty'}
+          question="Queue wait uses submission and start times. Execution uses a recorded duration or the time from start to finish."
+          provenanceDetail={timing?.sample_jobs ? `Latest ${timing.sample_jobs} stored jobs.` : undefined}
+          actions={timingOption && !timingFailed ? <span className="page-hint">{queueSamples} queue · {runtimeSamples} runtime</span> : null}
+          state={timingFailed ? 'error' : timingOption ? 'ready' : 'empty'}
+          errorMessage="Timing analytics could not be loaded."
+          onRetry={load}
           emptyTitle="No timing samples"
-          emptyMessage="No runtime to chart yet. Runtime appears once a provider reports start and completion times for a job."
+          emptyMessage={timing?.sample_jobs
+            ? `No usable timing in the latest ${timing.sample_jobs} stored jobs.`
+            : 'No stored jobs to measure yet.'}
           minHeight={Math.max(160, timingRows.length * 44 + 60)}
           tableAlternative={timingRows.length ? (
             <table className="jm-alt">
-              <thead><tr><th scope="col">Backend</th><th scope="col">Queue p50</th><th scope="col">Run p50</th></tr></thead>
+              <thead><tr><th scope="col">Backend</th><th scope="col">Queue p50</th><th scope="col">Queue samples</th><th scope="col">Run p50</th><th scope="col">Run samples</th></tr></thead>
               <tbody>
                 {timingRows.map((r) => (
                   <tr key={r.backend_id}>
                     <th scope="row">{label(r.backend_id)}</th>
-                    <td>{r.queue_wait?.p50_s != null ? fmtDur(r.queue_wait.p50_s) : '—'}</td>
-                    <td>{r.runtime?.p50_s != null ? fmtDur(r.runtime.p50_s) : '—'}</td>
+                    <td>{fmtDur(r.queue_wait?.p50_s)}</td>
+                    <td>{r.queue_wait?.count ?? 0}</td>
+                    <td>{fmtDur(r.runtime?.p50_s)}</td>
+                    <td>{r.runtime?.count ?? 0}</td>
                   </tr>
                 ))}
               </tbody>
@@ -485,7 +501,7 @@ export const JobMonitoring = () => {
           sourceKind="derived" asOf={lastRefresh ? formatIST(lastRefresh) : undefined}
           state={stats.per.length ? 'ready' : 'empty'}
           emptyTitle="No jobs in database"
-          emptyMessage="Jobs are stored only when a provider adapter returns them. Rigetti QCS public ISA has no job or circuit API — expect an empty table for Rigetti-only labs. Use Admin → Run collection after configuring IBM/IonQ job-capable credentials."
+          emptyMessage="Collection has not returned job records. Hardware telemetry alone does not include job history."
           minHeight={Math.max(200, stats.per.length * 44 + 60)}
           tableAlternative={(
             <table className="jm-alt">
@@ -503,8 +519,9 @@ export const JobMonitoring = () => {
           title="Runtime distribution"
           titleTo="/app/execution/queues"
           question="Runtime distribution for completed jobs."
-          sourceKind="derived" detail="Completed jobs with a recorded runtime only."
+          provenanceDetail={`${stats.runtimes.length} of ${stats.ok} completed jobs in the loaded list have a usable runtime.`}
           state={histogram.length ? 'ready' : 'empty'} emptyTitle="No completed runtimes" minHeight={240}
+          emptyMessage={stats.ok ? 'Completed jobs have no recorded duration or usable start and finish times.' : 'No completed jobs in the loaded list.'}
           tableAlternative={(
             <table className="jm-alt">
               <thead><tr><th scope="col">Runtime (s)</th><th scope="col">Jobs</th></tr></thead>
@@ -585,7 +602,8 @@ export const JobMonitoring = () => {
                   <StatusBadge status={j.status} />
                 </header>
                 <dl className="dvt-card__stats">
-                  <div><dt>Submitted</dt><dd>{fmtTs(j.submitted_at)}</dd></div>
+                  <div><dt>Submitted</dt><dd>{formatIST(j.submitted_at)}</dd></div>
+                  <div><dt>Queue wait</dt><dd>{fmtDur(jobQueueWaitS(j))}</dd></div>
                   <div><dt>Runtime</dt><dd>{fmtDur(j.runtime)}</dd></div>
                 </dl>
                 {j.failure_reason && <p className="dvt-card__body">{j.failure_reason}</p>}

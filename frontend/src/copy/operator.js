@@ -50,12 +50,7 @@ export const COPY = {
     historyProvenance: 'Stored queue samples; line connects points — not live streaming.',
     sparseTrend: 'Not enough history to plot a trend.',
     heatmapTitle: 'Queue depth by time of week',
-    heatmapQuestion:
-      'Average pending jobs for each UTC weekday and hour from stored backend telemetry. Cooler cells often mean lighter queues — advisory only, not a provider SLA.',
-    heatmapProvenance:
-      'Built from collector-saved queue depth samples over the last 14 days. Axes are UTC (other console timestamps may show IST). Fleet-wide view blends all reporting backends unless you filter by backend.',
-    heatmapEmpty: 'No queue depth samples in this window. Wait for collection or pick a backend that reports depth.',
-    heatmapBestSlots: 'Lighter hours (fewest samples with depth data)',
+    heatmapHelp: 'Average pending jobs by weekday and hour (UTC). Blank cells have no samples.',
   },
   jobs: {
     forensicsHint:

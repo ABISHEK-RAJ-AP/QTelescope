@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -11,9 +13,10 @@ from app.analytics.job_failure_taxonomy import (
     taxonomy_meta,
     TAXONOMY,
 )
-from app.analytics.job_timing import summarize_job_timing
+from app.analytics.job_timing import job_timing_fields, summarize_job_timing
 
 router = APIRouter(prefix="/jobs", tags=["Execution Monitoring"])
+logger = logging.getLogger(__name__)
 
 
 def _provider_map(db: Session) -> dict:
@@ -67,6 +70,7 @@ def get_job_timing_analytics(
         jobs = query.order_by(JobRecordModel.submitted_at.desc()).limit(limit).all()
         return summarize_job_timing(jobs)
     except Exception:
+        logger.exception("Could not load job timing analytics")
         return {
             "sample_jobs": 0,
             "queue_wait": {"count": 0, "p50_s": None, "p90_s": None},
@@ -104,7 +108,7 @@ def get_jobs(
                 submitted_at=job.submitted_at,
                 started_at=job.started_at,
                 completed_at=job.completed_at,
-                runtime=job.runtime,
+                **job_timing_fields(job),
                 failure_reason=job.failure_reason,
                 failure_category=cat,
                 failure_category_label=TAXONOMY[cat]["label"],
@@ -131,7 +135,7 @@ def get_job_detail(job_id: str, db: Session = Depends(get_db)):
         submitted_at=job.submitted_at,
         started_at=job.started_at,
         completed_at=job.completed_at,
-        runtime=job.runtime,
+        **job_timing_fields(job),
         failure_reason=job.failure_reason,
         failure_category=cat,
         failure_category_label=TAXONOMY[cat]["label"],
@@ -149,7 +153,7 @@ def get_job_status(job_id: str, db: Session = Depends(get_db)):
         "job_id": job.job_id,
         "backend_id": job.backend_id,
         "status": job.status,
-        "runtime": job.runtime,
+        **job_timing_fields(job),
         "failure_reason": job.failure_reason
     }
 

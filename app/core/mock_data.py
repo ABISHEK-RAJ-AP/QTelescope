@@ -339,16 +339,22 @@ def get_mock_jobs(backend_id: str, limit: int = 15) -> List[Dict[str, Any]]:
         sub_time = now - datetime.timedelta(minutes=i * 12 + random.randint(1, 8))
         st = statuses[i % len(statuses)]
         failed = st in ("FAILED", "CANCELLED", "ERROR")
+        started = sub_time + datetime.timedelta(seconds=random.randint(3, 15)) if st in ("COMPLETED", "RUNNING") else None
+        runtime = round(random.uniform(2.5, 40.0), 2) if st == "COMPLETED" else None
+        completed = started + datetime.timedelta(seconds=runtime) if started is not None and runtime is not None else None
         jobs.append({
             "job_id": f"job_{backend_id.split('_')[0]}_{random.randint(100000, 999999)}",
             "backend_id": backend_id,
             "status": st,
             "submitted_at": sub_time.isoformat(),
+            "started_at": started.isoformat() if started is not None else None,
+            "completed_at": completed.isoformat() if completed is not None else None,
             "created_at": sub_time.isoformat(),
-            "runtime": random.uniform(2.5, 40.0) if st == "COMPLETED" else None,
+            "runtime": runtime,
             "failure_reason": failure_samples[i % len(failure_samples)] if failed else None,
             "calibration_identifier": f"cal_{backend_id}_{now.strftime('%Y%m%d')}",
             "tags": {
+                "source": "simulated",
                 "labels": ["runtime_eval", "benchmark"] if i % 2 == 0 else ["qaoa", "production"],
                 "shots": 1024 + (i * 256) % 4096,
                 "circuit_depth": 8 + i,

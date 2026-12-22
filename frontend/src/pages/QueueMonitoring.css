@@ -68,6 +68,8 @@
   flex-shrink: 0;
   margin-left: auto;
 }
+.qm-heatmap-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.qm-heatmap-controls .input-control { width: auto; }
 
 .qm-alt { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
 .qm-alt th, .qm-alt td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border-color); font-variant-numeric: tabular-nums; }

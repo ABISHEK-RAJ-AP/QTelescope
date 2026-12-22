@@ -21,7 +21,6 @@ import { dropAlertsCoveredByIncidents, toMs, qubitOf } from './opsHelpers.js';
 import { notifyError, notifyOperatorNotice, notifySuccess } from '../lib/toast.js';
 import { removeOperatorNotice } from '../lib/operatorNotices.js';
 import { sortCopy } from '../lib/sortCopy.js';
-import { ScopeBanner } from '../components/ds/ScopeBanner.jsx';
 import { usePermissions } from '../hooks/usePermissions.js';
 import { QtECharts } from '../components/observability/QtECharts.jsx';
 import { getChartSemanticColors } from '../components/observability/chartTheme.js';
@@ -258,19 +257,6 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
       : '';
     return `${n} matching${suffix}`;
   }, [filtered.length, alerts.length, listScope?.total_in_db]);
-
-  const alertListScopeBanner = useMemo(() => {
-    if (!listScope) return null;
-    const limit = listScope.limit_default ?? 500;
-    const stored = listScope.total_in_db ?? alertSummary?.stored;
-    const activeDb = listScope.total_active ?? activeCount;
-    return {
-      limit,
-      stored,
-      activeDb,
-      loaded: alerts.length,
-    };
-  }, [listScope, alertSummary?.stored, activeCount, alerts.length]);
 
   const orphanNoticeBody = useMemo(() => {
     if (!orphanBackends.length) return '';
@@ -599,17 +585,6 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
           <span className="al-kpi__hint">{unassignedInc === 0 ? 'All assigned' : 'Needs an owner'}</span>
         </button>
       </section>
-
-      {view === 'alerts' && alertListScopeBanner ? (
-        <ScopeBanner
-          variant="info"
-          items={[
-            `Fleet DB: ${alertListScopeBanner.activeDb} active · ${alertListScopeBanner.stored ?? '—'} stored.`,
-            `Table loads newest ${alertListScopeBanner.limit} alerts (${alertListScopeBanner.loaded} in memory${hasMoreAlerts ? '; use Load older' : ''}).`,
-            'KPI counts above are fleet-wide from summary — filters apply only to the loaded slice.',
-          ]}
-        />
-      ) : null}
 
       <CollapsibleSection
         id="al-cal-section"

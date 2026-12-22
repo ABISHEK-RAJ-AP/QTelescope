@@ -138,7 +138,9 @@ export const QueueMonitoring = () => {
   const [layout, setLayout] = useState('table');
   const [sort, setSort] = useState({ key: 'pending', dir: 'desc' });
   const [historyPage, setHistoryPage] = useState(0);
-  const [submitHeatmap, setSubmitHeatmap] = useState(null);
+  const [heatmapDays, setHeatmapDays] = useState(90);
+  const [heatmapResponse, setHeatmapResponse] = useState(null);
+  const [heatmapRefresh, setHeatmapRefresh] = useState(0);
   const selectedId = params.get('queue');
   const backendFilter = params.get('backend') || 'ALL';
 
@@ -151,15 +153,12 @@ export const QueueMonitoring = () => {
 
   const load = useCallback(async () => {
     try {
-      const heatBackend = backendFilter !== 'ALL' ? backendFilter : null;
-      const [qs, an, heat] = await Promise.all([
+      const [qs, an] = await Promise.all([
         api.getQueues(),
         api.getQueueAnalytics().catch(() => null),
-        api.getQueueSubmitHeatmap(heatBackend, 14).catch(() => null),
       ]);
       setQueues(qs || []);
       setAnalytics(an);
-      setSubmitHeatmap(heat);
       const hs = await Promise.all((qs || []).map((q) => fetchApi(`/queues/${encodeURIComponent(q.backend_id)}/history?limit=100`).catch(() => null)));
       setHistory(Object.fromEntries((qs || []).map((q, i) => [q.backend_id, hs[i]])));
       setError(null);
@@ -167,7 +166,7 @@ export const QueueMonitoring = () => {
     } catch (e) {
       setError(e.message || unableToLoad('queue snapshots'));
     }
-  }, [backendFilter]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -175,9 +174,21 @@ export const QueueMonitoring = () => {
     return () => clearInterval(id);
   }, [load]);
   useEffect(() => {
-    setActions(<RefreshButton onClick={load} lastRefreshAt={lastRefresh} label="Refresh queues" />);
+    let active = true;
+    const fetchHeatmap = async () => {
+      const data = await api.getQueueSubmitHeatmap(backendFilter === 'ALL' ? null : backendFilter, heatmapDays).catch(() => null);
+      if (active) setHeatmapResponse({ backendFilter, heatmapDays, data });
+    };
+    fetchHeatmap();
+    const id = setInterval(fetchHeatmap, 60_000);
+    return () => { active = false; clearInterval(id); };
+  }, [backendFilter, heatmapDays, heatmapRefresh]);
+
+  const refreshHeatmap = useCallback(() => setHeatmapRefresh((n) => n + 1), []);
+  useEffect(() => {
+    setActions(<RefreshButton onClick={() => { load(); refreshHeatmap(); }} lastRefreshAt={lastRefresh} label="Refresh queues" />);
     return () => clearActions();
-  }, [load, lastRefresh, setActions, clearActions]);
+  }, [load, lastRefresh, setActions, clearActions, refreshHeatmap]);
 
   useEffect(() => {
     if (!selectedId) { setDrawerJobs(null); return undefined; }
@@ -334,20 +345,24 @@ export const QueueMonitoring = () => {
     setHistoryPage(0);
   }, [historyRows.length, metric]);
 
+  const heatmap = heatmapResponse?.backendFilter === backendFilter && heatmapResponse.heatmapDays === heatmapDays
+    ? heatmapResponse : null;
+  const sampledSlots = useMemo(
+    () => (heatmap?.data?.cells || []).filter((c) => Number.isFinite(c.pending_mean) && c.samples > 0),
+    [heatmap],
+  );
   const heatmapOption = useMemo(() => {
-    const cells = submitHeatmap?.cells || [];
-  const points = cells.filter((c) => c.pending_mean != null && c.samples > 0);
-    if (!points.length) return null;
-    const maxVal = Math.max(...points.map((c) => c.pending_mean), 1);
+    if (!sampledSlots.length) return null;
+    const maxVal = Math.max(...sampledSlots.map((c) => c.pending_mean), 1);
     const sem = getChartSemanticColors();
     return {
       grid: { left: 52, right: 16, top: 36, bottom: 48 },
       tooltip: {
         ...baseTooltip(dark),
+        trigger: 'item',
         formatter: (p) => {
-          const [hour, dow, val] = p.data;
-          const cell = cells.find((c) => c.hour === hour && c.dow === dow);
-          return `${HEATMAP_DOW[dow]} ${hour}:00 UTC<br/>Mean pending jobs: ${val}<br/>Telemetry samples: ${cell?.samples ?? 0}`;
+          const [hour, dow, val, samples] = p.data;
+          return `${HEATMAP_DOW[dow]} ${String(hour).padStart(2, '0')}:00 UTC<br/>Mean pending jobs: ${val}<br/>Samples: ${samples}`;
         },
       },
       xAxis: {
@@ -365,6 +380,7 @@ export const QueueMonitoring = () => {
       visualMap: {
         min: 0,
         max: maxVal,
+        dimension: 2,
         calculable: false,
         orient: 'horizontal',
         left: 'center',
@@ -375,12 +391,12 @@ export const QueueMonitoring = () => {
       series: [{
         name: 'Mean pending',
         type: 'heatmap',
-        data: points.map((c) => [c.hour, c.dow, c.pending_mean]),
+        data: sampledSlots.map((c) => [c.hour, c.dow, c.pending_mean, c.samples]),
         label: { show: false },
         emphasis: { itemStyle: { shadowBlur: 6 } },
       }],
     };
-  }, [submitHeatmap, dark, t]);
+  }, [sampledSlots, dark, t]);
 
   const lineOption = useMemo(() => ({
     grid: { left: 8, right: 16, top: 16, bottom: 52, containLabel: true },
@@ -457,13 +473,40 @@ export const QueueMonitoring = () => {
       <section className="qm-charts">
         <ChartPanel
           title={COPY.queue.heatmapTitle}
-          question={COPY.queue.heatmapQuestion}
-          sourceKind="cached"
-          asOf={asOf}
-          provenanceDetail={COPY.queue.heatmapProvenance}
-          state={heatmapOption ? 'ready' : 'empty'}
-          emptyTitle="No time-of-week pattern yet"
-          emptyMessage={COPY.queue.heatmapEmpty}
+          help={COPY.queue.heatmapHelp}
+          state={!heatmap ? 'loading' : !heatmap.data ? 'error' : heatmapOption ? 'ready' : 'empty'}
+          errorMessage="Queue depth history could not be loaded."
+          onRetry={refreshHeatmap}
+          emptyTitle="No queue depth samples"
+          emptyMessage={`No queue depth recorded in the last ${heatmapDays} days.`}
+          emptyAction={backendFilter === 'ALL' ? null : (
+            <button type="button" className="btn btn-secondary btn--xs" onClick={() => setBackendFilter('ALL')}>View fleet history</button>
+          )}
+          actions={(
+            <div className="qm-heatmap-controls">
+              {heatmapOption && <span className="qm-sub">{sampledSlots.length} sampled {sampledSlots.length === 1 ? 'slot' : 'slots'}</span>}
+              <select className="input-control" aria-label="Queue heatmap time range" value={heatmapDays}
+                onChange={(e) => setHeatmapDays(Number(e.target.value))}>
+                <option value={14}>Last 14 days</option>
+                <option value={90}>Last 90 days</option>
+              </select>
+            </div>
+          )}
+          tableAlternative={(
+            <table className="qm-alt">
+              <thead><tr><th scope="col">Day</th><th scope="col">Hour (UTC)</th><th scope="col">Avg. pending</th><th scope="col">Samples</th></tr></thead>
+              <tbody>
+                {sampledSlots.map((c) => (
+                  <tr key={`${c.dow}:${c.hour}`}>
+                    <th scope="row">{HEATMAP_DOW[c.dow]}</th>
+                    <td>{String(c.hour).padStart(2, '0')}:00</td>
+                    <td>{c.pending_mean}</td>
+                    <td>{c.samples}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           minHeight={240}
         >
           {heatmapOption && (

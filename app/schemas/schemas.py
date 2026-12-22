@@ -1,5 +1,5 @@
 import datetime
-from typing import List, Optional, Dict, Any, Union
+from typing import List, Optional, Dict, Any, Literal, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 # Provider Schemas
@@ -147,7 +147,9 @@ class JobRecordResponse(BaseModel):
     submitted_at: datetime.datetime
     started_at: Optional[datetime.datetime] = None
     completed_at: Optional[datetime.datetime] = None
+    queue_wait_s: Optional[float] = None
     runtime: Optional[float] = None
+    runtime_source: Optional[Literal["recorded", "timestamps"]] = None
     failure_reason: Optional[str] = None
     failure_category: Optional[str] = None
     failure_category_label: Optional[str] = None
