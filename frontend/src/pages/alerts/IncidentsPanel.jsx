@@ -11,6 +11,7 @@ import { ViewModeToggle } from '../../components/observability/DataViewToolbar.j
 import { sevRank, toMs } from '../opsHelpers.js';
 import { TableEmpty } from '../../components/observability/EmptyState.jsx';
 import { parseIncidentTitle } from '../../lib/incidentUi.js';
+import { formatBackendTitle } from '../../lib/displayLabels.js';
 
 export function IncidentsPanel({ alerts, filteredIncidents, incActions, incCur, incLayout, incPages, incQuery, incRows, incidents, openBackend, openIncident, setIncLayout, setIncPage, setIncQuery, stopRow, toggleBackendFilter }) {
   return (
@@ -37,7 +38,7 @@ export function IncidentsPanel({ alerts, filteredIncidents, incActions, incCur, 
                   return {
                     id: inc.incident_id,
                     backend_id: inc.backend_id,
-                    backend: backendLabel || inc.backend_id,
+                    backend: formatBackendTitle({ backend_id: inc.backend_id, backend_name: backendLabel !== inc.backend_id ? backendLabel : undefined }),
                     rule: rule || inc.backend_id,
                     severity_rank: sevRank(inc.severity),
                     severity: inc.severity,
@@ -107,7 +108,7 @@ export function IncidentsPanel({ alerts, filteredIncidents, incActions, incCur, 
                 ).length;
                 const activity = formatActivity(inc.last_detected_at);
                 const headline = String(rule || inc.title || inc.backend_id || 'Incident').replace(/_/g, ' ');
-                const backend = backendLabel || inc.backend_id;
+                const backend = formatBackendTitle({ backend_id: inc.backend_id, backend_name: backendLabel !== inc.backend_id ? backendLabel : undefined });
                 return (
                   <article
                     key={inc.incident_id}

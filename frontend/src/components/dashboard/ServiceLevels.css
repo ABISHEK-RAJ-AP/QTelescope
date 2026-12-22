@@ -1,0 +1,8 @@
+.sl { padding: 16px 18px; }
+.sl__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.sl__head h2 { margin: 0; font-size: 1.125rem; }
+.sl__scroll { overflow-x: auto; }
+.sl table th, .sl table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sl tbody th { text-align: start; font-weight: 600; }
+.sl__sub { margin: 16px 0 4px; font-size: 1rem; }
+.sl td small { display: block; font-size: 0.75rem; color: var(--text-muted); }

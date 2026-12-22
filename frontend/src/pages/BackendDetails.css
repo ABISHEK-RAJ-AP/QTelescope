@@ -540,3 +540,5 @@
 .bk-spark__expand:hover, .bk-spark__expand:focus-visible { color: var(--accent-cyan); border-color: var(--accent-cyan); }
 
 button.bd-cell { font: inherit; cursor: pointer; }
+
+.bd-back :is(a, button) { display: inline-flex; align-items: center; }

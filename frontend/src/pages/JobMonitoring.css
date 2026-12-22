@@ -59,3 +59,8 @@
 .jm-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13px; }
 .jm-dl dt { color: var(--text-muted); }
 .jm-dl dd { margin: 0; overflow-wrap: anywhere; }
+
+.jm-usage { padding: 14px 18px; }
+.jm-usage summary { cursor: pointer; font-weight: 700; }
+.jm-usage__bar { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
+.jm-usage__scroll { overflow-x: auto; }

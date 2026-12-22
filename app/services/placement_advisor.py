@@ -54,6 +54,28 @@ def _eligible_qubits(q_rows: List[dict]) -> List[dict]:
     return out
 
 
+def _largest_group(qubits: List[int], edges: List[dict]) -> Optional[int]:
+    """Size of the biggest set of these qubits joined by couplers; None without a coupling map."""
+    if not edges:
+        return None
+    left = set(qubits)
+    near: Dict[int, set] = {}
+    for e in edges:
+        near.setdefault(e["source_qubit"], set()).add(e["target_qubit"])
+        near.setdefault(e["target_qubit"], set()).add(e["source_qubit"])
+    best = 0
+    while left:
+        stack, size = [left.pop()], 0
+        while stack:
+            q = stack.pop()
+            size += 1
+            found = near.get(q, set()) & left
+            left -= found
+            stack.extend(found)
+        best = max(best, size)
+    return best
+
+
 def _pick_layout(rows: List[dict], edges: List[dict], n: int) -> List[int]:
     """Lowest-error group of n qubits, connected on the coupling map when there is one."""
     cost = {
@@ -194,6 +216,9 @@ def advise_placement(db: Session, body: PlacementRequest) -> Dict[str, Any]:
                 "shots_requested": body.shots,
                 "eligible_qubit_count": len(eligible),
                 "green_qubit_count": len(greens),
+                "largest_healthy_group": _largest_group(
+                    [q["qubit_index"] for q in greens], edges_by.get(bid, [])
+                ),
                 "pending_jobs": pending,
                 "advisory_backend_state": backend.get("router"),
                 "confidence": confidence,

@@ -167,6 +167,7 @@ export const PlacementAdvisor = () => {
                     <th scope="col">Backend</th>
                     <th scope="col">ESP</th>
                     <th scope="col">Healthy qubits</th>
+                    <th scope="col" title="Most healthy qubits joined by couplers">Largest group</th>
                     <th scope="col">Routing</th>
                     <th scope="col">Confidence</th>
                     <th scope="col">Layout</th>
@@ -183,6 +184,7 @@ export const PlacementAdvisor = () => {
                       </td>
                       <td className="font-mono">{row.estimated_success_probability == null ? <Empty /> : `${(row.estimated_success_probability * 100).toFixed(2)}%`}</td>
                       <td>{row.green_qubit_count}/{row.eligible_qubit_count}</td>
+                      <td>{row.largest_healthy_group ?? <Empty />}</td>
                       <td>{ROUTING_LABEL[row.advisory_backend_state] || <Empty />}</td>
                       <td style={{ textTransform: 'capitalize' }}>{row.confidence}</td>
                       <td>

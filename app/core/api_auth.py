@@ -1,6 +1,9 @@
 """Optional global API authentication middleware."""
 from __future__ import annotations
 
+import hmac
+import os
+
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -54,9 +57,25 @@ def _extract_token(request: Request) -> str | None:
     return None
 
 
+def _is_ingest_service(request: Request) -> bool:
+    """A scheduler or gateway may post jobs, and nothing else, with JOB_INGEST_TOKEN."""
+    expected = os.getenv("JOB_INGEST_TOKEN", "").strip()
+    given = request.headers.get("X-Ingest-Token", "").strip()
+    return (
+        len(expected) >= 24
+        and request.method == "POST"
+        and request.url.path == f"{settings.API_V1_STR}/jobs/ingest"
+        and hmac.compare_digest(given.encode(), expected.encode())
+    )
+
+
 class ApiAuthMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         if request.method == "OPTIONS":
+            return await call_next(request)
+        if _is_ingest_service(request):
+            request.state.username = "ingest-service"
+            request.state.role = "Operator"
             return await call_next(request)
         if not require_api_auth() or _is_public_path(request.url.path):
             return await call_next(request)

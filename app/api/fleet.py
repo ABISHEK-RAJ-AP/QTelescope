@@ -1,16 +1,57 @@
 import datetime
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.alerts import _build_alerts_summary
+from app.analytics.service_levels import availability_figures, daily_outcomes, job_figures
 from app.api.queues import _latest_telemetry_map
+from app.core.timeutil import utcnow
 from app.core.database import get_db
-from app.models.entities import BackendModel, JobRecordModel
+from app.models.entities import BackendModel, BackendTelemetryModel, JobRecordModel, ConnectivityEdgeModel
+from app.services.fleet_visibility import visible_backend
+from app.services.health_vector_builder import cached_health_vector
+from app.services.placement_advisor import _eligible_qubits, _largest_group
 from app.schemas.schemas import FleetSummaryResponse
 
 router = APIRouter(prefix="/fleet", tags=["Fleet"])
+
+
+@router.get("/service-levels")
+def get_service_levels(days: int = Query(7, ge=1, le=90), db: Session = Depends(get_db)):
+    """Usable qubits, availability and job outcomes per backend."""
+    now = utcnow().replace(tzinfo=None)
+    start = now - datetime.timedelta(days=days)
+    edges: dict = {}
+    for e in db.query(ConnectivityEdgeModel):
+        edges.setdefault(e.backend_id, []).append({"source_qubit": e.source_qubit, "target_qubit": e.target_qubit})
+    jobs = db.query(JobRecordModel).filter(JobRecordModel.submitted_at >= start).all()
+    rows, shown = [], []
+    for hv in cached_health_vector(db).get("backends") or []:
+        bid = hv["backend_id"]
+        if not visible_backend(db, bid):
+            continue
+        qubits = hv.get("qubits") or []
+        scored = [q for q in qubits if q.get("state") != "UNKNOWN"]
+        healthy = [q["qubit_index"] for q in _eligible_qubits(scored) if q.get("state") == "GREEN"]
+        samples = (
+            db.query(BackendTelemetryModel.timestamp, BackendTelemetryModel.operational)
+            .filter(BackendTelemetryModel.backend_id == bid, BackendTelemetryModel.timestamp >= start)
+            .all()
+        )
+        mine = [j for j in jobs if j.backend_id == bid]
+        shown.extend(mine)
+        rows.append({
+            "backend_id": bid,
+            "backend_name": hv.get("backend_name") or bid,
+            "healthy_qubits": len(healthy) if scored else None,
+            "scored_qubits": len(scored),
+            "largest_group": _largest_group(healthy, edges.get(bid, [])) if scored else None,
+            **availability_figures([(s.timestamp, s.operational) for s in samples if s.operational is not None], start, now),
+            **job_figures(mine),
+        })
+    return {"days": days, "backends": rows, "daily": daily_outcomes(shown, days, now)}
 
 
 @router.get("/summary", response_model=FleetSummaryResponse)

@@ -20,7 +20,7 @@ owner's jobs.
 ## Sending jobs
 
 ```
-POST /api/v1/jobs/ingest          (operator sign-in)
+POST /api/v1/jobs/ingest          (operator sign-in, or header X-Ingest-Token)
 {"jobs":[{"job_id":"qn-1","backend_id":"<id>","status":"COMPLETED",
   "submitted_at":"2026-12-22T10:00:00+05:30","started_at":"...","completed_at":"...",
   "source":"qniverse","user":"...","project":"...","shots":1024,"circuit_depth":12}]}
@@ -31,7 +31,8 @@ same call.
 
 ## Needed before production
 
-1. A service token for this endpoint. Sign-in today needs a CAPTCHA, so a script cannot log in.
+1. Set `JOB_INGEST_TOKEN` (24 characters or more) on the server. A script sends it as
+   `X-Ingest-Token`. It opens this one call only.
 2. The mapping from Qniverse backend names to `backend_id`.
 3. Agreement on who may see user and project names.
 4. One real `job_details()` sample to confirm field names.
