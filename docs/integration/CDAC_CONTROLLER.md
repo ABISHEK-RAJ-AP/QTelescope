@@ -12,3 +12,15 @@ This is the format the app accepts; a controller with a different API needs a sm
 
 Units: T1 and T2 in microseconds, frequency in GHz, gate length in nanoseconds, errors from 0 to 1.
 A path the controller does not serve is shown as not collected. Queue depth is not read yet.
+
+## Queue and reservations (from the site scheduler)
+
+Both are optional. The same contract serves "Custom integration", and an entered token is sent as
+`Authorization: Bearer`.
+
+```
+GET /backends/{id}/queue          {"pending_jobs": 4, "estimated_wait_seconds": 180}
+GET /backends/{id}/reservations   {"reservations":[{"id":"r1","start":"...Z","end":"...Z","holder":"...","purpose":"..."}]}
+```
+
+The connection check in Add backend reports which of these an address actually serves.

@@ -36,6 +36,8 @@ import { CouplingGraphPreview } from '../components/backends/CouplingGraphPrevie
 import { QubitHealthModal } from './ResourceHealth.jsx';
 import './BackendDetails.css';
 import { Empty } from '../components/ui/Empty.jsx';
+import { CalibrationChanges } from '../components/backends/CalibrationChanges.jsx';
+import { Reservations } from '../components/backends/Reservations.jsx';
 
 // Below this, an availability percentage describes too little of the window to be shown.
 const MIN_COVERAGE_PCT = 10;
@@ -460,6 +462,8 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                 )}
               </section>
 
+              <Reservations backendId={backendId} />
+
               <section className="card bd-panel" aria-label="Specifications">
                 <h3>Specifications</h3>
                 <dl className="bd-props">
@@ -581,6 +585,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
             ) : (
               <EmptyState variant="panel" title={secErr('calibration') ? unableToLoadLabel('calibration') : 'No calibration record'} message={secErr('calibration') ? 'Use Refresh on the page header.' : 'Collectors have not stored a calibration for this backend.'} />
             )}
+            <CalibrationChanges backendId={backendId} />
             <div className="bd-grid">
               <GateHistogram title="1-qubit gate error distribution" values={err1} />
               <GateHistogram title="2-qubit gate error distribution" values={err2} />

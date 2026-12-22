@@ -6,6 +6,7 @@ import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import './AddBackendWizard.css';
 import { RigettiConnectionCard } from '../components/admin/RigettiConnectionCard.jsx';
 import { urlProblem } from '../lib/validators.js';
+import { ProviderData } from '../components/backends/ProviderData.jsx';
 
 const STEPS = [
   { id: 'type', label: 'Type' },
@@ -241,8 +242,6 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
                     <dd>Qubit, coupler and calibration data. Add a QCS access token if the check below is refused.</dd>
                     <dt>On-premises system</dt>
                     <dd>Your server admin points <code>RIGETTI_QCS_API_BASE</code> at the site endpoint, then run the check below.</dd>
-                    <dt>Not provided</dt>
-                    <dd>Queue, jobs and reservations.</dd>
                   </dl>
                   <RigettiConnectionCard />
                 </>
@@ -287,7 +286,7 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
                       placeholder={provider.endpoint_url || 'https://…'}
                     />
                     <span className="bk-wizard__field-hint">
-                      {urlField.required === false ? 'Optional custom gateway URL.' : 'Controller URL for on-prem discovery.'}
+                      {provider.id === 'custom_integration' ? 'Base address of your API.' : urlField.required === false ? 'Optional custom gateway URL.' : 'Controller URL for on-prem discovery.'}
                     </span>
                     {credError && endpointProblem ? (
                       <span className="bk-wizard__field-error" role="alert">{endpointProblem}</span>
@@ -308,6 +307,7 @@ export function AddBackendWizard({ open, onClose, onComplete, isAdmin }) {
                   </label>
                 </div>
               ))}
+              <ProviderData key={provider.id} provider={provider} endpoint={endpoint} token={token} />
               {msg && <p className={`bk-wizard__status bk-wizard__status--${msg.type === 'err' ? 'err' : 'ok'}`} role="status">{msg.text}</p>}
               {!tokenField && !urlField && (
                 <p className="bk-wizard__intro">This provider has no credential fields in the catalog.</p>

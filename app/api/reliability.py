@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from app.analytics.reliability import compute_availability, compute_calibration_cadence
 from app.core.database import get_db
 from app.core.timeutil import utcnow
-from app.models.entities import BackendTelemetryModel, CalibrationSnapshotModel
+from app.models.entities import BackendModel, BackendTelemetryModel, CalibrationSnapshotModel
+from app.providers.registry import adapter_for_provider
 from app.services.fleet_visibility import visible_backend
 
 router = APIRouter(prefix="/backends", tags=["Reliability"])
@@ -58,3 +59,13 @@ def backend_calibration_cadence(
         "days": days,
         **compute_calibration_cadence([r.calibration_timestamp for r in rows if r.calibration_timestamp], now),
     }
+
+
+@router.get("/{backend_id}/reservations")
+def backend_reservations(backend_id: str, db: Session = Depends(get_db)):
+    """Booked windows read live from a site or custom scheduler API."""
+    _require_backend(db, backend_id)
+    row = db.get(BackendModel, backend_id)
+    adapter, _ = adapter_for_provider(row.provider_id) if row else (None, "")
+    read = getattr(adapter, "get_reservations", None)
+    return {"backend_id": backend_id, "reservations": read(backend_id) if read else []}

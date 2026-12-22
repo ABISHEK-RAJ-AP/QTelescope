@@ -8,7 +8,7 @@ from app.providers.catalog import catalog_by_id
 from app.providers.ibm_adapter import IBMProviderAdapter
 from app.providers.ionq_adapter import IonQProviderAdapter
 from app.providers.neutral_stub_adapter import NeutralStubProviderAdapter
-from app.providers.onprem_adapter import OnPremiseProviderAdapter
+from app.providers.onprem_adapter import CustomRestAdapter, OnPremiseProviderAdapter
 from app.providers.rigetti_adapter import RigettiProviderAdapter
 
 
@@ -17,7 +17,8 @@ _LIVE = {
     "ibm_quantum": lambda token: IBMProviderAdapter(api_token=token),
     "rigetti_quantum": lambda token: RigettiProviderAdapter(api_key=token or None),
     "ionq_quantum": lambda token: IonQProviderAdapter(api_key=token),
-    "cdac_quantum": lambda token: OnPremiseProviderAdapter(),
+    "cdac_quantum": lambda token: OnPremiseProviderAdapter(token=token or None),
+    "custom_integration": lambda token: CustomRestAdapter(token=token or None),
 }
 _ALIASES = {
     "ibm": "ibm_quantum",

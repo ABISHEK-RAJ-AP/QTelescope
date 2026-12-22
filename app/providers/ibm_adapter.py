@@ -12,6 +12,41 @@ from app.core.config import settings
 
 logger = logging.getLogger("IBMProviderAdapter")
 UA = ADAPTER_USER_AGENT
+# Base address, version header and job fields follow IBM's qiskit-ibm-runtime 0.53 client.
+IBM_API_VERSION = "2026-04-15"
+
+
+def ibm_base_url(region: str = "us-east") -> str:
+    prefix = "" if region in ("", "us-east") else f"{region}."
+    return f"https://{prefix}quantum.cloud.ibm.com/api/v1"
+
+
+def parse_ibm_job(job: Dict[str, Any], metrics: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    """One row of GET /jobs, with GET /jobs/{id}/metrics when the job has finished."""
+    state = job.get("state") or {}
+    status = str(state.get("status") or job.get("status") or "").upper()
+    if status not in ("QUEUED", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"):
+        return None
+    reason_code = state.get("reason_code") or state.get("reasonCode")
+    if status == "CANCELLED" and reason_code == 1305:  # ran past its time limit
+        status = "FAILED"
+    if not job.get("id") or not job.get("created"):
+        return None
+    times = (metrics or {}).get("timestamps") or {}
+    seconds = ((metrics or {}).get("usage") or {}).get("quantum_seconds")
+    tags = {"source": "ibm"}
+    if job.get("tags"):
+        tags["labels"] = job["tags"]
+    return {
+        "job_id": job["id"],
+        "status": status,
+        "submitted_at": job["created"],
+        "started_at": times.get("running"),
+        "completed_at": times.get("finished"),
+        "runtime": seconds,
+        "failure_reason": state.get("reason") if status in ("FAILED", "CANCELLED") else None,
+        "tags": tags,
+    }
 
 
 from app.core.timeutil import utcnow
@@ -48,7 +83,7 @@ class IBMProviderAdapter(BaseProviderAdapter):
         self.access_token = None
         self.is_cloud = False
         self.crn = None
-        self.base_url = "https://us-east.quantum-computing.cloud.ibm.com"
+        self.base_url = ibm_base_url()
         self.cached_backends = []
         self.cached_configs = {}
 
@@ -112,7 +147,7 @@ class IBMProviderAdapter(BaseProviderAdapter):
                             self.crn = quantum_resources[0].get("crn")
                             parts = self.crn.split(":")
                             region = parts[5] if len(parts) > 5 and parts[5] else "us-east"
-                            self.base_url = f"https://{region}.quantum-computing.cloud.ibm.com"
+                            self.base_url = ibm_base_url(region)
                     except Exception as exc:
                         logger.warning("IBM Resource Controller lookup failed: %s", exc)
                     self.is_authenticated = True
@@ -139,6 +174,7 @@ class IBMProviderAdapter(BaseProviderAdapter):
             "Authorization": f"Bearer {self.access_token}",
             "User-Agent": UA,
             "Accept": "application/json",
+            "IBM-API-Version": IBM_API_VERSION,
         }
         if self.crn:
             headers["Service-CRN"] = self.crn
@@ -173,7 +209,10 @@ class IBMProviderAdapter(BaseProviderAdapter):
                 device_names = data.get("devices", []) if isinstance(data, dict) else (data if isinstance(data, list) else [])
 
                 real_backends = []
-                for name in device_names:
+                for entry in device_names:
+                    name = entry.get("name") if isinstance(entry, dict) else entry
+                    if not name or (isinstance(entry, dict) and entry.get("class") == "mock"):
+                        continue
                     cfg = {}
                     st = {}
                     try:
@@ -359,4 +398,25 @@ class IBMProviderAdapter(BaseProviderAdapter):
     def get_jobs(self, backend_id: str, limit: int = 15) -> List[Dict[str, Any]]:
         if self._use_mock() and not self.is_authenticated:
             return self.mock_fallback.get_jobs(backend_id, limit=limit)
-        return []
+        if not (self.is_authenticated and self.is_cloud and self.access_token):
+            return []
+        headers = self._get_auth_headers()
+        query = urllib.parse.urlencode({"backend": backend_id, "limit": limit, "exclude_params": "true"})
+        try:
+            _, data = self._http_request(f"{self.base_url}/jobs?{query}", headers=headers)
+        except Exception as err:
+            logger.warning("IBM job list failed: %s", err)
+            return []
+        rows = []
+        for job in (data or {}).get("jobs") or []:
+            metrics = None
+            if str((job.get("state") or {}).get("status", "")).upper() in ("COMPLETED", "FAILED", "CANCELLED"):
+                try:
+                    url = f"{self.base_url}/jobs/{urllib.parse.quote(str(job.get('id')), safe='')}/metrics"
+                    _, metrics = self._http_request(url, headers=headers, timeout=8)
+                except Exception as err:
+                    logger.info("IBM job metrics unavailable: %s", err)
+            parsed = parse_ibm_job(job, metrics)
+            if parsed:
+                rows.append({**parsed, "backend_id": backend_id})
+        return rows
