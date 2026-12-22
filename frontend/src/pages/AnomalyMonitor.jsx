@@ -28,6 +28,7 @@ import { formatIST, formatISTTime } from '../utils/time';
 import { describeAnomalyFlag, formatAnomalyFlags } from '../lib/formatAnomalyFlags.js';
 import { buildBackendDetailsPath, buildDriftInvestigationLocation } from '../lib/investigationLinks.js';
 import { METRICS, METRIC_KEYS, normMetric, fmtMetric, fmtNum, isStale, modalityOf, healthLink, timelineLink } from './telemetryPageUtils.js';
+import { ListPager } from '../components/observability/ListPager.jsx';
 import { DataPanelToolbar, SortableTh } from '../components/observability/DataViewToolbar.jsx';
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber.jsx';
@@ -163,7 +164,8 @@ export const AnomalyMonitor = () => {
   const [lastRefresh, setLastRefresh] = useState(null);
   const [selected, setSelected] = useState(null);
   const [layout, setLayout] = useState('table');
-  const [sort, setSort] = useState({ key: 'status', dir: 'asc' });
+  const [sort, setSort] = useState({ key: 'status', dir: 'desc' });
+  const [page, setPage] = useState(1);
   const { setActions, clearActions } = usePageActions();
 
   const load = useCallback(() => {
@@ -199,9 +201,14 @@ export const AnomalyMonitor = () => {
     });
   }, [data, scopeBackend, sort]);
 
+  const PAGE = 25;
+  const pages = Math.max(1, Math.ceil(hits.length / PAGE));
+  const pg = Math.min(page, pages);
+  const pageHits = hits.slice((pg - 1) * PAGE, pg * PAGE);
+  useEffect(() => { setPage(1); }, [metric, scopeBackend, sort]);
+
   const count = (s) => hits.filter((h) => h.status === s).length;
   const rows = useMemo(() => (scopeBackend ? backends.filter((b) => b.backend_id === scopeBackend) : backends), [backends, scopeBackend]);
-  const mixedModality = useMemo(() => new Set(hits.map((h) => modalityOf(backends, h.backend_id)).filter(Boolean)).size > 1, [hits, backends]);
 
   const heat = useMemo(() => {
     const cols = sortCopy([...new Set(hits.map((h) => h.qubit_index))], (a, b) => a - b);
@@ -285,32 +292,27 @@ export const AnomalyMonitor = () => {
         <>
           <div className="tm-kpis">
             <div className="tm-kpi"><div className="tm-kpi__label">Series scanned</div><div className="tm-kpi__value">{Number.isFinite(data?.series_scanned) ? <AnimatedNumber value={data.series_scanned} /> : '—'}</div><div className="tm-kpi__sub">{scopeBackend ? 'Selected backend' : `${data?.backends_scanned ?? '—'} backends`}</div></div>
-            <div className="tm-kpi"><div className="tm-kpi__label">Anomalies</div><div className="tm-kpi__value" style={{ color: count('ANOMALY') ? 'var(--accent-rose)' : undefined }}><AnimatedNumber value={count('ANOMALY')} /></div><div className="tm-kpi__sub">in view</div></div>
-            <div className="tm-kpi"><div className="tm-kpi__label">Warnings</div><div className="tm-kpi__value" style={{ color: count('WARNING') ? 'var(--accent-amber)' : undefined }}><AnimatedNumber value={count('WARNING')} /></div><div className="tm-kpi__sub">in view</div></div>
+            <div className="tm-kpi" data-tone="crit"><div className="tm-kpi__label">Anomalies</div><div className="tm-kpi__value" style={{ color: count('ANOMALY') ? 'var(--accent-rose)' : undefined }}><AnimatedNumber value={count('ANOMALY')} /></div><div className="tm-kpi__sub">of {hits.length} flagged</div></div>
+            <div className="tm-kpi" data-tone="warn"><div className="tm-kpi__label">Warnings</div><div className="tm-kpi__value" style={{ color: count('WARNING') ? 'var(--accent-amber)' : undefined }}><AnimatedNumber value={count('WARNING')} /></div><div className="tm-kpi__sub">in view</div></div>
             <div className="tm-kpi"><div className="tm-kpi__label">Change points</div><div className="tm-kpi__value"><AnimatedNumber value={count('CHANGE_POINT')} /></div><div className="tm-kpi__sub">in view</div></div>
           </div>
 
           <ChartPanel
             title="Backend × qubit anomaly map"
             titleTo={scopeBackend ? `/app/telemetry/drift?backend=${encodeURIComponent(scopeBackend)}` : '/app/telemetry/drift'}
-            question="Flagged qubits from the latest scan — select a cell for the series."
             sourceKind="cached"
             asOf={lastRefresh ? lastRefresh.toLocaleTimeString() : undefined}
             state={loading && !data ? 'loading' : hits.length ? 'ready' : 'empty'}
             emptyTitle="No flagged anomalies"
-            emptyMessage={`Scanned ${data?.series_scanned ?? 0} series · insufficient history ${data?.insufficient_series ?? 0} · flagged ${hits.length}. None exceeded warning thresholds.`}
+            emptyMessage="Nothing exceeded warning thresholds in the latest scan."
             minHeight={hits.length ? 320 : 160}
-            tableAlternative={<p className="page-hint">{hits.map((h) => `${h.backend_name || h.backend_id} Q${h.qubit_index}: ${h.status}`).join('; ')}</p>}
           >
             <QtECharts option={heat.option} style={{ height: Math.max(320, 120 + rows.length * 48), width: '100%' }} onEvents={{ click: onHeatClick }} />
           </ChartPanel>
 
-          {mixedModality && <p className="tm-callout">Multiple modalities in view. Compare deviation % within one backend row only; absolute T1/T2 scales differ by modality.</p>}
-
           {!loading && data && hits.length === 0 && (data.watch_list || []).length > 0 && (
             <section className="card page-panel" aria-label="Watch list">
               <h3 className="dvt-panel__title">Watch list (below threshold)</h3>
-              <p className="page-hint" style={{ marginTop: 0 }}>Latest sample vs EWMA; |z| under 2.5σ — not promoted to a flag.</p>
               <div className="table-container">
                 <table className="custom-table">
                   <thead>
@@ -332,6 +334,7 @@ export const AnomalyMonitor = () => {
             </section>
           )}
 
+          {hits.length > 0 && (
           <section className="card page-panel dvt-panel" aria-label="Ranked anomalies">
             <DataPanelToolbar
               title={`Ranked flagged qubits (${hits.length})`}
@@ -342,8 +345,8 @@ export const AnomalyMonitor = () => {
             {layout === 'grid' ? (
               <div className="dvt-grid">
                 {hits.length === 0 ? (
-                  <div style={{ gridColumn: '1 / -1', padding: '8px 14px' }}><TableEmpty as="block" title={scopeBackend ? 'No flags for backend' : 'No flagged qubits'} message="No qubits are flagged for this metric. Try another metric or clear the backend filter." /></div>
-                ) : hits.map((h) => (
+                  <div style={{ gridColumn: '1 / -1', padding: '8px 14px' }}><TableEmpty as="block" title={scopeBackend ? 'No flags for backend' : 'No flagged qubits'} message="Try another metric." /></div>
+                ) : pageHits.map((h) => (
                   <article key={`${h.backend_id}-${h.qubit_index}`} className="dvt-card">
                     <header className="dvt-card__head">
                       <div>
@@ -381,11 +384,11 @@ export const AnomalyMonitor = () => {
                   </thead>
                   <tbody>
                     {hits.length === 0 ? (
-                      <TableEmpty colSpan={9} title={scopeBackend ? 'No flags for backend' : 'No flagged qubits'} message="No qubits are flagged for this metric. Try another metric or clear the backend filter." />
-                    ) : hits.map((h, i) => (
+                      <TableEmpty colSpan={9} title={scopeBackend ? 'No flags for backend' : 'No flagged qubits'} message="Try another metric." />
+                    ) : pageHits.map((h, i) => (
                       <tr key={`${h.backend_id}-${h.qubit_index}`}>
-                        <td>{i + 1}</td>
-                        <td>{h.backend_name || h.backend_id}<div className="page-hint" style={{ margin: 0 }}>{modOf(h.backend_id)}</div></td>
+                        <td>{(pg - 1) * PAGE + i + 1}</td>
+                        <td>{h.backend_name || h.backend_id}</td>
                         <td><button type="button" className="tm-rowbtn" onClick={() => setSelected(h)}>Q{h.qubit_index}</button></td>
                         <td><span className={`badge ${sevOf(h.status).badge}`}>{h.status}</span></td>
                         <td className="tm-num">{fmtMetric(h.latest_value, metric)}</td>
@@ -404,7 +407,14 @@ export const AnomalyMonitor = () => {
                 </table>
               </div>
             )}
+            {hits.length > PAGE && (
+              <div className="admin-log-footer">
+                <span className="admin-sub" role="status">Showing {(pg - 1) * PAGE + 1}–{Math.min(pg * PAGE, hits.length)} of {hits.length}</span>
+                <ListPager page={pg} pages={pages} onPage={setPage} />
+              </div>
+            )}
           </section>
+          )}
         </>
       )}
 

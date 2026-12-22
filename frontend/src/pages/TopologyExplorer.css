@@ -130,3 +130,15 @@
 .topo-compare__label { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; font-weight: 600; color: var(--text-muted); }
 .topo-drawer__metric-pick { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .topo-drawer__metric-pick .input-control { height: 36px; min-height: 36px; width: auto; }
+
+/* Qubit detail modal: larger, easier-to-read type. */
+.topo-drawer { font-size: 1rem; }
+.topo-drawer__tab { font-size: 0.9375rem; min-height: 40px; }
+.topo-drawer .topo-metric-row dt { font-size: 0.9375rem; color: var(--text-secondary); }
+.topo-drawer .topo-metric-row dd { font-size: 1.0625rem; font-weight: 600; }
+.topo-drawer__sect-title { font-size: 0.8125rem; }
+.topo-drawer__callout, .topo-drawer__reasons { font-size: 0.9375rem; }
+.topo-nbr { font-size: 0.8125rem; padding: 3px 12px; }
+.topo-drawer .page-hint { font-size: 0.9375rem; }
+.topo-side h4, .topo-metric span { font-size: 0.8125rem; }
+.topo-legend { font-size: 0.8125rem; }

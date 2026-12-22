@@ -15,7 +15,6 @@ export const DASHBOARD_PAGE_DEFAULT = {
     { id: WIDGET_IDS.coherenceChart, span: 'medium' },
     { id: WIDGET_IDS.modalityStrip, span: 'full' },
     { id: WIDGET_IDS.platformPanel, span: 'full' },
-    { id: WIDGET_IDS.opsTimeline, span: 'full' },
   ],
 };
 

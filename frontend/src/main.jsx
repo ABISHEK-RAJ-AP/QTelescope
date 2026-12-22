@@ -19,6 +19,7 @@ import { initA11yFromStorage } from './lib/accessibilityPrefs.js';
 import { A11yRuntimeEffects } from './components/shell/A11yRuntimeEffects.jsx';
 import { ToastHost } from './components/ui/ToastHost.jsx';
 import './index.css';
+import './styles/stat-tiles.css';
 
 initA11yFromStorage();
 

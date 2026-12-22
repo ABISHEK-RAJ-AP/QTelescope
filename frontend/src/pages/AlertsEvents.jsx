@@ -62,6 +62,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
     summary: alertSummary,
     activeCount,
     criticalCount,
+    warningCount,
     refreshSummary,
     invalidateSummary,
   } = useAlertsSummary();
@@ -560,6 +561,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
         <button
           type="button"
           className={`al-kpi al-kpi--glass${criticalCount === 0 ? ' is-locked' : ''}`}
+          data-tone="crit"
           disabled={criticalCount === 0}
           title={criticalCount === 0 ? 'No critical active alerts' : 'Filter to critical active alerts'}
           onClick={() => onViewChange?.('alerts', { status: 'ACTIVE', severity: 'CRITICAL' })}
@@ -567,6 +569,18 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
           <span className="al-kpi__label">Critical (active)</span>
           <span className="al-kpi__value al-kpi__value--crit"><AnimatedNumber value={criticalCount} /></span>
           <span className="al-kpi__hint">{criticalCount === 0 ? 'None right now' : 'Needs immediate triage'}</span>
+        </button>
+        <button
+          type="button"
+          className={`al-kpi al-kpi--glass${warningCount === 0 ? ' is-locked' : ''}`}
+          data-tone="warn"
+          disabled={warningCount === 0}
+          title={warningCount === 0 ? 'No warning active alerts' : 'Filter to warning active alerts'}
+          onClick={() => onViewChange?.('alerts', { status: 'ACTIVE', severity: 'WARNING' })}
+        >
+          <span className="al-kpi__label">Warning (active)</span>
+          <span className="al-kpi__value"><AnimatedNumber value={warningCount} /></span>
+          <span className="al-kpi__hint">{warningCount === 0 ? 'None right now' : 'Review soon'}</span>
         </button>
         <button type="button" className="al-kpi al-kpi--glass" onClick={() => onViewChange?.('incidents')}>
           <span className="al-kpi__label">Open incidents</span>
@@ -580,7 +594,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
           title={unassignedInc === 0 ? 'All open incidents have an owner' : 'Show unassigned incidents'}
           onClick={() => onViewChange?.('incidents')}
         >
-          <span className="al-kpi__label">Unassigned incidents</span>
+          <span className="al-kpi__label">Unassigned</span>
           <span className="al-kpi__value"><AnimatedNumber value={unassignedInc} /></span>
           <span className="al-kpi__hint">{unassignedInc === 0 ? 'All assigned' : 'Needs an owner'}</span>
         </button>
@@ -684,8 +698,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
             toggleExpand={toggleExpand}
           />
 
-          <CollapsibleSection id="al-chart-h" title="Alert detections · last 24 hours" help="New alerts created per hour (IST), stacked by severity. Not the same as how many are still ACTIVE." className="card al-card al-pad al-chart-card" defaultOpen>
-            <p className="page-hint al-chart-hint">New detections per hour by severity — not the same as currently active count.</p>
+          <CollapsibleSection id="al-chart-h" title="New detections · last 24 hours" help="New alerts per hour (IST) by severity." className="card al-card al-pad al-chart-card" defaultOpen>
             <QtECharts option={trendOption} style={{ height: 220, width: '100%' }} />
           </CollapsibleSection>
 

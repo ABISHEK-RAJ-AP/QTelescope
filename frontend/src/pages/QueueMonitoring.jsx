@@ -513,7 +513,7 @@ export const QueueMonitoring = () => {
           title="Queue depth and wait by backend"
           titleTo="/app/execution/jobs"
           question="Current snapshot — longest wait and depth first."
-          help="Est. wait uses the latest status poll when the vendor supplies it; otherwise ~values come from stored history mean (hover cells for detail)."
+          help="Estimated wait from the latest poll, else history mean."
           sourceKind="cached" asOf={asOf}
           provenanceDetail="Latest collected backend telemetry; may differ from vendor portal."
           state={ranked.length ? 'ready' : 'empty'} emptyTitle="No queues" minHeight={barChartHeight}

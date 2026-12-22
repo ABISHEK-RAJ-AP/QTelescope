@@ -25,11 +25,10 @@ import { usePageActions } from '../context/PageActionsContext.jsx';
 import { LayoutCustomizeToggle } from '../components/settings/LayoutCustomizeToggle.jsx';
 import { DashboardBentoGrid } from '../components/dashboard/DashboardBentoGrid.jsx';
 import { usePageLayout } from '../hooks/usePageLayout.js';
-import { buildBackendDetailsPath, buildTimelineInvestigationLocation } from '../lib/investigationLinks.js';
-import { STALE_MIN, ageMinutes, fmtAge, groupTimeline, excludedFromLiveFleet, sevBadge } from './fleetData.js';
+import { buildBackendDetailsPath } from '../lib/investigationLinks.js';
+import { STALE_MIN, ageMinutes, fmtAge, excludedFromLiveFleet } from './fleetData.js';
 import { STATE_TIER } from './backendUtils.js';
 import { StateBar } from './fleetShared.jsx';
-import { dropAlertsCoveredByIncidents } from './opsHelpers.js';
 import { FLEET_TELEMETRY_EMPTY, unableToLoad } from '../constants/messages.js';
 import {
   KPI_PENDING_HINT,
@@ -45,7 +44,7 @@ import { Empty } from '../components/ui/Empty.jsx';
 // Which API results each headline number is computed from.
 const KPI_SOURCES = {
   crit: ['alertsSummary'],
-  active: ['alertsSummary'],
+  warn: ['alertsSummary'],
   inc: ['centre'],
   red: ['backends', 'health'],
   yellow: ['backends', 'health'],
@@ -56,7 +55,7 @@ const KPI_SOURCES = {
 const SOURCE_LABELS = {
   backends: 'backends', alertsSummary: 'alerts', fleetSummary: 'fleet summary', queues: 'queues',
   calibrations: 'calibration', coherence: 'coherence', platform: 'platform health',
-  health: 'qubit health', centre: 'incidents', timeline: 'timeline',
+  health: 'qubit health', centre: 'incidents',
 };
 
 const HEALTH_PATH = '/app/resources/health';
@@ -74,11 +73,11 @@ const fmtUs = (v) => {
 const ACTIVE = [
   WIDGET_IDS.fleetTrend, WIDGET_IDS.queueChart, WIDGET_IDS.calChart,
   WIDGET_IDS.coherenceChart, WIDGET_IDS.modalityStrip,
-  WIDGET_IDS.platformPanel, WIDGET_IDS.fleetSummary, WIDGET_IDS.opsTimeline,
+  WIDGET_IDS.platformPanel, WIDGET_IDS.fleetSummary,
 ];
-const SOURCES = ['backends', 'alertsSummary', 'fleetSummary', 'queues', 'calibrations', 'coherence', 'platform', 'health', 'centre', 'timeline'];
+const SOURCES = ['backends', 'alertsSummary', 'fleetSummary', 'queues', 'calibrations', 'coherence', 'platform', 'health', 'centre'];
 const PRIMARY_SOURCES = ['backends', 'alertsSummary', 'fleetSummary', 'health', 'centre'];
-const SECONDARY_SOURCES = ['queues', 'calibrations', 'coherence', 'platform', 'timeline'];
+const SECONDARY_SOURCES = ['queues', 'calibrations', 'coherence', 'platform'];
 const CHART_WIDGETS = new Set([
   WIDGET_IDS.queueChart, WIDGET_IDS.calChart, WIDGET_IDS.coherenceChart,
   WIDGET_IDS.fleetTrend, WIDGET_IDS.modalityStrip, WIDGET_IDS.platformPanel,
@@ -109,7 +108,6 @@ function DashboardHomeInner() {
     platform: api.getPlatformHealth(),
     health: api.getHealthVector(),
     centre: api.getOperationsCentre(),
-    timeline: api.getOpsTimeline(60),
   }), []);
 
   const mergeKeys = useCallback((keys, res) => {
@@ -216,8 +214,11 @@ function DashboardHomeInner() {
         warn,
       };
     }).sort((a, b) => {
+      // Worst first: most critical alerts, then warnings, then router state.
       const rank = { RED: 0, YELLOW: 1, UNKNOWN: 2, GREEN: 3 };
-      return (rank[a.router] ?? 2) - (rank[b.router] ?? 2) || b.crit - a.crit;
+      return b.crit - a.crit || b.warn - a.warn
+        || (rank[a.router] ?? 2) - (rank[b.router] ?? 2)
+        || String(a.backend_name || a.backend_id).localeCompare(String(b.backend_name || b.backend_id));
     });
   }, [d.backends, d.health, d.queues, d.calibrations, alertSummary]);
 
@@ -331,6 +332,7 @@ function DashboardHomeInner() {
     const online = rows.filter((r) => r.operational_status === 'ONLINE').length;
     const activeAlerts = alertSummary?.active ?? rows.reduce((n, r) => n + (r.crit || 0) + (r.warn || 0), 0);
     const critAlerts = alertSummary?.critical ?? rows.reduce((n, r) => n + (r.crit || 0), 0);
+    const warnAlerts = alertSummary?.warning ?? rows.reduce((n, r) => n + (r.warn || 0), 0);
     const openInc = d.centre?.incidents?.filter?.((i) => !['RESOLVED', 'CLOSED'].includes(i.status))?.length
       ?? d.centre?.open_incidents
       ?? 0;
@@ -339,6 +341,7 @@ function DashboardHomeInner() {
       online,
       activeAlerts,
       critAlerts,
+      warnAlerts,
       openInc,
       collectorBad,
       pending: totalPending,
@@ -363,7 +366,7 @@ function DashboardHomeInner() {
         to: '/app/execution/queues',
         tone: kpiSnap.pending > 20 ? 'warn' : 'neutral',
       },
-      { id: 'active', label: 'Active alerts', value: kpiSnap.activeAlerts, hint: 'All severities', to: '/app/alerts?status=ACTIVE', tone: kpiSnap.activeAlerts ? 'warn' : 'ok' },
+      { id: 'warn', label: 'Warning alerts', value: kpiSnap.warnAlerts, hint: `${kpiSnap.activeAlerts} active in total`, to: '/app/alerts?severity=WARNING&status=ACTIVE', tone: kpiSnap.warnAlerts ? 'warn' : 'ok' },
       { id: 'green', label: 'Green qubits', value: kpiSnap.greenPct, suffix: '%', hint: 'Excludes simulators', to: '/app/resources/health', tone: kpiSnap.greenPct >= 50 ? 'ok' : 'warn' },
     ];
   }, [kpiSnap, rows]);
@@ -474,11 +477,6 @@ function DashboardHomeInner() {
       })),
     };
   }, [rows, theme, resolved]);
-
-  const events = useMemo(() => {
-    const ev = d.timeline?.events || (Array.isArray(d.timeline) ? d.timeline : []);
-    return groupTimeline(dropAlertsCoveredByIncidents(ev)).slice(0, 7);
-  }, [d.timeline]);
 
   const latestTelemetry = d.platform?.latest_backend_telemetry_at;
   const telemetryAgeMin = useMemo(() => ageMinutes(latestTelemetry), [latestTelemetry]);
@@ -594,7 +592,7 @@ function DashboardHomeInner() {
           <ChartPanel
             title="Alert pressure by backend"
             titleTo="/app/alerts"
-            question="Where active critical/warning load concentrates — click a bar to open that backend."
+            question="Active critical and warning alerts per backend."
             state={alertPressureRows.length ? 'ready' : 'empty'}
             emptyMessage="No backends have active alerts."
             minHeight={300}
@@ -685,8 +683,8 @@ function DashboardHomeInner() {
           <ChartPanel
             title="T1 relaxation vs threshold"
             titleTo="/app/telemetry/drift"
-            question="Mean and minimum T1 per backend (log scale). Compare within the same modality."
-            help="Latest stored qubit telemetry. Red dashed line: health-model T1 floor for superconducting backends."
+            question="Mean and minimum T1 per backend."
+            help="Latest stored telemetry. Dashed line: T1 floor."
             asOf={latestTelemetry ? formatISTTime(latestTelemetry) : undefined}
             state={d.coherence == null && failed.includes('coherence') ? 'error' : cohRows.length === 0 ? 'empty' : 'ready'}
             errorMessage={unableToLoad('coherence aggregates')}
@@ -703,32 +701,6 @@ function DashboardHomeInner() {
             />
           </ChartPanel>
         );
-      case WIDGET_IDS.opsTimeline:
-        return (
-          <section className="card fo-panel" aria-labelledby="fo-ev-h">
-            <div className="fo-panel__head">
-              <h2 id="fo-ev-h" className="fo-panel__title">Recent events</h2>
-              <Link className="fs-link" to="/app/investigate/timeline">Full timeline <ChevronRight size={12} aria-hidden /></Link>
-            </div>
-            {events.length === 0 ? (
-              <EmptyState compact variant="panel" title="No recent events" message="No alerts, incidents or collector events in the selected time window." />
-            ) : (
-              <ul className="fo-events">
-                {events.map((ev) => (
-                  <li key={`${ev.kind}-${ev.id}`}>
-                    <time className="fs-muted">{formatISTTime(ev.at)}</time>
-                    <span className={`badge ${sevBadge(ev.severity)}`}>{ev.severity || ev.kind}</span>
-                    <span className="fo-events__title">{ev.title}</span>
-                    <span className="fs-links">
-                      {ev.backend_id && <Link className="fs-link" to={buildBackendDetailsPath(ev.backend_id)}>Backend</Link>}
-                      <Link className="fs-link" to={buildTimelineInvestigationLocation({ backendId: ev.backend_id, alertId: ev.kind === 'alert' ? ev.id : undefined })}>Investigate</Link>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        );
       default:
         return null;
     }
@@ -736,7 +708,7 @@ function DashboardHomeInner() {
   }, [d, rows, alertSummary, collectorBad, qubitTotal,
     cohRows, cohOption, queueRows, queueOption, calRows, calOption, fleetStateTotals,
     alertPressureRows, alertPressureOption, workloadScatter, workloadOption, routerStackOption,
-    events, failed, latestTelemetry, loadData, navigate, chartsReady, fleetChartsSparse, sparseChartIds, connectTelemetryAction]);
+    failed, latestTelemetry, loadData, navigate, chartsReady, fleetChartsSparse, sparseChartIds, connectTelemetryAction]);
 
   const widgets = useMemo(
     () => layout.widgets.filter((w) => ACTIVE.includes(w.id) && (customizing || widgetVisibility[w.id] !== false)),

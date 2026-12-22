@@ -74,7 +74,7 @@ export function AdminAuditLog() {
     <div className="card admin-kv-card" data-tour="page-admin-audit-log">
       <h3 className="admin-card-title">Logs explorer</h3>
       <p className="page-hint" style={{ marginBottom: 12 }}>
-        Audit events and structured application logs (collector runs, API correlation). Secrets are redacted at ingest.
+        Audit events and application logs. Secrets are redacted.
       </p>
       <div className="admin-actions" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
         <label className="outline-field">
@@ -149,7 +149,7 @@ export function AdminAuditLog() {
         <span className="admin-sub" role="status">
           {rows.length === 0
             ? (busy ? 'Loading…' : 'No rows')
-            : `Showing ${(logPg - 1) * LOG_PAGE + 1}–${Math.min(logPg * LOG_PAGE, rows.length)} of ${rows.length}`}
+            : `Showing ${(logPg - 1) * LOG_PAGE + 1}–${Math.min(logPg * LOG_PAGE, rows.length)} of ${rows.length}${rows.length >= 150 ? ' (newest 150 loaded; narrow filters for older)' : ''}`}
         </span>
         {rows.length > 0 && logPages > 1 ? (
           <ListPager page={logPg} pages={logPages} onPage={setLogPage} />

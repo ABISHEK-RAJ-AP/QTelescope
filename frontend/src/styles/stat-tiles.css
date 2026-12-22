@@ -1,0 +1,38 @@
+/* Shared stat-tile surface: tinted glass gradient. Hue cycles across a grid; data-tone / --crit|warn|ok pins meaning. */
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi)[class] {
+  --st: #2563eb;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--st) 26%, var(--border-color));
+  border-radius: 14px;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--st) 17%, var(--bg-card)) 0%, color-mix(in srgb, var(--st) 4%, var(--bg-card)) 70%),
+    var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 10px 24px -16px color-mix(in srgb, var(--st) 60%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.dark :is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi)[class] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 24px -16px color-mix(in srgb, var(--st) 70%, transparent);
+}
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi)[class]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--st);
+  opacity: 0.85;
+  pointer-events: none;
+}
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi)[class]:nth-child(4n + 2) { --st: #7c3aed; }
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi)[class]:nth-child(4n + 3) { --st: #0891b2; }
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi)[class]:nth-child(4n + 4) { --st: #4f46e5; }
+/* Meaning beats decoration. */
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile)[data-tone='crit'][class]:nth-child(n),
+.fo-kpi-tile.fo-kpi-tile--crit[class] { --st: var(--accent-rose); }
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile)[data-tone='warn'][class]:nth-child(n),
+.fo-kpi-tile.fo-kpi-tile--warn[class] { --st: var(--accent-amber); }
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile)[data-tone='ok'][class]:nth-child(n),
+.fo-kpi-tile.fo-kpi-tile--ok[class] { --st: var(--accent-emerald); }
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile)[data-tone][class] { background:
+    linear-gradient(145deg, color-mix(in srgb, var(--st) 17%, var(--bg-card)) 0%, color-mix(in srgb, var(--st) 4%, var(--bg-card)) 70%), var(--bg-card); }

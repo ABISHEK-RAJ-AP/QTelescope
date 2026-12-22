@@ -359,7 +359,7 @@ export const OperationsCentre = () => {
       <CollapsibleSection
         id="oc-cal-section"
         title="Activity calendar"
-        help="Day-level alerts and incidents. Primary triage stays in the action queue below."
+        help="Alerts and incidents by day."
         className="card oc-cal-embed oc-cal-panel"
         defaultOpen={false}
       >

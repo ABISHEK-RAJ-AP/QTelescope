@@ -26,7 +26,7 @@ export const COPY = {
     noLinkedAlerts: 'No alerts linked to this incident.',
   },
   reports: {
-    evidenceDesc: 'Tamper-evident ZIP bundles (alerts, incidents, calibration, qubit summaries) with manifest and package SHA-256 hashes for verification before archival.',
+    evidenceDesc: 'Tamper-evident ZIP bundles with SHA-256 hashes.',
   },
   platform: {
     dbUnreachable: 'Data store unreachable — check Settings → System health.',
@@ -34,11 +34,9 @@ export const COPY = {
   },
   calibration: {
     expandLookback: 'Widen the lookback window or wait for more qubit measurements.',
-    diffTitle: 'T1 change across the last two calibrations',
-    diffQuestion:
-      'Largest per-qubit T1 (relaxation time, µs) shifts between the two most recent vendor calibration events, using the last qubit measurements saved before each event.',
-    diffProvenance:
-      'Derived from stored qubit telemetry and calibration snapshots — not a live vendor diff report. Improvement threshold: T1 increase greater than 0.5 µs.',
+    diffTitle: 'T1 change since last calibration',
+    diffQuestion: 'Largest per-qubit T1 shifts (µs).',
+    diffProvenance: 'From stored telemetry; threshold ±0.5 µs.',
     diffImproved: 'Higher T1 since prior calibration',
     diffDegraded: 'Lower T1 since prior calibration',
     diffNeedsHistory: 'Need at least two calibration events on file before a qubit comparison is available.',

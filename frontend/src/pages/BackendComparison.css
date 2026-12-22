@@ -100,3 +100,5 @@
 .bc-defs-dl dt { font-weight: 600; margin-top: 6px; }
 .bc-defs-dl dt:first-child { margin-top: 0; }
 .bc-defs-dl dd { margin: 2px 0 0; color: var(--text-secondary); }
+.bc-single-routing__why summary { cursor: pointer; font-size: 0.875rem; color: var(--text-muted); }
+.bc-single-routing .page-section-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

@@ -1,7 +1,7 @@
 import React from 'react';
 import { parseAppPath } from '../appNav.js';
 import { DashboardHome, BackendInventory, BackendDetails, LiveTelemetry, CalibrationStatus, DriftAnalysis, HistoricalTrends, MetricsExplorer, TopologyExplorer, CalibrationTimeline, MetricsCoverage, BackendComparison, AnomalyMonitor, TemporalReplay, JobMonitoring, QueueMonitoring, ResourceHealth, PlacementAdvisor, EnvironmentPage, DeviceCapabilities, AlertsEvents, ReportsPage, AdministrationPage, OperationsCentre, PlatformHealth, OpsTimeline, UserSettings, IncidentDetailPage, AlertDetailPage, DesignSystemGallery } from '../appLazyPages.js';
-import { canSeeNavItem, visibleAdminNav } from '../lib/permissions.js';
+import { canSeeNavItem, canViewAuditLog, visibleAdminNav } from '../lib/permissions.js';
 import { AccessDenied, NotFoundPage } from '../components/shell/RouteStatus.jsx';
 import { AlertWorkspaceNav } from '../pages/alerts/AlertWorkspaceNav.jsx';
 
@@ -180,6 +180,11 @@ export function ConsoleContent({ currentUser, onUserUpdate, mainTopic, backendSu
         return <ReportsPage />;
 
       case 'admin': {
+        if (adminSubTab === 'logs') {
+          return canViewAuditLog(currentUser)
+            ? <AdministrationPage section="logs" />
+            : <AccessDenied role={currentUser?.role_label || currentUser?.role} />;
+        }
         const adminChildren = visibleAdminNav(currentUser);
         if (!adminChildren.length || !adminChildren.some((c) => c.value === adminSubTab || adminSubTab === 'hub')) {
           return <AccessDenied role={currentUser?.role_label || currentUser?.role} />;

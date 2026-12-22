@@ -196,7 +196,7 @@ export const MetricsCoverage = () => {
   return (
     <div className="page-stack">
       <section className="mc-kpis">
-        <div className="mc-kpi"><div className="mc-kpi__label">Supported metric coverage</div><div className="mc-kpi__value">{summary.pct}</div><div className="mc-kpi__sub">{summary.available + summary.stale} of {summary.supported} supported combinations have samples · {summary.unsupported} unsupported (excluded)</div></div>
+        <div className="mc-kpi"><div className="mc-kpi__label">Supported metric coverage</div><div className="mc-kpi__value">{summary.pct}</div><div className="mc-kpi__sub">{summary.available + summary.stale} of {summary.supported} with samples</div></div>
         {ORDER.map((s) => (
           <div className="mc-kpi" key={s}>
             <div className="mc-kpi__label"><StateMark id={s} /> {STATE[s].label}</div>
@@ -350,7 +350,7 @@ export const MetricsCoverage = () => {
                 ) : null}
                 <DetailModalRow label="Backend coverage">{open.b.present_count}/{open.b.supported_count} supported metrics present</DetailModalRow>
               </DetailModalDl>
-              {openState === 'unsupported' && <p className="page-hint">Check modality: some metrics (e.g. frequency, gate duration) are not exposed by every adapter.</p>}
+              {openState === 'unsupported' && <p className="page-hint">Not every adapter exposes this metric.</p>}
             </DetailModalSection>
             <DetailModalSection title="Workspace">
               <button type="button" className="btn btn-primary" onClick={() => nav(buildBackendDetailsPath(open.b.backend_id, 'telemetry'))}>Open backend workspace</button>

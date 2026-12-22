@@ -73,7 +73,7 @@ export function resolvePageContext(state) {
     selectedAlertId,
   } = state;
 
-  const group = GROUP[mainTopic] || 'Observe';
+  const group = (mainTopic === 'admin' && adminSubTab === 'logs' ? 'Record' : GROUP[mainTopic]) || 'Observe';
   const breadcrumbs = [{ label: group }];
 
   let title = 'Dashboard';

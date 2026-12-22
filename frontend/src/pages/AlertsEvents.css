@@ -64,8 +64,7 @@
 
 .al-view-switch__btn.is-active { background: var(--bg-card-hover); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border-color); }
 
-.al-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
-@media (max-width: 960px) { .al-kpi-row { grid-template-columns: repeat(2, 1fr); } }
+.al-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; align-items: stretch; }
 @media (max-width: 720px) {
   .al-view-switch { width: 100%; }
   .al-view-switch__btn { flex: 1 1 10rem; justify-content: center; }

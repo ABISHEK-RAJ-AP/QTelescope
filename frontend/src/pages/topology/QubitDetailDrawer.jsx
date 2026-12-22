@@ -159,9 +159,9 @@ export function QubitDetailDrawer({ open, qubit, backendId, backendLabel, modali
               </select>
             </label>
             {histState === 'loading' && <BoneyardSkeleton layout="list" />}
-            {histState === 'error' && <p className="page-hint">Could not load qubit history. Check ingestion retention and that this qubit index exists on the backend.</p>}
+            {histState === 'error' && <p className="page-hint">Could not load qubit history.</p>}
             {histState === 'ready' && history.length === 0 && (
-              <p className="page-hint">No stored history for this qubit in the retention window. Current metrics may still come from the live properties feed.</p>
+              <p className="page-hint">No stored history in the retention window.</p>
             )}
             {histState === 'ready' && history.length > 0 && (
               <QubitHistoryChart history={history} metric={histMetric} isDark={isDark} />

@@ -165,7 +165,7 @@ export const CalibrationTimeline = () => {
       </ChartPanel>
 
       {backendId && modalityOf(backends, backendId) === 'trapped_ion' && (
-        <p className="tm-callout">Trapped-ion mean T1 uses a different scale (µs) than superconducting backends — compare within modality only.</p>
+        <p className="tm-callout">Compare T1 within one modality only.</p>
       )}
 
       {backendId && (

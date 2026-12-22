@@ -498,16 +498,18 @@ export const BackendComparison = () => {
           ) : null}
           {sel.length === 1 && rows[0] && !rows[0].missing_compare_data ? (
             <section className="card page-panel bc-single-routing" aria-label="Routing profile">
-              <h3 className="page-section-title">Routing profile · {rows[0].short}</h3>
+              <h3 className="page-section-title">Routing · {rows[0].short} <span className={`badge ${rows[0].router === 'RED' ? 'badge-critical' : rows[0].router === 'YELLOW' ? 'badge-warning' : 'badge-info'}`}>{rows[0].router || 'UNKNOWN'}</span></h3>
               <p className="bc-single-routing__body">{routingNoticeBody({
                 router: rows[0].router,
                 pending: num(queues[rows[0].backend_id]?.pending_jobs),
                 fLim: num(rows[0].vector?.F_limit),
               })}</p>
               {rows[0].router_reason ? (
-                <p className="page-hint bc-single-routing__reason">{rows[0].router_reason}</p>
+                <details className="bc-single-routing__why">
+                  <summary>Why</summary>
+                  <p className="page-hint bc-single-routing__reason">{rows[0].router_reason}</p>
+                </details>
               ) : null}
-              <p className="page-hint">Add another backend to rank choices and show pair deltas.</p>
             </section>
           ) : null}
           <div className="bc-legend" aria-label="Backend colours">

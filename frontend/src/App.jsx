@@ -3,7 +3,7 @@ import { LayoutDashboard, Cpu, Activity, CheckCircle2, FileText, AlertTriangle, 
 import { useLocation, useNavigate } from 'react-router-dom';
 import { parseAppPath } from './appNav.js';
 import { EXECUTION_NAV, RESOURCES_NAV } from './appSidebarNav.js';
-import { ALERTS_HUB_NAV, LABS_TELEMETRY_NAV } from './appPrimaryNav.js';
+import { ALERTS_HUB_NAV, LABS_TELEMETRY_NAV, REPORTS_NAV } from './appPrimaryNav.js';
 import { buildDriftInvestigationLocation } from './lib/investigationLinks.js';
 
 import { IstClock } from './components/shell/IstClock.jsx';
@@ -28,7 +28,7 @@ import { DENSITY_EVENT, DENSITY_KEY, readDensity, writeDensity } from './utils/u
 import { OnScreenKeyboard } from './components/shell/OnScreenKeyboard.jsx';
 import { filterConsoleTourSteps } from './lib/consoleTour.js';
 import { consumeConsoleTourPending, shouldRunOnboarding } from './lib/onboardingState.js';
-import { canManageFleet, canSeeNavItem } from './lib/permissions.js';
+import { canManageFleet, canSeeNavItem, canViewAuditLog } from './lib/permissions.js';
 import { clearSession } from './lib/sessionAuth.js';
 import { saveReturnPath, useSessionGuard } from './hooks/useSessionGuard.js';
 import { CommandPalette, useCommandPaletteShortcut } from './components/shell/CommandPalette.jsx';
@@ -348,7 +348,12 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
           ? `${criticalAlertsCount} critical · ${activeAlertsCount} active`
           : `${activeAlertsCount} active alerts`,
       },
-      { id: 'reports', label: 'Reports', icon: FileText },
+      {
+        id: 'reports',
+        label: 'Reports',
+        icon: FileText,
+        children: canViewAuditLog(currentUser) ? REPORTS_NAV : undefined,
+      },
     ].filter((item) => canSeeNavItem(currentUser, item.id));
     return items.length ? [{ items }] : [];
   }, [activeAlertsCount, criticalAlertsCount, currentUser]);

@@ -45,7 +45,7 @@ export function ChartPanel({
 
   const tooltipBody = [help || question, asOf ? `As of ${asOf}` : '', provenanceDetail || ''].filter(Boolean).join(' ');
   const showTooltip = Boolean(tooltipBody);
-  const showQuestion = Boolean(question) && !titleTo;
+  const showQuestion = false; // long explanations live in the info tooltip, not inline
 
   const inlineStage = state === 'ready' && children ? (
     <div className="chart-panel__stage">{children}</div>

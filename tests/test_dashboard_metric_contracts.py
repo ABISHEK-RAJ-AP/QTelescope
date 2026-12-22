@@ -15,7 +15,6 @@ def test_inventory_shows_full_registry_not_provider_filter():
     inv = (ROOT / "frontend/src/pages/BackendInventory.jsx").read_text(encoding="utf-8")
     assert "KNOWN_PROVIDER_IDS.has(r.providerId)" not in inv or "unlisted" in inv
     assert "displayRows = rows" in inv
-    assert "MetricCard" in inv
     assert "BackendPreviewDrawer" in inv
 
 

@@ -462,7 +462,7 @@ export const JobMonitoring = () => {
         <ChartPanel
           title="Queue vs execution (p50 by backend)"
           titleTo="/app/execution/jobs"
-          question="Queue wait uses submission and start times. Execution uses a recorded duration or the time from start to finish."
+          question="Queue wait and execution time."
           provenanceDetail={timing?.sample_jobs ? `Latest ${timing.sample_jobs} stored jobs.` : undefined}
           actions={timingOption && !timingFailed ? <span className="page-hint">{queueSamples} queue · {runtimeSamples} runtime</span> : null}
           state={timingFailed ? 'error' : timingOption ? 'ready' : 'empty'}
@@ -496,7 +496,7 @@ export const JobMonitoring = () => {
         <ChartPanel
           title="Jobs by backend and status"
           titleTo="/app/execution/jobs"
-          question="Job volume and failure rate by backend (same latest-200 loaded records as KPIs)."
+          question="Volume and failure rate by backend."
           sourceKind="derived" asOf={lastRefresh ? formatIST(lastRefresh) : undefined}
           state={stats.per.length ? 'ready' : 'empty'}
           emptyTitle="No jobs in database"

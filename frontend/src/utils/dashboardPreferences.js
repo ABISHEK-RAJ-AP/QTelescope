@@ -19,7 +19,6 @@ export const WIDGET_LABELS = {
   fleetSummary: 'Fleet backends',
   platformPanel: 'Platform health',
   jobFailures: 'Job failures',
-  opsTimeline: 'Ops timeline',
   fleetTrend: 'Alert pressure',
 };
 
@@ -33,7 +32,6 @@ export const WIDGET_IDS = {
   fleetSummary: 'fleetSummary',
   platformPanel: 'platformPanel',
   jobFailures: 'jobFailures',
-  opsTimeline: 'opsTimeline',
   fleetTrend: 'fleetTrend',
 };
 
@@ -44,7 +42,6 @@ const DEFAULT_WIDGETS = {
   [WIDGET_IDS.calChart]: true,
   [WIDGET_IDS.coherenceChart]: true,
   [WIDGET_IDS.fleetSummary]: false,
-  [WIDGET_IDS.opsTimeline]: true,
   [WIDGET_IDS.modalityStrip]: true,
   [WIDGET_IDS.platformPanel]: true,
   [WIDGET_IDS.jobFailures]: false,

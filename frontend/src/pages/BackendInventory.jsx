@@ -9,11 +9,10 @@ import { hydrateBackendInventoryFromCache } from '../lib/hydrateFromApiCache.js'
 import { BoneyardSkeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/observability/EmptyState.jsx';
 import { ErrorState } from '../components/observability/ErrorState.jsx';
-import { STATES, ageMinutes, formatAge, isStale, lineageOf, modalityName, providerName, useProviderLineage, STALE_MIN, KNOWN_PROVIDER_IDS } from './backendUtils.js';
+import { STATES, ageMinutes, formatAge, isStale, lineageOf, modalityName, providerName, useProviderLineage, KNOWN_PROVIDER_IDS } from './backendUtils.js';
 import { backendRegistryHoverTitle, StateBar, StatusText } from './backendCommon.jsx';
 import { AddBackendWizard } from './AddBackendWizard.jsx';
 import { BackendPreviewDrawer } from '../components/backends/BackendPreviewDrawer.jsx';
-import { MetricCard } from '../components/ds/MetricCard.jsx';
 import { FilterBar } from '../components/ds/FilterBar.jsx';
 import { unableToLoad } from '../constants/messages.js';
 import { formatBackendTitle, formatLineageFilterLabel, formatOperationalStatus, isOperatorHiddenLineage } from '../lib/displayLabels.js';
@@ -180,8 +179,6 @@ export const BackendInventory = ({ onSelectBackend, isAdmin = false }) => {
 
   const fleetCounts = STATES.reduce((acc, s) => ({ ...acc, [s]: displayRows.reduce((n, r) => n + (r.counts?.[s] || 0), 0) }), {});
   const fleetTotal = STATES.reduce((n, s) => n + fleetCounts[s], 0);
-  const online = displayRows.filter((r) => r.status === 'ONLINE').length;
-  const staleN = displayRows.filter((r) => isStale(r.age)).length;
   const openPreview = (id) => setPreview(displayRows.find((r) => r.id === id) || null);
   const toggleSort = (key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
   const filtersActive = search || Object.values(f).some((v) => v !== 'ALL');
@@ -260,25 +257,6 @@ export const BackendInventory = ({ onSelectBackend, isAdmin = false }) => {
   return (
     <div className="page-stack">
       <section className="bk-summary card" aria-label="Fleet summary" data-tour="page-inventory">
-        <div className="bk-summary__stats bk-summary__stats--ds">
-          <MetricCard
-            label="Backends"
-            value={displayRows.length}
-            hint={`${online} online${unlistedN ? ` · ${unlistedN} unlisted` : ''}`}
-          />
-          <MetricCard
-            label="Active alerts"
-            value={data.alertsOk ? data.alertFleetActive : null}
-            hint={data.alertFleetCritical ? `${data.alertFleetCritical} critical` : 'ACTIVE status'}
-            tone={data.alertFleetCritical ? 'crit' : data.alertFleetActive ? 'warn' : 'neutral'}
-          />
-          <MetricCard
-            label="Stale telemetry"
-            value={staleN}
-            hint={`Last sample past ${STALE_MIN} min`}
-            tone={staleN ? 'warn' : 'ok'}
-          />
-        </div>
         <div className="bk-summary__health">
           <span className="bk-filter-group__title">Fleet qubit health</span>
           <StateBar counts={fleetCounts} total={fleetTotal} label="Fleet qubits" />
@@ -451,7 +429,7 @@ export const BackendInventory = ({ onSelectBackend, isAdmin = false }) => {
               <button type="button" className="bk-modal-close" aria-label="Close" onClick={() => setCatalogEdit(null)}><X size={18} /></button>
             </header>
             <div className="bk-modal-body">
-              <p className="page-hint">Owner, site/lab (facility), and tags for search — optional. Vendor integration is configured under Admin → Integrations (C-DAC, Custom URL, etc.).</p>
+              <p className="page-hint">Optional owner, site and search tags.</p>
               <label className="admin-form-field">
                 <span className="admin-form-label">Owner</span>
                 <input className="input-control" value={catalogEdit.owner} onChange={(e) => setCatalogEdit({ ...catalogEdit, owner: e.target.value })} />

@@ -75,6 +75,7 @@ export function AlertsSummaryProvider({ children, enabled = true }) {
     summary,
     activeCount: summary?.active ?? 0,
     criticalCount: summary?.critical ?? 0,
+    warningCount: summary?.warning ?? 0,
     refreshSummary,
     syncFromCounts,
     invalidateSummary,

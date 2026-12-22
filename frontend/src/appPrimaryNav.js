@@ -13,6 +13,11 @@ export const ALERTS_HUB_NAV = [
   { value: 'timeline', label: 'Timeline', target: { mainTopic: 'investigate', investigateSubTab: 'timeline' } },
 ];
 
+export const REPORTS_NAV = [
+  { value: 'reports', label: 'Reports & evidence', target: { mainTopic: 'reports' } },
+  { value: 'audit', label: 'Audit log', target: { mainTopic: 'admin', adminSubTab: 'logs' } },
+];
+
 export const LABS_TELEMETRY_NAV = TELEMETRY_NAV.filter((t) => t.value !== 'compare');
 
 export const NAV_HELP_PRIMARY = {
@@ -86,7 +91,9 @@ export function navBranchIsActive(branchId, state, { hasChildren = true } = {}) 
     case 'alerts':
       return state.mainTopic === 'alerts' || state.mainTopic === 'operations' || state.mainTopic === 'investigate';
     case 'admin':
-      return state.mainTopic === 'admin';
+      return state.mainTopic === 'admin' && state.adminSubTab !== 'logs';
+    case 'reports':
+      return state.mainTopic === 'reports' || (state.mainTopic === 'admin' && state.adminSubTab === 'logs');
     case 'platform':
       return state.mainTopic === 'platform';
     case 'operations':

@@ -233,13 +233,13 @@ export const DriftAnalysis = () => {
       </ContextBar>
 
       {mixedModality && (
-        <p className="tm-callout">Fleet table spans modalities — compare absolute {metricApi} only within the same modality row (trapped-ion T1 is millions of µs).</p>
+        <p className="tm-callout">Compare {metricApi} within one modality only.</p>
       )}
 
       <section className="card page-panel dvt-panel" aria-label="Fleet drift summary">
         <DataPanelToolbar
           title={scopeBackend ? 'Selected backend drift' : 'Fleet drift'}
-          hint="One representative qubit per backend. Select a row to load the full series below."
+          hint="One qubit per backend; select a row for its series."
           layout={layout}
           onLayoutChange={setLayout}
           countLabel={`${rankedSummaries.length} backend${rankedSummaries.length === 1 ? '' : 's'}`}

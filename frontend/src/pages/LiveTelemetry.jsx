@@ -484,7 +484,7 @@ export const LiveTelemetry = () => {
         <ChartPanel
           title="Alerts & pending queue"
           titleTo="/app/alerts"
-          question="Active alerts and provider pending queue depth per refresh tick. Running job counts are on the KPI card (different magnitude)."
+          question="Active alerts and pending queue depth per refresh."
           sourceKind="cached"
           state={chrono.length > 0 ? 'ready' : 'empty'}
           emptyTitle="No refresh events"

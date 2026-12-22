@@ -30,6 +30,7 @@ export function ReportExportPreviewModal({
   onExported,
 }) {
   const titleId = useId();
+  const isDoc = format === 'html' || format === 'pdf';
   const [opts, setOpts] = useState({
     includeSummary: true,
     includeCharts: true,
@@ -43,7 +44,7 @@ export function ReportExportPreviewModal({
   const buildPreviewUrl = useCallback(() => {
     const q = new URLSearchParams({
       report_type: reportType,
-      format: format === 'html' ? 'html' : 'json',
+      format: isDoc ? 'html' : 'json',
       limit: '25',
       include_charts: opts.includeCharts ? 'true' : 'false',
       include_summary: opts.includeSummary ? 'true' : 'false',
@@ -52,7 +53,7 @@ export function ReportExportPreviewModal({
     });
     if (scope) q.set('backend_id', scope);
     return `/reports/preview?${q.toString()}`;
-  }, [reportType, format, scope, opts]);
+  }, [reportType, isDoc, scope, opts]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -81,12 +82,30 @@ export function ReportExportPreviewModal({
     URL.revokeObjectURL(url);
   };
 
+  // Same header/footer/charts as the HTML report, printed by the browser: choose "Save as PDF".
+  const printAsPdf = (html, name) => {
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden';
+    frame.srcdoc = html;
+    frame.onload = () => {
+      const w = frame.contentWindow;
+      const prev = document.title;
+      document.title = name;
+      w.focus();
+      w.print();
+      document.title = prev;
+      setTimeout(() => frame.remove(), 60_000);
+    };
+    document.body.appendChild(frame);
+  };
+
   const runExport = async () => {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const scopeLabel = scope || 'fleet';
     setExporting(true);
     try {
-      if (format === 'html') {
+      if (isDoc) {
         const q = new URLSearchParams({
           report_type: reportType,
           format: 'html',
@@ -97,8 +116,9 @@ export function ReportExportPreviewModal({
         if (scope) q.set('backend_id', scope);
         const res = await fetchReportExport(q.toString());
         const text = await res.text();
-        saveBlob(`${reportType}_${scopeLabel}_${stamp}.html`, text, 'text/html');
-        onExported?.({ rows: preview?.row_count ?? rowCount, size: text.length, format: 'HTML' });
+        if (format === 'pdf') printAsPdf(text, `${reportType}_${scopeLabel}_${stamp}`);
+        else saveBlob(`${reportType}_${scopeLabel}_${stamp}.html`, text, 'text/html');
+        onExported?.({ rows: preview?.row_count ?? rowCount, size: text.length, format: format === 'pdf' ? 'PDF' : 'HTML' });
       } else if (format === 'csv') {
         const q = new URLSearchParams({ report_type: reportType, format: 'csv' });
         if (scope) q.set('backend_id', scope);
@@ -167,16 +187,16 @@ export function ReportExportPreviewModal({
           <label><input type="checkbox" checked={opts.includeSummary} onChange={(e) => setOpts((o) => ({ ...o, includeSummary: e.target.checked }))} /> Summary KPIs</label>
           <label><input type="checkbox" checked={opts.includeCharts} onChange={(e) => setOpts((o) => ({ ...o, includeCharts: e.target.checked }))} /> Charts</label>
           <label><input type="checkbox" checked={opts.includeTable} onChange={(e) => setOpts((o) => ({ ...o, includeTable: e.target.checked }))} /> Data table</label>
-          <label><input type="checkbox" checked={opts.includeGlossary} onChange={(e) => setOpts((o) => ({ ...o, includeGlossary: e.target.checked }))} disabled={format !== 'html'} /> Column glossary (HTML)</label>
+          <label><input type="checkbox" checked={opts.includeGlossary} onChange={(e) => setOpts((o) => ({ ...o, includeGlossary: e.target.checked }))} disabled={!isDoc} /> Column glossary</label>
         </fieldset>
 
         <div className="rp-preview-modal__body" aria-busy={loading}>
           {loading && <p className="rp-preview-modal__hint"><Loader2 size={14} className="rp-spin" /> Loading preview…</p>}
           {!loading && preview?.error && <p className="rp-err" role="alert">{preview.error}</p>}
-          {!loading && !preview?.error && format === 'html' && preview?.html && (
+          {!loading && !preview?.error && isDoc && preview?.html && (
             <iframe title="Report HTML preview" className="rp-preview-modal__iframe" sandbox="allow-same-origin" srcDoc={preview.html} />
           )}
-          {!loading && !preview?.error && format !== 'html' && preview?.records && (
+          {!loading && !preview?.error && !isDoc && preview?.records && (
             <div className="table-container rp-preview-modal__table">
               <table className="custom-table">
                 <thead><tr>{previewCols.map((c) => <th key={c}>{reportColumnLabel(c)}</th>)}</tr></thead>
@@ -207,7 +227,7 @@ export function ReportExportPreviewModal({
             onClick={runExport}
             disabled={exporting || loading || rowCount == null}
           >
-            {exporting ? <><Loader2 size={14} className="rp-spin" /> Exporting…</> : <><Download size={14} /> Download export</>}
+            {exporting ? <><Loader2 size={14} className="rp-spin" /> Exporting…</> : <><Download size={14} /> {format === 'pdf' ? 'Save as PDF' : 'Download export'}</>}
           </button>
         </footer>
       </div>

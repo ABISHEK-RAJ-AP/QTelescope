@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Download, FileText, Copy, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { notifyError, notifySuccess } from '../lib/toast.js';
 import { unableToLoad } from '../constants/messages.js';
@@ -31,21 +30,22 @@ import { Empty } from '../components/ui/Empty.jsx';
 const storedPrefs = loadReportsSession();
 
 const REPORTS = [
-  { type: 'backend_monitoring', title: 'Backend inventory', body: 'Operational status, qubit counts, provider, quantum volume.', fields: 'backend_id, name, provider, type, qubits, status, QV', scopeKey: (r) => r.backend_id },
-  { type: 'calibration', title: 'Calibration freshness', body: 'Snapshot age, freshness class, calibration identifiers.', fields: 'backend_id, calibration_id, age_hours, freshness, timestamp', scopeKey: (r) => r.backend_id },
+  { type: 'backend_monitoring', title: 'Backend inventory', body: 'Status, qubits, provider.', fields: 'backend_id, name, provider, type, qubits, status, QV', scopeKey: (r) => r.backend_id },
+  { type: 'calibration', title: 'Calibration freshness', body: 'Snapshot age and freshness.', fields: 'backend_id, calibration_id, age_hours, freshness, timestamp', scopeKey: (r) => r.backend_id },
   {
     type: 'alerts',
     title: 'Alert log',
-    body: 'Stored alerts with backend, resource target, rule, severity, status, and IST detection time.',
+    body: 'Stored alerts by rule, severity and status.',
     fields: 'alert_id, backend_id, resource_type, resource_id, rule_type, severity, status, summary, detected_at',
     scopeKey: (r) => r.backend_id || r.resource_id,
     prefix: false,
   },
 ];
 const FORMATS = [
-  { id: 'csv', label: 'CSV', hint: 'Spreadsheet-ready' },
-  { id: 'json', label: 'JSON', hint: 'Machine-readable' },
-  { id: 'html', label: 'HTML', hint: 'Print layout with header, footer, and charts' },
+  { id: 'csv', label: 'CSV', hint: 'Spreadsheet' },
+  { id: 'json', label: 'JSON', hint: 'Data' },
+  { id: 'html', label: 'HTML', hint: 'Web page' },
+  { id: 'pdf', label: 'PDF', hint: 'Print layout' },
 ];
 
 const kb = (n) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`);
@@ -194,7 +194,6 @@ export const ReportsPage = () => {
                     <span className="rp-report__top"><FileText size={15} aria-hidden /> <b>{r.title}</b>
                       <span className="rp-report__n">{n == null ? 'unavailable' : `${n} rows`}</span></span>
                     <span className="rp-report__body">{r.body}</span>
-                    <span className="rp-report__fields">{r.fields}</span>
                   </button>
                 );
               })}
@@ -258,15 +257,7 @@ export const ReportsPage = () => {
 
       <section className="card rp-card" aria-labelledby="rp-ev-h" data-tour="page-evidence">
         <h3 id="rp-ev-h" className="rp-h">Evidence snapshots</h3>
-        <div className="rp-desc-block rp-evidence-intro">
-          <p className="rp-desc rp-desc--compact">
-            Generate tamper-evident evidence bundles with SHA-256 checksums for the package and manifest. Verify downloads before archival.
-          </p>
-          <p className="rp-desc rp-desc--compact rp-desc--secondary">
-            Snapshots persist across API restarts. JSON environment import is under{' '}
-            <Link to="/app/resources/environment" className="rp-inline-link">Resources → Environment</Link>.
-          </p>
-        </div>
+        <p className="rp-desc rp-desc--compact">Tamper-evident bundles with SHA-256 checksums.</p>
         <div className="rp-snap-form">
           <label className="rp-label">Scope
             <select className="input-control" value={snapScope} onChange={(e) => setSnapScope(e.target.value)}>

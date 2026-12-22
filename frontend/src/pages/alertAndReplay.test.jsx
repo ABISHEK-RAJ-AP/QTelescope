@@ -92,7 +92,7 @@ describe('stored replay', () => {
 
   it('explains a single stored frame and flags a future timestamp', async () => {
     showReplay([{ at: new Date(Date.now() + 5.5 * 3600000).toISOString() }]);
-    expect(await screen.findByText(/Only one telemetry sample is stored/)).toBeInTheDocument();
+    expect(await screen.findByText(/One sample stored/)).toBeInTheDocument();
     expect(screen.getByText(/timestamp is ahead of the current time/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
     expect(screen.getByRole('slider')).toBeDisabled();

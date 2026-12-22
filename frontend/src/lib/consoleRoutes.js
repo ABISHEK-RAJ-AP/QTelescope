@@ -24,7 +24,7 @@ export const CONSOLE_ROUTES = [
   { id: 'admin-coll', label: 'Collectors', nav: 'admin', group: 'Configure', state: { mainTopic: 'admin', adminSubTab: 'collectors' } },
   { id: 'admin-rules', label: 'Alert rules', nav: 'admin', group: 'Configure', state: { mainTopic: 'admin', adminSubTab: 'rules' } },
   { id: 'admin-access', label: 'Members', nav: 'admin', group: 'Configure', state: { mainTopic: 'admin', adminSubTab: 'access' } },
-  { id: 'admin-logs', label: 'Audit log', nav: 'admin', group: 'Configure', state: { mainTopic: 'admin', adminSubTab: 'logs' } },
+  { id: 'admin-logs', label: 'Audit log', nav: 'reports', group: 'Record', state: { mainTopic: 'admin', adminSubTab: 'logs' } },
 ];
 
 export function consolePath(id) {

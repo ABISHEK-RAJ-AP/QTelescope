@@ -252,7 +252,7 @@ export const TemporalReplay = () => {
             </p>
           )}
           {frames.length === 1 && (
-            <p className="page-hint" role="status">Only one telemetry sample is stored for this backend. Playback becomes available after another collection succeeds.</p>
+            <p className="page-hint" role="status">One sample stored. Playback needs another collection.</p>
           )}
           <div className="card tm-player" role="group" aria-label="Replay controls">
             <button type="button" className="btn btn-secondary" onClick={() => { setPlaying(false); setIndex((i) => Math.max(0, i - 1)); }} aria-label="Previous frame" disabled={index <= 0}><SkipBack size={16} /></button>

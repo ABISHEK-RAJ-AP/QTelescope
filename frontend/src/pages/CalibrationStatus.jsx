@@ -239,7 +239,7 @@ export const CalibrationStatus = () => {
       <section className="card page-panel dvt-panel">
         <DataPanelToolbar
           title="Per-backend status"
-          hint="Snapshot freshness and next action are shown on each card (no flip required)."
+          hint="Freshness and next action per backend."
           layout={layout}
           onLayoutChange={setLayout}
           countLabel={`${ranked.length} backend${ranked.length === 1 ? '' : 's'}`}
