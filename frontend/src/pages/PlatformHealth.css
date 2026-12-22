@@ -123,26 +123,22 @@
 }
 .ph-deps { overflow: visible; }
 .ph-deps .chart-panel__head { margin-bottom: 8px; }
-.viz-dependency-graph--full {
-  width: 100%;
-  min-width: 0;
-}
-.viz-dependency-graph__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 10px;
-}
-.viz-dependency-graph__canvas {
-  width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  border-radius: 10px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-card-hover);
-}
-.viz-dependency-graph__table { margin-top: 14px; }
+.dep-map { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.dep-map__group { border: 1px solid var(--border-color); border-top: 3px solid var(--text-muted); border-radius: 10px; padding: 10px; min-width: 0; }
+.dep-map__group--ok { border-top-color: var(--accent-emerald); }
+.dep-map__group--warn { border-top-color: var(--accent-amber); }
+.dep-map__group--bad { border-top-color: var(--accent-rose); }
+.dep-map__provider { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; color: var(--text-primary); text-decoration: none; padding: 4px; border-radius: 6px; }
+.dep-map__meta { grid-column: 2; font-size: 0.8125rem; color: var(--text-muted); }
+.dep-map__backends { list-style: none; margin: 8px 0 0 7px; padding: 0 0 0 12px; border-left: 2px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; }
+.dep-map__backend { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); text-decoration: none; font-size: 0.875rem; }
+.dep-map__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dep-map__alerts { font-size: 0.75rem; font-weight: 700; color: var(--accent-rose); }
+.dep-map__provider:hover, .dep-map__backend:hover { background: var(--bg-card-hover); }
+.dep-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); flex: none; }
+.dep-dot--ok { background: var(--accent-emerald); }
+.dep-dot--warn { background: var(--accent-amber); }
+.dep-dot--bad { background: var(--accent-rose); }
 .ph-providers.dvt-panel { padding-bottom: 0; }
 .ph-provider-grid {
   width: 100%;

@@ -290,8 +290,9 @@ export const PlatformHealth = () => {
       <section className="card page-panel ph-deps" data-tour="page-platform-dependencies">
         <header className="chart-panel__head">
           <h3 className="chart-panel__title">Infrastructure dependencies</h3>
+          <span className="page-hint">Green working · amber degraded · red failing · grey unknown. Numbers are active alerts.</span>
         </header>
-        <DependencyGraph platformData={data} size="compact" />
+        <DependencyGraph platformData={data} />
       </section>
 
       <section className="ph-providers-block">

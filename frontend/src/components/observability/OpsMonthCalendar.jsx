@@ -77,6 +77,7 @@ export function OpsMonthCalendar({
   canResolveAlerts = false,
   onAckAlert,
   onResolveAlert,
+  onSelectDay,
 }) {
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
@@ -102,6 +103,7 @@ export function OpsMonthCalendar({
 
   const pickDay = (key) => {
     setSelected(key);
+    onSelectDay?.(key);
     const groups = byDate[key] || [];
   const total = groups.reduce((n, g) => n + g.count, 0);
     if (dayDetailMode === 'modal' && total > 0) {

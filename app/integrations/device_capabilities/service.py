@@ -110,7 +110,7 @@ def _latest_qubit_tel(db: Session, backend_id: str) -> List[Dict[str, Any]]:
     ]
 
 
-def _latest_gate_tel(db: Session, backend_id: str, limit: int = 64) -> List[Dict[str, Any]]:
+def _latest_gate_tel(db: Session, backend_id: str, limit: int = 5000) -> List[Dict[str, Any]]:
     rows = (
         db.query(GateTelemetryModel)
         .filter(GateTelemetryModel.backend_id == backend_id)

@@ -1,6 +1,7 @@
 import React from 'react';
 import { parseAppPath } from '../appNav.js';
-import { DashboardHome, BackendInventory, BackendDetails, LiveTelemetry, CalibrationStatus, DriftAnalysis, HistoricalTrends, MetricsExplorer, TopologyExplorer, CalibrationTimeline, MetricsCoverage, BackendComparison, AnomalyMonitor, TemporalReplay, JobMonitoring, QueueMonitoring, ResourceHealth, PlacementAdvisor, EnvironmentPage, DeviceCapabilities, AlertsEvents, ReportsPage, AdministrationPage, OperationsCentre, PlatformHealth, OpsTimeline, UserSettings, IncidentDetailPage, AlertDetailPage, DesignSystemGallery } from '../appLazyPages.js';
+import { DashboardHome, BackendInventory, BackendDetails, LiveTelemetry, CalibrationStatus, DriftAnalysis, HistoricalTrends, MetricsExplorer, TopologyExplorer, CalibrationTimeline, MetricsCoverage, BackendComparison, AnomalyMonitor, TemporalReplay, JobMonitoring, QueueMonitoring, ResourceHealth, PlacementAdvisor, EnvironmentPage, DeviceCapabilities, AlertsEvents, ReportsPage, AdministrationPage, OperationsCentre, PlatformHealth, OpsTimeline, UserSettings, IncidentDetailPage, AlertDetailPage, DesignSystemGallery, GovernanceWorkspace } from '../appLazyPages.js';
+import { governancePreviewOn } from '../lib/previewFlags.js';
 import { canSeeNavItem, canViewAuditLog, visibleAdminNav } from '../lib/permissions.js';
 import { AccessDenied, NotFoundPage } from '../components/shell/RouteStatus.jsx';
 import { AlertWorkspaceNav } from '../pages/alerts/AlertWorkspaceNav.jsx';
@@ -174,6 +175,7 @@ export function ConsoleContent({ currentUser, onUserUpdate, mainTopic, backendSu
         if (resourceSubTab === 'placement') return <PlacementAdvisor />;
         if (resourceSubTab === 'environment') return <EnvironmentPage />;
         if (resourceSubTab === 'capabilities' || resourceSubTab === 'qdmi') return <DeviceCapabilities />;
+        if (resourceSubTab === 'governance' && governancePreviewOn()) return <GovernanceWorkspace />;
         return <ResourceHealth />;
 
       case 'reports':

@@ -4,20 +4,23 @@ from __future__ import annotations
 import json
 import threading
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from app.services.governance_controls import load_policy, utc, violations
 
 _LOCK = threading.Lock()
 _STORE = Path(__file__).resolve().parents[2] / "data" / "governance_reservations.json"
 
-RESERVATION_STATES = ("requested", "active", "released", "cancelled")
+RESERVATION_STATES = ("requested", "active", "released", "cancelled", "rejected")
 HOLD_STATES = frozenset({"requested", "active"})
 TRANSITIONS = {
-    "requested": frozenset({"active", "cancelled"}),
+    "requested": frozenset({"active", "rejected", "cancelled"}),
     "active": frozenset({"released", "cancelled"}),
     "released": frozenset(),
     "cancelled": frozenset(),
+    "rejected": frozenset(),
 }
 
 
@@ -43,10 +46,7 @@ def _save(data: Dict[str, List[Dict[str, Any]]]) -> None:
 def parse_window(value: str) -> Optional[datetime]:
     if not value:
         return None
-    try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return None
+    return utc(value)
 
 
 def windows_overlap(left: Dict[str, Any], right: Dict[str, Any]) -> bool:
@@ -133,6 +133,9 @@ def create_reservation(
     with _LOCK:
         data = _load()
         existing = data.setdefault(tenant_id, [])
+        problems = violations(load_policy(tenant_id), row, existing)
+        if problems:
+            raise ValueError(" ".join(problems))
         annotated = annotate_conflicts(existing + [row])
         saved = next(item for item in annotated if item["reservation_id"] == row["reservation_id"])
         existing.append({k: v for k, v in saved.items() if k not in {"conflict_ids", "has_conflict"}})
@@ -146,9 +149,12 @@ def transition_reservation(
     *,
     state: str,
     actor: str,
+    comment: str = "",
 ) -> Dict[str, Any]:
     if state not in RESERVATION_STATES:
         raise ValueError(f"Invalid state: {state}")
+    if state == "rejected" and not comment.strip():
+        raise ValueError("Say why the request is rejected.")
     with _LOCK:
         data = _load()
         rows = data.get(tenant_id, [])
@@ -158,16 +164,45 @@ def transition_reservation(
                 allowed = TRANSITIONS.get(current, frozenset())
                 if state not in allowed:
                     raise ValueError(f"Cannot move {current} → {state}")
+                if state == "active":
+                    policy = load_policy(tenant_id)
+                    if policy["rules"]["no_self_approval"] and row.get("created_by") == actor:
+                        raise ValueError("Someone else has to approve your booking.")
+                    problems = violations(policy, row, rows, approving=True)
+                    if problems:
+                        raise ValueError(" ".join(problems))
                 now = datetime.now(timezone.utc).isoformat()
                 row["state"] = state
                 row["updated_at"] = now
                 row["updated_by"] = actor
                 history = list(row.get("history") or [])
-                history.append({"state": state, "at": now, "actor": actor})
+                history.append({"state": state, "at": now, "actor": actor, **({"comment": comment.strip()} if comment.strip() else {})})
                 row["history"] = history
                 _save(data)
                 for item in annotate_conflicts(rows):
                     if item.get("reservation_id") == reservation_id:
                         return item
                 return dict(row)
+    raise KeyError("reservation_not_found")
+
+
+def check_in(tenant_id: str, reservation_id: str, *, actor: str) -> Dict[str, Any]:
+    """Record that the holder turned up. Allowed from 15 minutes before the start until the end."""
+    with _LOCK:
+        data = _load()
+        for row in data.get(tenant_id, []):
+            if row.get("reservation_id") != reservation_id:
+                continue
+            now = datetime.now(timezone.utc)
+            start, end = parse_window(row["window_start"]), parse_window(row["window_end"])
+            if row.get("state") != "active":
+                raise ValueError("Only an approved booking can be checked in.")
+            if row.get("checked_in_at"):
+                raise ValueError("Already checked in.")
+            if now < start - timedelta(minutes=15) or now >= end:
+                raise ValueError("Check-in opens 15 minutes before the start and closes at the end.")
+            row["checked_in_at"] = now.isoformat()
+            row["checked_in_by"] = actor
+            _save(data)
+            return dict(row)
     raise KeyError("reservation_not_found")

@@ -107,6 +107,7 @@ def map_backend_to_device_sheet(
                 "index": int(idx),
                 "t1_us": q.get("t1"),
                 "t2_us": q.get("t2"),
+                "readout_error": q.get("readout_error"),
             }
         )
     qubits.sort(key=lambda s: s["index"])
