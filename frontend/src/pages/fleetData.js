@@ -84,6 +84,6 @@ export function groupTimeline(events = []) {
     out.push(row);
   });
   return out.map((r) => (r.n > 1
-    ? { ...r, title: `${r.n} ${r.severity} alerts on ${r.backend_id} (latest: ${r.title})` }
+    ? { ...r, title: `${r.n} ${String(r.severity || '').toLowerCase()} alerts on ${r.backend_id}` }
     : r));
 }

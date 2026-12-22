@@ -258,8 +258,8 @@ export const EnvironmentPage = () => {
         <QtECharts option={heatOption} style={{ height: Math.max(280, backendIds.length * 36 + 80), width: '100%' }} onEvents={{ click: onHeatClick }} notMerge />
       </ChartPanel>
 
-      <section className="card" style={{ padding: 0 }}>
-        <div className="env-matrix-head">
+      <details className="card env-matrix-details" style={{ padding: 0 }}>
+        <summary className="env-matrix-head">
           <h3 className="chart-panel__title env-sources__title">
             Coverage by backend and channel
             <InfoTooltip label="What each cell shows">
@@ -268,7 +268,7 @@ export const EnvironmentPage = () => {
               Facility channels have no alert thresholds, so OK/breach is not shown.
             </InfoTooltip>
           </h3>
-        </div>
+        </summary>
         <div className="env-matrix-wrap">
           <table className="env-matrix">
             <thead>
@@ -301,7 +301,7 @@ export const EnvironmentPage = () => {
             </tbody>
           </table>
         </div>
-      </section>
+      </details>
 
       <ChartPanel
         title={`History: ${activeChannel ? formatEnvChannel(activeChannel) : '—'}`}

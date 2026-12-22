@@ -236,6 +236,7 @@ export const DriftAnalysis = () => {
         <p className="tm-callout">Compare {metricApi} within one modality only.</p>
       )}
 
+      {(!scopeBackend || rankedSummaries.length !== 1) && (
       <section className="card page-panel dvt-panel" aria-label="Fleet drift summary">
         <DataPanelToolbar
           title={scopeBackend ? 'Selected backend drift' : 'Fleet drift'}
@@ -314,6 +315,7 @@ export const DriftAnalysis = () => {
           </div>
         )}
       </section>
+      )}
 
       {driftData && (
         <div className="drift-stat-grid">

@@ -317,7 +317,7 @@ export const TopologyExplorer = () => {
 
       {graph?.topology_type === 'all_to_all' && qubits.length > 0 && (
         <p className="page-hint topo-all-to-all" role="note">
-          Fully connected backend — vendor API may report zero coupling edges while all qubit pairs are routable. Use the table or bar view for per-qubit metrics; coupling colours apply only when edges are ingested.
+          Fully connected backend: no coupling edges are reported.
         </p>
       )}
 

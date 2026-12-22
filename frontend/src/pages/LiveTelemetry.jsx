@@ -380,11 +380,11 @@ export const LiveTelemetry = () => {
         <EmptyState
           variant="panel"
           title="Stream disconnected"
-          message="Reconnecting automatically. Session token must be valid for SSE."
+          message="Reconnecting automatically."
         />
       )}
       {reconnecting && (
-        <p className="live-sse-banner" role="status">Stream reconnecting… charts keep the last received data.</p>
+        <p className="live-sse-banner" role="status">Reconnecting; showing last data.</p>
       )}
       <div className="page-kpi-grid">
         <div className="card">

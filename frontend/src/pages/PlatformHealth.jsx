@@ -20,6 +20,7 @@ import { COPY } from '../copy/operator.js';
 import { formatPlatformDataMode, platformDataModeScopeItems } from '../lib/displayLabels.js';
 import { ScopeBanner } from '../components/ds/ScopeBanner.jsx';
 import './PlatformHealth.css';
+import { groupTimeline } from './fleetData.js';
 import { Empty } from '../components/ui/Empty.jsx';
 
 const STALE_MIN = 30;
@@ -66,7 +67,7 @@ export const PlatformHealth = () => {
       .then(([r, tl]) => {
         setData(r);
         const events = Array.isArray(tl?.events) ? tl.events : (Array.isArray(tl) ? tl : []);
-        setTimeline(events.slice(0, 12));
+        setTimeline(groupTimeline(events).slice(0, 8));
         setLastRefresh(new Date());
       })
       .catch((e) => setError(String(e.message || e)))

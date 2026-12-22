@@ -32,3 +32,4 @@
 }
 .env-icon-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
 .env-icon-btn:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+.env-matrix-details > summary { cursor: pointer; list-style: none; }

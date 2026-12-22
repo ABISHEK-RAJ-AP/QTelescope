@@ -381,7 +381,6 @@ export const OperationsCentre = () => {
         <header className="oc-queue__head">
           <div>
             <h2 id="oc-queue-h" className="oc-queue__title">Action queue</h2>
-            <p className="oc-queue__sub">Work queue. Fleet charts stay on Fleet overview.</p>
           </div>
           <div className="oc-queue__controls">
             <nav className="oc-lane-tabs" aria-label="Queue lanes">
@@ -429,7 +428,6 @@ export const OperationsCentre = () => {
         </header>
 
         <div className="oc-queue__body">
-          <p className="oc-queue__lane-desc">{laneFilter === 'all' ? 'All open items, critical first within each lane.' : laneMeta[laneFilter]?.sub}</p>
           {visibleItems.length === 0 ? (
             <p className="oc-lane-empty">{unknown ? 'Some sources did not load, so this list may be incomplete.' : laneFilter === 'all' ? 'Queue clear — nothing requires action.' : LANE_EMPTY[laneFilter]}</p>
           ) : (

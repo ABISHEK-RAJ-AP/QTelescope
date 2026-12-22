@@ -1,5 +1,5 @@
 /* Shared stat-tile surface: tinted glass gradient. Hue cycles across a grid; data-tone / --crit|warn|ok pins meaning. */
-:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi)[class] {
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi, .page-kpi-grid > .card, .cs-kpi, .ph-tile, .ot-stat, .ds-metric-card)[class] {
   --st: #2563eb;
   position: relative;
   overflow: hidden;
@@ -12,10 +12,10 @@
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
-.dark :is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi)[class] {
+.dark :is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi, .page-kpi-grid > .card, .cs-kpi, .ph-tile, .ot-stat, .ds-metric-card)[class] {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 24px -16px color-mix(in srgb, var(--st) 70%, transparent);
 }
-:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi)[class]::before {
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi, .page-kpi-grid > .card, .cs-kpi, .ph-tile, .ot-stat, .ds-metric-card)[class]::before {
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
@@ -24,9 +24,9 @@
   opacity: 0.85;
   pointer-events: none;
 }
-:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi)[class]:nth-child(4n + 2) { --st: #7c3aed; }
-:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi)[class]:nth-child(4n + 3) { --st: #0891b2; }
-:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi)[class]:nth-child(4n + 4) { --st: #4f46e5; }
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi, .page-kpi-grid > .card, .cs-kpi, .ph-tile, .ot-stat, .ds-metric-card)[class]:nth-child(4n + 2) { --st: #7c3aed; }
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi, .page-kpi-grid > .card, .cs-kpi, .ph-tile, .ot-stat, .ds-metric-card)[class]:nth-child(4n + 3) { --st: #0891b2; }
+:is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile, .page-kpi, .page-kpi-grid > .card, .cs-kpi, .ph-tile, .ot-stat, .ds-metric-card)[class]:nth-child(4n + 4) { --st: #4f46e5; }
 /* Meaning beats decoration. */
 :is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile)[data-tone='crit'][class]:nth-child(n),
 .fo-kpi-tile.fo-kpi-tile--crit[class] { --st: var(--accent-rose); }
@@ -36,3 +36,10 @@
 .fo-kpi-tile.fo-kpi-tile--ok[class] { --st: var(--accent-emerald); }
 :is(.tm-kpi, .jm-kpi, .qm-kpi, .mc-kpi, .hv-kpi, .bk-kpi, .al-kpi, .fo-kpi-tile)[data-tone][class] { background:
     linear-gradient(145deg, color-mix(in srgb, var(--st) 17%, var(--bg-card)) 0%, color-mix(in srgb, var(--st) 4%, var(--bg-card)) 70%), var(--bg-card); }
+
+.cs-kpi[class]:nth-child(n) { --st: var(--cs-accent, #2563eb); }
+.ph-tile[class]:nth-child(n) { --st: #2563eb; }
+
+.ds-metric-card--crit[class]:nth-child(n), .ds-metric-card--critical[class]:nth-child(n) { --st: var(--accent-rose); }
+.ds-metric-card--warn[class]:nth-child(n) { --st: var(--accent-amber); }
+.ds-metric-card--ok[class]:nth-child(n) { --st: var(--accent-emerald); }

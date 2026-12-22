@@ -485,7 +485,7 @@ export const BackendComparison = () => {
           variant="panel"
           compact
           title="Pick at least one backend"
-          message={`Charts and the routing table load for a single backend; add a second to see pair deltas and a ranked routing pick (up to ${MAX_COMPARE}).`}
+          message={`Pick up to ${MAX_COMPARE} to compare.`}
         />
       )}
       {error && sel.length >= 1 && <ErrorState variant="panel" message={error} onRetry={reload} />}

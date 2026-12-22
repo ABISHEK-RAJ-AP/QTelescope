@@ -291,7 +291,7 @@ export function Rules({ canEdit }) {
             <details className="admin-rules-limits admin-pad" style={{ paddingTop: 0 }} open>
               <summary><Gauge size={15} aria-hidden /> Effective modality limits</summary>
               <p className="admin-sub" style={{ margin: '0 0 10px' }}>
-                Defaults for this backend&apos;s modality — individual rules may use different thresholds.
+                Modality defaults; rules may override.
               </p>
               <dl className="admin-kv admin-rules-limits__kv">
                 <div><dt>T1 minimum</dt><dd className="admin-mono">{fmtUs(previewRow.effective.t1_crit_us)}</dd></div>

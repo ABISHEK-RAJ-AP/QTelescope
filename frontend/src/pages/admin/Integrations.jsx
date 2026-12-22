@@ -110,7 +110,7 @@ export function Integrations({ providers, health, verification, setVerification,
           <div>
             <h3 className="admin-card-title" style={{ marginBottom: 2 }}>Provider status</h3>
             <p className="page-hint" style={{ margin: 0 }}>
-              Live adapters poll telemetry. Run verification after saving credentials on the server.
+              Verify after saving credentials.
             </p>
           </div>
           <div className="admin-actions">
