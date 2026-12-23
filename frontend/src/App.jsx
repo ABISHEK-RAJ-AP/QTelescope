@@ -390,7 +390,7 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
       <main
         id="main-content"
         tabIndex={-1}
-        className={`main-content${collapsed ? ' main-content--collapsed' : ''}${hoverExpand && collapsed ? ' main-content--hover-expanded' : ''}`}
+        className={`main-content${collapsed && !tourSidebarOpen ? ' main-content--collapsed' : ''}${hoverExpand && collapsed && !tourSidebarOpen ? ' main-content--hover-expanded' : ''}`}
       >
         <header className="app-page-head">
           {mobileShell ? (
