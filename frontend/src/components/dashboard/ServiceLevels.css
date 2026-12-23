@@ -1,8 +1,24 @@
 .sl { padding: 16px 18px; }
-.sl__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
-.sl__head h2 { margin: 0; font-size: 1.125rem; }
-.sl__scroll { overflow-x: auto; }
-.sl table th, .sl table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.sl tbody th { text-align: start; font-weight: 600; }
-.sl__sub { margin: 16px 0 4px; font-size: 1rem; }
-.sl td small { display: block; font-size: 0.75rem; color: var(--text-muted); }
+.sl__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.sl__head h2 { margin: 0; font-size: 1.125rem; font-weight: 700; }
+.sl-periods { display: inline-flex; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+.sl-periods button { border: 0; background: var(--bg-card); color: var(--text-secondary); padding: 5px 12px; font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.sl-periods button[aria-pressed='true'] { background: var(--accent-cyan); color: #fff; font-weight: 600; }
+.sl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.sl-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border-color); border-radius: 10px; min-width: 0; }
+.sl-card h3 { margin: 0; font-size: 0.9375rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-hero { --sl-tone: var(--text-muted); display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 8px; }
+.sl-hero.is-good { --sl-tone: var(--accent-emerald, #059669); }
+.sl-hero.is-fair { --sl-tone: var(--accent-amber, #d97706); }
+.sl-hero.is-poor { --sl-tone: var(--accent-rose, #e11d48); }
+.sl-hero b { font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sl-hero span { font-size: 0.6875rem; color: var(--text-muted); }
+.sl-meter { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--border-color); overflow: hidden; }
+.sl-meter i { display: block; height: 100%; background: var(--sl-tone); }
+.sl-card dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; margin: 0; padding-top: 10px; border-top: 1px solid var(--border-color); }
+.sl-card dt { font-size: 0.6875rem; color: var(--text-muted); white-space: nowrap; }
+.sl-card dd { margin: 0; font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sl-card dd small { display: block; font-size: 0.6875rem; font-weight: 400; color: var(--text-muted); }
+.sl-jobs { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+.sl-jobs header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.8125rem; color: var(--text-secondary); }
+.sl__sub { margin: 0; font-size: 0.9375rem; font-weight: 700; }

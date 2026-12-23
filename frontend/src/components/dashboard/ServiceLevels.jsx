@@ -9,16 +9,40 @@ import './ServiceLevels.css';
 const span = (s) => (s >= 3600 ? `${(s / 3600).toFixed(1)} h` : s >= 60 ? `${(s / 60).toFixed(1)} min` : `${Math.round(s)} s`);
 const show = (v, format) => (v == null ? <Empty /> : format ? format(v) : v);
 
-const COLUMNS = [
-  ['Healthy qubits', 'Qubits passing health thresholds, of those with enough data to score', (r) => (r.healthy_qubits == null ? <Empty /> : `${r.healthy_qubits}/${r.scored_qubits}`)],
-  ['Largest group', 'Most healthy qubits joined by couplers', (r) => show(r.largest_group)],
-  ['Availability', 'Operational share of sampled time. Gaps in sampling count as neither up nor down', (r) => show(r.availability_pct, (v) => <>{v.toFixed(1)}%<small>{Math.round(r.coverage_pct)}% sampled</small></>)],
-  ['Outages', 'Separate periods seen as not operational', (r) => (r.availability_pct == null ? <Empty /> : r.outage_count)],
-  ['Repair time', 'Average length of finished outages', (r) => show(r.mttr_seconds, span)],
-  ['Jobs', 'Jobs submitted in the period', (r) => r.jobs],
-  ['Success', 'Completed out of completed plus failed', (r) => show(r.success_pct, (v) => `${v}%`)],
-  ['Queue wait', 'Median and longest time from submit to start', (r) => show(r.queue_wait_median_s, (v) => <>{span(v)}<small>longest {span(r.queue_wait_max_s)}</small></>)],
-];
+const PERIODS = [[1, '24 h'], [7, '7 days'], [30, '30 days'], [90, '90 days']];
+const tone = (pct, good, fair) => (pct == null ? '' : pct >= good ? ' is-good' : pct >= fair ? ' is-fair' : ' is-poor');
+
+function Stat({ label, hint, value, sub }) {
+  return (
+    <div title={hint}>
+      <dt>{label}</dt>
+      <dd>{value}{sub ? <small>{sub}</small> : null}</dd>
+    </div>
+  );
+}
+
+function BackendLevels({ r }) {
+  return (
+    <article className="sl-card" aria-label={r.backend_name}>
+      <header>
+        <h3>{r.backend_name}</h3>
+      </header>
+      <div className={`sl-hero${tone(r.availability_pct, 99, 95)}`} title="Operational share of sampled time. Gaps in sampling count as neither up nor down">
+        <b>{r.availability_pct == null ? <Empty /> : `${r.availability_pct.toFixed(1)}%`}</b>
+        <span>available{r.coverage_pct != null ? ` · ${Math.round(r.coverage_pct)}% sampled` : ''}</span>
+        <div className="sl-meter" aria-hidden><i style={{ width: `${r.availability_pct || 0}%` }} /></div>
+      </div>
+      <dl>
+        <Stat label="Healthy qubits" hint="Qubits passing health thresholds, of those with enough data to score" value={r.healthy_qubits == null ? <Empty /> : `${r.healthy_qubits}/${r.scored_qubits}`} />
+        <Stat label="Largest group" hint="Most healthy qubits joined by couplers" value={show(r.largest_group)} />
+        <Stat label="Success" hint="Completed out of completed plus failed" value={show(r.success_pct, (v) => `${v}%`)} />
+        <Stat label="Jobs" hint="Jobs submitted in the period" value={r.jobs} />
+        <Stat label="Queue wait" hint="Median and longest time from submit to start" value={show(r.queue_wait_median_s, span)} sub={r.queue_wait_max_s != null ? `max ${span(r.queue_wait_max_s)}` : null} />
+        <Stat label="Outages" hint="Separate periods seen as not operational, and their average length" value={r.availability_pct == null ? <Empty /> : r.outage_count} sub={r.mttr_seconds != null ? `${span(r.mttr_seconds)} to repair` : null} />
+      </dl>
+    </article>
+  );
+}
 
 export function ServiceLevels() {
   const [days, setDays] = useState(7);
@@ -50,31 +74,29 @@ export function ServiceLevels() {
     };
   }, [data, resolved]);
 
+  const sum = (key) => (data?.daily || []).reduce((total, d) => total + (d[key] || 0), 0);
+
   return (
     <section className="card sl" aria-labelledby="sl-title">
       <header className="sl__head">
         <h2 id="sl-title">Service levels</h2>
-        <select aria-label="Service level period" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-          {[1, 7, 30, 90].map((d) => <option key={d} value={d}>{d === 1 ? 'Last 24 hours' : `Last ${d} days`}</option>)}
-        </select>
+        <div className="sl-periods" role="group" aria-label="Service level period">
+          {PERIODS.map(([d, label]) => <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)}>{label}</button>)}
+        </div>
       </header>
       {error ? <p role="alert">{error}</p> : !data ? <p>Loading…</p> : (
         <>
-          <div className="sl__scroll">
-            <table className="custom-table">
-              <thead><tr><th scope="col">Backend</th>{COLUMNS.map(([h, hint]) => <th key={h} scope="col" title={hint}>{h}</th>)}</tr></thead>
-              <tbody>
-                {data.backends.map((r) => (
-                  <tr key={r.backend_id}><th scope="row">{r.backend_name}</th>{COLUMNS.map(([h, , cell]) => <td key={h}>{cell(r)}</td>)}</tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="sl-grid">
+            {data.backends.map((r) => <BackendLevels key={r.backend_id} r={r} />)}
           </div>
           {option ? (
-            <>
-              <h3 className="sl__sub">Jobs per day</h3>
-              <QtECharts option={option} style={{ height: 220, width: '100%' }} />
-            </>
+            <div className="sl-jobs">
+              <header>
+                <h3 className="sl__sub">Jobs per day</h3>
+                <span><b>{sum('completed')}</b> completed · <b>{sum('failed')}</b> failed</span>
+              </header>
+              <QtECharts option={option} style={{ height: 190, width: '100%' }} />
+            </div>
           ) : null}
         </>
       )}
