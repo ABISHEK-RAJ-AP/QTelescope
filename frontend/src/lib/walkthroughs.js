@@ -11,7 +11,7 @@ export const WALKTHROUGHS = [
     s(t('page-kpis'), 'What needs attention', 'Critical alerts, open incidents, and backends that are red or yellow. Start here each shift.'),
     s(t('page-fleet-cards'), 'Each backend', 'Reachability, qubit count and how many qubits are healthy, on watch or degraded. Open workspace goes into one machine.'),
     s('section.card.sl', 'Service levels', 'Availability, outages, job success and queue wait over the chosen period.'),
-    s(t('page-charts'), 'Fleet charts', 'Alert pressure, collection status and queue depth across the fleet.'),
+    s(t('page-charts'), 'Fleet charts', 'Alert pressure, calibration age and collection status across the fleet.'),
   ]),
   page('operate', '/app/operate', 'operations', 'Operator console', 'The to-do list for the people running the facility.', [
     s(t('page-ops-kpis'), 'Four lanes', 'Acknowledge, investigate, remediate and inform. An item with no owner sits in the first lane.'),
@@ -52,7 +52,7 @@ export const WALKTHROUGHS = [
     s('.pa-page section:nth-of-type(2)', 'Ranking', 'Backends ordered by estimated success probability, with the qubits to use. It is an estimate, not a run.'),
   ]),
   page('jobs', '/app/execution/jobs', 'execution', 'Job monitoring', 'Jobs that have been observed on the backends. The platform does not submit them.', [
-    s('.jm-kpis', 'Job figures', 'How many are running, the success rate, and typical queue and run time.'),
+    s('.jm-kpis', 'Job figures', 'How many are running and how many succeeded or failed.'),
     s('.jm-charts', 'Where time goes', 'Queue wait against execution time, outcomes by backend and runtime spread.'),
     s(t('page-jobs'), 'Job list', 'Status, timing and the reason when a job failed.'),
   ], { branch: 'execution' }),

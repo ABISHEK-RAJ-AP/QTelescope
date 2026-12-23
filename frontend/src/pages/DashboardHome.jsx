@@ -32,9 +32,6 @@ import { StateBar } from './fleetShared.jsx';
 import { FLEET_TELEMETRY_EMPTY, unableToLoad } from '../constants/messages.js';
 import {
   KPI_PENDING_HINT,
-  QUEUE_TELEMETRY_AXIS,
-  QUEUE_TELEMETRY_LABEL,
-  queueChartQuestion,
   queueTelemetryLabel,
 } from '../lib/queueMetricCopy.js';
 import './DashboardHome.css';
@@ -72,7 +69,7 @@ const fmtUs = (v) => {
 
 /** Widgets that still exist. Others from saved layouts are dropped (redundant/decorative). */
 const ACTIVE = [
-  WIDGET_IDS.fleetTrend, WIDGET_IDS.queueChart, WIDGET_IDS.calChart,
+  WIDGET_IDS.fleetTrend, WIDGET_IDS.calChart,
   WIDGET_IDS.coherenceChart,
   WIDGET_IDS.platformPanel, WIDGET_IDS.fleetSummary,
 ];
@@ -80,7 +77,7 @@ const SOURCES = ['backends', 'alertsSummary', 'fleetSummary', 'queues', 'calibra
 const PRIMARY_SOURCES = ['backends', 'alertsSummary', 'fleetSummary', 'health', 'centre'];
 const SECONDARY_SOURCES = ['queues', 'calibrations', 'coherence', 'platform'];
 const CHART_WIDGETS = new Set([
-  WIDGET_IDS.queueChart, WIDGET_IDS.calChart, WIDGET_IDS.coherenceChart,
+  WIDGET_IDS.calChart, WIDGET_IDS.coherenceChart,
   WIDGET_IDS.fleetTrend, WIDGET_IDS.platformPanel,
 ]);
 
@@ -280,21 +277,6 @@ function DashboardHomeInner() {
     return opt;
   }, [cohRows, theme, t1Crit, resolved]);
 
-  const queueRows = useMemo(
-    () => (d.queues || []).toSorted((a, b) => (Number(b.pending_jobs) || 0) - (Number(a.pending_jobs) || 0)),
-    [d.queues],
-  );
-  const queueOption = useMemo(() => {
-    const sem = getChartSemanticColors();
-    return {
-      backgroundColor: 'transparent',
-      tooltip: baseTooltip(resolved === 'dark'),
-      grid: { left: 12, right: 12, top: 16, bottom: 8, containLabel: true },
-      xAxis: { type: 'category', data: queueRows.map((q) => shortName(rows.find((r) => r.backend_id === q.backend_id)?.backend_name || q.backend_id)), axisLabel: { color: theme.textColor, rotate: 28, fontSize: 10, hideOverlap: true }, axisLine: { lineStyle: { color: theme.axisLine } } },
-      yAxis: { type: 'value', name: QUEUE_TELEMETRY_AXIS, minInterval: 1, nameTextStyle: { color: theme.textColor }, axisLabel: { color: theme.textColor }, splitLine: { lineStyle: { color: theme.splitColor } } },
-      series: [{ type: 'bar', barMaxWidth: 28, data: queueRows.map((q) => q.pending_jobs ?? null), itemStyle: { color: sem.accent, borderRadius: [4, 4, 0, 0] } }],
-    };
-  }, [queueRows, rows, theme, resolved]);
 
   const calRows = useMemo(
     () => (d.calibrations || []).slice().filter((c) => c.calibration_age != null).sort((a, b) => Number(b.calibration_age) - Number(a.calibration_age)),
@@ -443,12 +425,11 @@ function DashboardHomeInner() {
   const latestTelemetry = d.platform?.latest_backend_telemetry_at;
   const telemetryAgeMin = useMemo(() => ageMinutes(latestTelemetry), [latestTelemetry]);
   const fleetChartsSparse = useMemo(
-    () => !queueRows.length && !calRows.length && !cohRows.length,
-    [queueRows.length, calRows.length, cohRows.length],
+    () => !calRows.length && !cohRows.length,
+    [calRows.length, cohRows.length],
   );
   const sparseChartIds = useMemo(
     () => new Set([
-      WIDGET_IDS.queueChart,
       WIDGET_IDS.calChart,
       WIDGET_IDS.coherenceChart,
     ]),
@@ -459,7 +440,7 @@ function DashboardHomeInner() {
   ), []);
 
   const renderWidget = useCallback((id) => {
-    if (fleetChartsSparse && sparseChartIds.has(id) && id !== WIDGET_IDS.queueChart) {
+    if (fleetChartsSparse && sparseChartIds.has(id)) {
       return null;
     }
     if (CHART_WIDGETS.has(id) && !chartsReady) {
@@ -511,25 +492,6 @@ function DashboardHomeInner() {
               </div>
             )}
           </section>
-        );
-      case WIDGET_IDS.queueChart:
-        return (
-          <ChartPanel
-            title={QUEUE_TELEMETRY_LABEL}
-            titleTo="/app/execution/queues"
-            question={queueChartQuestion()}
-            state={queueRows.length ? 'ready' : 'empty'}
-            emptyTitle={fleetChartsSparse ? FLEET_TELEMETRY_EMPTY.title : undefined}
-            emptyMessage={fleetChartsSparse ? FLEET_TELEMETRY_EMPTY.message : 'No queue snapshots in storage.'}
-            emptyAction={fleetChartsSparse ? connectTelemetryAction : undefined}
-            minHeight={300}
-          >
-            <QtECharts
-              option={queueOption}
-              style={{ height: 300, width: '100%' }}
-              onEvents={{ click: (p) => { const q = queueRows[p.dataIndex]; if (q?.backend_id) navigate(`/app/execution/queues?backend=${encodeURIComponent(q.backend_id)}`); } }}
-            />
-          </ChartPanel>
         );
       case WIDGET_IDS.calChart:
         return (
@@ -649,7 +611,7 @@ function DashboardHomeInner() {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d, rows, alertSummary, collectorBad, qubitTotal,
-    cohRows, cohOption, queueRows, queueOption, calRows, calOption, fleetStateTotals,
+    cohRows, cohOption, calRows, calOption, fleetStateTotals,
     alertPressureRows, alertPressureOption, routerStackOption,
     failed, latestTelemetry, loadData, navigate, chartsReady, fleetChartsSparse, sparseChartIds, connectTelemetryAction]);
 

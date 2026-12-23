@@ -12,7 +12,6 @@ export const DASHBOARD_GRID_OPTIONS = [
 export const WIDGET_LABELS = {
   exceptions: 'Exception strip',
   alertQueue: 'Alert triage',
-  queueChart: 'Queue depth chart',
   calChart: 'Calibration age chart',
   coherenceChart: 'Coherence chart',
   modalityStrip: 'Modality strip',
@@ -25,7 +24,6 @@ export const WIDGET_LABELS = {
 export const WIDGET_IDS = {
   exceptions: 'exceptions',
   alertQueue: 'alertQueue',
-  queueChart: 'queueChart',
   calChart: 'calChart',
   coherenceChart: 'coherenceChart',
   modalityStrip: 'modalityStrip',
@@ -38,7 +36,6 @@ export const WIDGET_IDS = {
 const DEFAULT_WIDGETS = {
   [WIDGET_IDS.exceptions]: true,
   [WIDGET_IDS.alertQueue]: true,
-  [WIDGET_IDS.queueChart]: true,
   [WIDGET_IDS.calChart]: true,
   [WIDGET_IDS.coherenceChart]: true,
   [WIDGET_IDS.fleetSummary]: false,

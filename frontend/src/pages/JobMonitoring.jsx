@@ -433,20 +433,6 @@ export const JobMonitoring = () => {
         <div className="jm-kpi"><div className="jm-kpi__label">In flight</div><div className="jm-kpi__value">{stats.active}</div><div className="jm-kpi__sub">{stats.counts.RUNNING || 0} running · {stats.counts.QUEUED || 0} queued</div></div>
         <div className="jm-kpi"><div className="jm-kpi__label">Success rate</div><div className="jm-kpi__value">{pct(stats.ok, stats.terminal)}</div><div className="jm-kpi__sub">{stats.ok} of {stats.terminal} finished</div></div>
         <div className="jm-kpi"><div className="jm-kpi__label">Not successful</div><div className="jm-kpi__value">{stats.terminal - stats.ok}</div><div className="jm-kpi__sub">{stats.counts.FAILED || 0} failed · {stats.counts.CANCELLED || 0} cancelled</div></div>
-        {!timingFailed && (queueSamples > 0 || runtimeSamples > 0) && (
-          <>
-            <div className="jm-kpi">
-              <div className="jm-kpi__label">Median wait</div>
-              <div className="jm-kpi__value">{timing.queue_wait?.p50_s != null ? fmtDur(timing.queue_wait.p50_s) : '—'}</div>
-              <div className="jm-kpi__sub">{queueSamples} samples</div>
-            </div>
-            <div className="jm-kpi">
-              <div className="jm-kpi__label">Median run</div>
-              <div className="jm-kpi__value">{timing.runtime?.p50_s != null ? fmtDur(timing.runtime.p50_s) : '—'}</div>
-              <div className="jm-kpi__sub">{runtimeSamples} samples</div>
-            </div>
-          </>
-        )}
       </section>
 
       <section className="jm-charts">
@@ -508,7 +494,7 @@ export const JobMonitoring = () => {
 
         <ChartPanel
           title="Runtime distribution"
-          titleTo="/app/execution/queues"
+          titleTo="/app/execution/jobs"
           question="Runtime distribution for completed jobs."
           provenanceDetail={`${stats.runtimes.length} of ${stats.ok} completed jobs in the loaded list have a usable runtime.`}
           state={histogram.length ? 'ready' : 'empty'} emptyTitle="No completed runtimes" minHeight={240}
