@@ -14,9 +14,8 @@ import { FleetKpiStrip } from '../components/dashboard/FleetKpiStrip.jsx';
 import { FleetBackendCards } from '../components/dashboard/FleetBackendCards.jsx';
 import { formatBackendTitle } from '../lib/displayLabels.js';
 import { EmptyState } from '../components/observability/EmptyState.jsx';
-import { AnimatedNumber } from '../components/ui/AnimatedNumber.jsx';
 import {
-  getChartTheme, baseTooltip, getChartSemanticColors, getFleetStateChartColors,
+  getChartTheme, baseTooltip, getChartSemanticColors,
 } from '../components/observability/chartTheme.js';
 import { buildBackendDetailsLocation } from '../lib/investigationLinks.js';
 import { WIDGET_IDS, readDashboardWidgets } from '../utils/dashboardPreferences.js';
@@ -26,10 +25,10 @@ import { LayoutCustomizeToggle } from '../components/settings/LayoutCustomizeTog
 import { DashboardBentoGrid } from '../components/dashboard/DashboardBentoGrid.jsx';
 import { usePageLayout } from '../hooks/usePageLayout.js';
 import { buildBackendDetailsPath } from '../lib/investigationLinks.js';
-import { STALE_MIN, ageMinutes, fmtAge, excludedFromLiveFleet } from './fleetData.js';
+import { STALE_MIN, ageMinutes, fmtAge } from './fleetData.js';
 import { STATE_TIER } from './backendUtils.js';
 import { StateBar } from './fleetShared.jsx';
-import { FLEET_TELEMETRY_EMPTY, unableToLoad } from '../constants/messages.js';
+import { unableToLoad } from '../constants/messages.js';
 import {
   KPI_PENDING_HINT,
   queueTelemetryLabel,
@@ -48,7 +47,6 @@ const KPI_SOURCES = {
   yellow: ['backends', 'health'],
   backends: ['backends'],
   jobs: ['backends'],
-  green: ['health'],
 };
 const SOURCE_LABELS = {
   backends: 'backends', alertsSummary: 'alerts', fleetSummary: 'fleet summary', queues: 'queues',
@@ -57,7 +55,6 @@ const SOURCE_LABELS = {
 };
 
 const HEALTH_PATH = '/app/resources/health';
-const STATES = ['GREEN', 'YELLOW', 'RED', 'UNKNOWN'];
 const shortName = (n) => String(n || '').replace(/ \(\d+Q\)/, '').replace('-64', '');
 const fmtUs = (v) => {
   const n = Number(v);
@@ -294,14 +291,6 @@ function DashboardHomeInner() {
     };
   }, [calRows, rows, theme, resolved]);
 
-  const fleetStateTotals = useMemo(() => {
-    const t = { GREEN: 0, YELLOW: 0, RED: 0, UNKNOWN: 0 };
-    rows.filter((r) => !excludedFromLiveFleet(r)).forEach((r) => STATES.forEach((s) => { t[s] += r.counts?.[s] || 0; }));
-    return t;
-  }, [rows]);
-  const STATE_COLORS = getFleetStateChartColors();
-  const qubitTotal = fleetStateTotals.GREEN + fleetStateTotals.YELLOW + fleetStateTotals.RED + fleetStateTotals.UNKNOWN;
-  const greenPct = qubitTotal ? Math.round((100 * fleetStateTotals.GREEN) / qubitTotal) : null;
   const totalPending = useMemo(() => {
     const fromFleet = d.fleetSummary?.pending_jobs_telemetry;
     if (fromFleet === null || fromFleet === undefined) {
@@ -328,9 +317,8 @@ function DashboardHomeInner() {
       openInc,
       collectorBad,
       pending: totalPending,
-      greenPct: greenPct ?? 0,
     };
-  }, [rows, alertSummary, d.centre, collectorBad, totalPending, greenPct]);
+  }, [rows, alertSummary, d.centre, collectorBad, totalPending]);
 
   const heroCardsRaw = useMemo(() => {
     const redBackends = rows.filter((r) => r.router === 'RED').length;
@@ -350,7 +338,6 @@ function DashboardHomeInner() {
         tone: kpiSnap.pending > 20 ? 'warn' : 'neutral',
       },
       { id: 'warn', label: 'Warning alerts', value: kpiSnap.warnAlerts, hint: `${kpiSnap.activeAlerts} active in total`, to: '/app/alerts?severity=WARNING&status=ACTIVE', tone: kpiSnap.warnAlerts ? 'warn' : 'ok' },
-      { id: 'green', label: 'Green qubits', value: kpiSnap.greenPct, suffix: '%', hint: 'Excludes simulators', to: '/app/resources/health', tone: kpiSnap.greenPct >= 50 ? 'ok' : 'warn' },
     ];
   }, [kpiSnap, rows]);
 
@@ -405,22 +392,6 @@ function DashboardHomeInner() {
       ],
     };
   }, [alertPressureRows, theme, resolved]);
-
-  const routerStackOption = useMemo(() => {
-    const top = rows.slice(0, 8);
-    return {
-      backgroundColor: 'transparent',
-      tooltip: baseTooltip(resolved === 'dark'),
-      legend: { top: 0, textStyle: { color: theme.textColor, fontSize: 11 } },
-      xAxis: { type: 'category', data: top.map((r) => shortName(r.backend_name || r.backend_id)), axisLabel: { color: theme.textColor, rotate: 20, fontSize: 10 }, axisLine: { lineStyle: { color: theme.axisLine } } },
-      yAxis: { type: 'value', name: 'qubits', axisLabel: { color: theme.textColor }, splitLine: { lineStyle: { color: theme.splitColor } } },
-      series: ['GREEN', 'YELLOW', 'RED'].map((s) => ({
-        name: { GREEN: 'Nominal', YELLOW: 'Watch', RED: 'Degraded' }[s], type: 'bar', stack: 'health', barMaxWidth: 32,
-        data: top.map((r) => r.counts?.[s] || 0),
-        itemStyle: { color: STATE_COLORS[s] },
-      })),
-    };
-  }, [rows, theme, resolved]);
 
   const latestTelemetry = d.platform?.latest_backend_telemetry_at;
   const telemetryAgeMin = useMemo(() => ageMinutes(latestTelemetry), [latestTelemetry]);
@@ -537,50 +508,26 @@ function DashboardHomeInner() {
           <section className="card fo-panel fo-platform">
             <div className="fo-panel__head">
               <div>
-                <h2 className="fo-panel__title">Collection status</h2>
+                <h2 className="fo-panel__title">Data collection</h2>
               </div>
               <Link className="fs-link" to="/app/platform/health">Platform health <ChevronRight size={12} aria-hidden /></Link>
             </div>
-            <div className="fo-platform-kpis">
-              <button
-                type="button"
-                className={`fo-platform-kpi${collectorBad ? ' fo-platform-kpi--bad' : ' fo-platform-kpi--ok'}`}
-                onClick={() => navigate('/app/platform/health')}
-                title={providers.length
-                  ? `${collectorBad} collector(s) stale or failing of ${providers.length} tracked for this data mode (not a fixed demo count).`
-                  : 'No collectors tracked for the current fleet.'}
-              >
-                <span className="fo-platform-kpi__lbl">Collectors OK</span>
-                <span className="fo-platform-kpi__val">
-                  {providers.length
-                    ? (
-                      <>
-                        <AnimatedNumber value={providers.length - collectorBad} />
-                        /
-                        <AnimatedNumber value={providers.length} />
-                      </>
-                    )
-                    : '—'}
-                </span>
-              </button>
-              <button type="button" className="fo-platform-kpi" onClick={() => navigate('/app/telemetry/live')}>
-                <span className="fo-platform-kpi__lbl">Latest telemetry</span>
-                <span className="fo-platform-kpi__val">{latestTelemetry ? formatISTTime(latestTelemetry, false) : '—'}</span>
-              </button>
-            </div>
-            <ChartPanel
-              title="Qubit health by backend"
-              titleTo={HEALTH_PATH}
-              question="Healthy, watch and degraded qubits. Worst backends first."
-              state={rows.length ? 'ready' : 'empty'}
-              minHeight={0}
-            >
-              <QtECharts
-                option={routerStackOption}
-                style={{ height: 260, width: '100%' }}
-                onEvents={{ click: (p) => { const r = rows[p.dataIndex]; if (r?.backend_id) navigate(`${HEALTH_PATH}?backend=${encodeURIComponent(r.backend_id)}`); } }}
-              />
-            </ChartPanel>
+            <p className={`fo-collect__line${collectorBad ? ' is-bad' : ' is-ok'}`}>
+              <span className="fo-collect__dot" aria-hidden />
+              {!providers.length ? 'No collectors tracked' : collectorBad ? `${collectorBad} of ${providers.length} collectors failing or stale` : `All ${providers.length} collectors healthy`}
+            </p>
+            {providers.length > 0 && (
+              <ul className="fo-collect__list">
+                {providers.map((p) => (
+                  <li key={p.provider_id}>
+                    <Link to="/app/platform/health" className={`fo-collect__chip${p.status === 'OK' ? '' : ' is-bad'}`} title={p.status || 'No run'}>
+                      <span className="fo-collect__dot" aria-hidden />{String(p.provider_id).replace(/_quantum$|_quantum_/, '').replace(/_/g, ' ')}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="fo-collect__meta">Last data {latestTelemetry ? <Link to="/app/telemetry/live" className="fs-link">{formatISTTime(latestTelemetry, false)}</Link> : '—'}</p>
           </section>
         );
       case WIDGET_IDS.coherenceChart:
@@ -610,9 +557,9 @@ function DashboardHomeInner() {
         return null;
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d, rows, alertSummary, collectorBad, qubitTotal,
-    cohRows, cohOption, calRows, calOption, fleetStateTotals,
-    alertPressureRows, alertPressureOption, routerStackOption,
+  }, [d, rows, alertSummary, collectorBad,
+    cohRows, cohOption, calRows, calOption,
+    alertPressureRows, alertPressureOption,
     failed, latestTelemetry, loadData, navigate, chartsReady, fleetChartsSparse, sparseChartIds, connectTelemetryAction]);
 
   const widgets = useMemo(

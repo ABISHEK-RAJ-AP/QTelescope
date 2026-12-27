@@ -24,7 +24,7 @@
 .gv-tile__label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 600; }
 .gv-tile__value { font-size: 1.7rem; font-weight: 700; color: var(--text-primary); }
 
-.gv-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border-color); overflow-x: auto; }
+.gv-tabs { display: flex; flex-wrap: wrap; gap: 0 4px; border-bottom: 1px solid var(--border-color); }
 .gv-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; cursor: pointer; color: var(--text-secondary); font: inherit; font-weight: 600; white-space: nowrap; }
 .gv-tabs button.is-active { color: var(--accent-cyan); border-bottom-color: var(--accent-cyan); }
 
@@ -99,7 +99,8 @@
 .ops-cal__pill--booking { background: color-mix(in srgb, var(--accent-cyan) 18%, transparent); color: var(--text-primary); }
 .gv-key--clash::before { background: color-mix(in srgb, var(--accent-rose) 30%, var(--bg-card)); }
 .gv-page .btn:disabled, .detail-drawer .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.gv-head .gv-tabs { flex: 1; min-width: 0; }
+.gv-head .gv-tabs { flex: 1 1 100%; min-width: 0; order: 2; }
+.gv-head .gv-inline { margin-left: auto; order: 1; }
 .gv-inline--between { justify-content: space-between; flex-wrap: wrap; }
 .gv-inline--chips { flex-wrap: wrap; }
 .gv-link { background: none; border: 0; padding: 0; color: var(--accent-cyan); cursor: pointer; font: inherit; font-weight: 600; text-align: left; }

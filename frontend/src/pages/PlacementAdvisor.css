@@ -49,3 +49,5 @@
 .pa-budget li { display: grid; grid-template-columns: 110px 1fr 44px; gap: 10px; align-items: center; font-size: 0.875rem; }
 .pa-bar { height: 10px; border-radius: 5px; background: var(--border-color); overflow: hidden; }
 .pa-bar span { display: block; height: 100%; background: var(--accent-amber); }
+.pa-qasm-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.pa-qasm-head .gv-link { background: none; border: 0; padding: 0; color: var(--accent-cyan); cursor: pointer; font: inherit; font-size: 0.8125rem; white-space: nowrap; }

@@ -224,7 +224,7 @@ export const ReportsPage = () => {
               <Download size={14} /> Preview & export
             </button>
             <div className="rp-status" role="status" aria-live="polite">
-              {exp.state === 'idle' && <span className="rp-status__idle">Ready to export.</span>}
+              
               {exp.state === 'ok' && <span className="rp-ok"><CheckCircle2 size={14} aria-hidden /> Exported {exp.rows ?? '?'} rows · {exp.format} · {kb(exp.size)}</span>}
               {exp.state === 'err' && <span className="rp-err"><AlertTriangle size={14} aria-hidden /> Failed: {exp.error}</span>}
             </div>
@@ -232,7 +232,7 @@ export const ReportsPage = () => {
         </div>
 
         <div className="rp-preview">
-          <div className="rp-label">Preview (first 5 of {rows?.length ?? 0})</div>
+          <div className="rp-label">Preview · 5 of {rows?.length ?? 0}</div>
           {rows == null ? <EmptyState variant="inline" compact align="start" title="Report unavailable" message="Export failed. Use Refresh and try again." />
             : rows.length === 0 ? <EmptyState variant="inline" compact align="start" title="No rows" message={scope ? `No ${report.title.toLowerCase()} rows for ${scope}.` : 'No rows for this report type yet.'} />
               : (
@@ -245,7 +245,7 @@ export const ReportsPage = () => {
 
         {history.length > 0 && (
           <div className="rp-preview">
-            <div className="rp-label">Recent exports (saved in this browser)</div>
+            <div className="rp-label">Recent exports</div>
             <div className="table-container">
               <table className="custom-table">
                 <thead><tr><th>Time (IST)</th><th>Report</th><th>Scope</th><th>Format</th><th>Rows</th><th>Size</th><th>Result</th></tr></thead>

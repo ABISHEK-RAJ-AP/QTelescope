@@ -1284,3 +1284,12 @@
 @media (prefers-reduced-motion: reduce) {
   .hero-cycle__track { transition: none; }
 }
+
+.fo-collect__line { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-weight: 600; }
+.fo-collect__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-emerald); flex: none; }
+.is-bad > .fo-collect__dot, .fo-collect__chip.is-bad .fo-collect__dot { background: var(--accent-rose); }
+.fo-collect__line.is-bad { color: var(--accent-rose); }
+.fo-collect__list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.fo-collect__chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--border-color); border-radius: 999px; font-size: 0.8125rem; color: var(--text-secondary); text-decoration: none; text-transform: capitalize; }
+.fo-collect__chip:hover { border-color: var(--accent-cyan); }
+.fo-collect__meta { margin: 0; font-size: 0.8125rem; color: var(--text-muted); }

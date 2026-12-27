@@ -33,8 +33,6 @@ function BackendLevels({ r }) {
         <div className="sl-meter" aria-hidden><i style={{ width: `${r.availability_pct || 0}%` }} /></div>
       </div>
       <dl>
-        <Stat label="Healthy qubits" hint="Qubits passing health thresholds, of those with enough data to score" value={r.healthy_qubits == null ? <Empty /> : `${r.healthy_qubits}/${r.scored_qubits}`} />
-        <Stat label="Largest group" hint="Most healthy qubits joined by couplers" value={show(r.largest_group)} />
         <Stat label="Success" hint="Completed out of completed plus failed" value={show(r.success_pct, (v) => `${v}%`)} />
         <Stat label="Jobs" hint="Jobs submitted in the period" value={r.jobs} />
         <Stat label="Queue wait" hint="Median and longest time from submit to start" value={show(r.queue_wait_median_s, span)} sub={r.queue_wait_max_s != null ? `max ${span(r.queue_wait_max_s)}` : null} />

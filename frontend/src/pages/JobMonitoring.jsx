@@ -478,7 +478,7 @@ export const JobMonitoring = () => {
           sourceKind="derived" asOf={lastRefresh ? formatIST(lastRefresh) : undefined}
           state={stats.per.length ? 'ready' : 'empty'}
           emptyTitle="No jobs in database"
-          emptyMessage="Collection has not returned job records. Hardware telemetry alone does not include job history."
+          emptyMessage="No job records collected yet."
           minHeight={Math.max(200, stats.per.length * 44 + 60)}
           tableAlternative={(
             <table className="jm-alt">

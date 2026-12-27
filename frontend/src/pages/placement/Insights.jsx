@@ -29,7 +29,7 @@ export function Insights({ ranked, request }) {
           <ul className="pa-budget">
             {parts.map((p) => <li key={p.label}><span>{p.label}</span><span className="pa-bar"><span style={{ width: `${p.pct}%` }} /></span><b>{p.pct}%</b></li>)}
           </ul>
-        ) : <p className="pa-note">This backend has not sent all three error rates, so there is nothing to split.</p>}
+        ) : <p className="pa-note">Needs all three error rates to split.</p>}
         <h2 className="page-section-title">As the circuit grows</h2>
         {scorable.length ? (
           <QtECharts

@@ -323,7 +323,7 @@ export const ResourceHealth = () => {
     const redQ = fleet.RED;
     setConfirmDlg({
       title: `Quarantine ${redQ} degraded qubit${redQ === 1 ? '' : 's'}?`,
-      body: 'Applies in this platform only. The vendor scheduler is not changed.',
+      body: 'Applies in this platform only.',
       confirm: 'Quarantine',
       danger: true,
       onConfirm: async () => {

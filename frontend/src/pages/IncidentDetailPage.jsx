@@ -141,7 +141,7 @@ export function IncidentDetailPage({ incidentId, currentUser, onBack, onOpenAler
               disabled={busy}
               onClick={() => setDlg({
                 title: 'Acknowledge incident',
-                body: 'Confirm you have reviewed this incident. Acknowledging an incident does not resolve its underlying alerts.',
+                body: 'Acknowledging does not resolve the underlying alerts.',
                 confirm: 'Acknowledge incident',
                 input: 'Investigation note (optional)',
                 required: false,

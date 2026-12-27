@@ -109,20 +109,19 @@ export function Integrations({ providers, health, verification, setVerification,
         <div className="admin-toolbar-card__row">
           <div>
             <h3 className="admin-card-title" style={{ marginBottom: 2 }}>Provider status</h3>
-            <p className="page-hint" style={{ margin: 0 }}>
-              Verify after saving credentials.
-            </p>
           </div>
           <div className="admin-actions">
-            <button type="button" className="btn btn-secondary" onClick={runVerify} disabled={verifying || !canEdit} title={reason}>
-              <ShieldCheck size={14} /> {verifying ? 'Verifying…' : 'Run live verification'}
+            <button type="button" className="btn btn-secondary" onClick={runVerify} disabled={verifying || !canEdit} title={reason || 'Verify the saved credentials against each provider'}>
+              <ShieldCheck size={14} /> {verifying ? 'Verifying…' : 'Verify'}
             </button>
             <button type="button" className="btn btn-primary" onClick={runDiscovery} disabled={discovering || !canEdit} title={reason || 'Probe configured providers and sync backend catalog'}>
-              <RefreshCw size={14} className={discovering ? 'spin-icon' : ''} /> {discovering ? 'Scanning…' : 'Auto-discover QPUs'}
+              <RefreshCw size={14} className={discovering ? 'spin-icon' : ''} /> {discovering ? 'Scanning…' : 'Discover QPUs'}
             </button>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-secondary btn-hover-label"
+              title="Platform setup"
+              aria-label="Platform setup"
               onClick={() => {
                 try {
                   const u = JSON.parse(localStorage.getItem('quantum_user') || 'null');
@@ -131,7 +130,7 @@ export function Integrations({ providers, health, verification, setVerification,
                 navigate('/app/onboarding');
               }}
             >
-              <Compass size={14} /> Platform setup
+              <Compass size={14} /><span>Platform setup</span>
             </button>
           </div>
         </div>

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowDown, ArrowUp, SlidersHorizontal } from 'lucide-react';
+import React from 'react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { DetailDrawer } from '../../components/observability/DetailDrawer.jsx';
 import { formatIST } from '../../utils/time.js';
 import { deviceState } from './Devices.jsx';
@@ -27,9 +27,8 @@ function Bars({ items, unit, empty }) {
   );
 }
 
-export function Dashboard({ devices, bookings, policy, usage, names, onView, onOpen }) {
+export function Dashboard({ devices, bookings, policy, usage, names, onView, onOpen, editing, setEditing }) {
   const [layout, setLayout] = usePref('qt.res.widgets', WIDGETS.map(([id]) => ({ id, on: true })));
-  const [editing, setEditing] = useState(false);
   const now = Date.now();
   const states = devices.map((d) => ({ d, ...deviceState(d, bookings, policy, now) }));
   const approved = bookings.filter((r) => r.state === 'active');
@@ -51,6 +50,7 @@ export function Dashboard({ devices, bookings, policy, usage, names, onView, onO
     ['Estimated cost', cost == null ? '—' : `${usage.currency} ${Math.round(cost).toLocaleString('en-IN')}`, cost == null ? 'no rate card' : `last ${usage.days} days`, 'usage'],
   ];
 
+  const projectItems = (usage?.projects || []).filter((p) => p.booked_hours > 0);
   const body = {
     figures: (
       <div className="gv-tiles">
@@ -82,10 +82,13 @@ export function Dashboard({ devices, bookings, policy, usage, names, onView, onO
         ))}
       </ul>
     ) : <p className="gv-empty">Nothing to approve.</p>,
-    projects: <Bars items={(usage?.projects || []).filter((p) => p.booked_hours > 0).slice(0, 8).map((p) => ({ label: projectName(p.project_id), value: p.booked_hours }))} unit=" h" empty="No booked time used yet." />,
+    projects: <Bars items={projectItems.slice(0, 8).map((p) => ({ label: projectName(p.project_id), value: p.booked_hours }))} unit=" h" empty="No booked time used yet." />,
     limits: watch.length ? <Bars items={watch.map((q) => ({ label: projectName(q.project_id), value: q.pct, max: 100 }))} unit="%" /> : <p className="gv-empty">Every project is within its limits.</p>,
     mix: <Bars items={[...Object.entries(STATE_LABEL).map(([k, label]) => ({ label, value: bookings.filter((r) => r.state === k && !(k === 'requested' && at(r.window_end) <= now)).length })), { label: 'Expired', value: bookings.filter((r) => r.state === 'requested' && at(r.window_end) <= now).length }].filter((i) => i.value)} unit="" empty="No bookings yet." />,
   };
+
+  // A card that only says "nothing here" repeats what its figure tile already shows, so it stays hidden until it has data.
+  const idle = { upcoming: !upcoming.length, approvals: !pending.length, limits: !watch.length, projects: !projectItems.length, mix: !bookings.length };
 
   // Widgets added later than a saved layout still show up.
   const ordered = [...layout.filter((w) => body[w.id]), ...WIDGETS.filter(([id]) => !layout.some((w) => w.id === id)).map(([id]) => ({ id, on: true }))];
@@ -98,11 +101,8 @@ export function Dashboard({ devices, bookings, policy, usage, names, onView, onO
 
   return (
     <div className="gv-stack">
-      <div className="gv-inline gv-inline--end">
-        <button type="button" className="btn btn-secondary btn--xs" onClick={() => setEditing(true)}><SlidersHorizontal size={14} aria-hidden /> Customise</button>
-      </div>
       <div className="gv-dash">
-        {ordered.filter((w) => w.on).map((w) => (w.id === 'figures'
+        {ordered.filter((w) => w.on && !idle[w.id]).map((w) => (w.id === 'figures'
           ? <div key={w.id} className="gv-dash__wide">{body.figures}</div>
           : <section key={w.id} className="card gv-card" aria-label={title[w.id]}><header className="gv-card__head"><h3>{title[w.id]}</h3></header>{body[w.id]}</section>))}
       </div>

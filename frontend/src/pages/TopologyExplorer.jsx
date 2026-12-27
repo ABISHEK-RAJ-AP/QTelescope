@@ -315,12 +315,6 @@ export const TopologyExplorer = () => {
         )}
       </div>
 
-      {graph?.topology_type === 'all_to_all' && qubits.length > 0 && (
-        <p className="page-hint topo-all-to-all" role="note">
-          Fully connected backend: no coupling edges are reported.
-        </p>
-      )}
-
       {(viewMode === 'graph' || viewMode === 'bars') && loadState === 'ready' && qubits.length > 0 && (
         <div className="card topo-scale-row">
           {CALIBRATION_MODES.has(colorMode) ? <CalibrationScaleLegend

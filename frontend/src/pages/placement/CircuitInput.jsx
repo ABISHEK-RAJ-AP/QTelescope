@@ -4,6 +4,8 @@ import { DetailDrawer } from '../../components/observability/DetailDrawer.jsx';
 import { InlineAlert } from '../../components/observability/InlineAlert.jsx';
 import { PRESETS, countQasm } from './circuit.js';
 
+const EXAMPLE = 'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\nh q[0];\ncx q[0],q[1];\n';
+
 /** Fill the descriptor from a known circuit or from OpenQASM. The text stays in the browser. */
 export function CircuitInput({ qubits, onFill }) {
   const [open, setOpen] = useState(false);
@@ -23,7 +25,7 @@ export function CircuitInput({ qubits, onFill }) {
           open
           size="lg"
           title="Count gates from OpenQASM"
-          subtitle="Read in your browser; the circuit is not uploaded."
+          subtitle="Stays in your browser."
           onClose={() => setOpen(false)}
           footer={(
             <>
@@ -32,8 +34,11 @@ export function CircuitInput({ qubits, onFill }) {
             </>
           )}
         >
-          <textarea className="input-control pa-qasm" rows={12} maxLength={200000} aria-label="OpenQASM" value={text} placeholder={'qreg q[2];\nh q[0];\ncx q[0],q[1];'} onChange={(e) => setText(e.target.value)} />
-          <p className="pa-note">Counts are as written; a compiler usually adds gates to match the chip.</p>
+          <div className="pa-qasm-head">
+            <span className="pa-note">Paste OpenQASM. Counts are as written; a compiler adds gates for the chip.</span>
+            <button type="button" className="gv-link" onClick={() => setText(EXAMPLE)}>Insert example</button>
+          </div>
+          <textarea className="input-control pa-qasm" rows={14} maxLength={200000} spellCheck={false} aria-label="OpenQASM" value={text} placeholder="Paste a circuit here" onChange={(e) => setText(e.target.value)} />
           {error ? <InlineAlert tone="error">{error}</InlineAlert> : null}
         </DetailDrawer>
       ) : null}

@@ -109,3 +109,8 @@
   padding: var(--ds-surface-inset-y) var(--ds-surface-inset-x);
   gap: var(--ds-surface-gap);
 }
+/* Obvious secondary actions: icon only, label opens on hover or keyboard focus. */
+.btn-hover-label > span { display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; vertical-align: bottom; transition: max-width 0.18s ease, opacity 0.18s ease, margin 0.18s ease; }
+.btn-hover-label:hover > span, .btn-hover-label:focus-visible > span { max-width: 12em; opacity: 1; margin-left: 6px; }
+@media (hover: none) { .btn-hover-label > span { max-width: 12em; opacity: 1; margin-left: 6px; } }
+@media (prefers-reduced-motion: reduce) { .btn-hover-label > span { transition: none; } }

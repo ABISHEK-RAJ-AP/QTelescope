@@ -247,7 +247,7 @@ export const BackendComparison = () => {
   const [selected, setSelected] = useState(() => {
     const raw = params.get('backends');
     if (!raw) return [];
-    return raw.split(',').map((s) => s.trim()).filter(Boolean).slice(0, MAX_COMPARE);
+    return [...new Set(raw.split(',').map((s) => s.trim()).filter(Boolean))].slice(0, MAX_COMPARE);
   });
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -412,17 +412,6 @@ export const BackendComparison = () => {
     [rows],
   );
 
-  useEffect(() => {
-    if (!rowsWithGaps.length || sel.length < 1) return;
-    notifyOperatorNotice({
-      id: `compare-feed-gaps-${key}`,
-      title: 'Telemetry gaps',
-      body: `${rowsWithGaps.length} backend${rowsWithGaps.length === 1 ? '' : 's'} in this comparison have incomplete provider feeds. Details are listed below the colour key.`,
-      variant: 'warn',
-      actions: [{ id: 'dismiss', label: 'Dismiss', dismiss: true }],
-    });
-  }, [key, rowsWithGaps.length, sel.length]);
-
   if (!backends) return <BoneyardSkeleton layout="grid" />;
   if (!backends.length) {
     return <div className="page-stack">{error ? <ErrorState variant="panel" message={error} onRetry={reload} /> : <EmptyState variant="panel" title="No backends" message="Register QPUs in Administration before comparing." />}</div>;
@@ -446,10 +435,10 @@ export const BackendComparison = () => {
         <div className="bc-head">
           <strong>Select 1–{MAX_COMPARE} backends</strong>
           <span className="page-hint">
-            {sel.length}/{MAX_COMPARE} selected
-            {sel.length === 1 ? ' · routing profile for this backend' : sel.length >= MIN_PAIR ? ` · ${sel.length} in view` : ''}
-            {mixed ? ' · mixed modality' : selMod ? ' · ranked within modality' : ''}
+            {sel.length}/{MAX_COMPARE} selected{mixed ? ' · mixed modality' : ''}
+            {sel.length >= MAX_COMPARE ? ' · limit reached, deselect one to swap' : ''}
           </span>
+          {sel.length > 0 ? <button type="button" className="btn btn-secondary btn--xs" onClick={() => setSelected([])}>Clear</button> : null}
         </div>
         <nav className="link-row" aria-label="Related tools" style={{ marginTop: 8 }}>
           <PageRelatedLink onClick={() => navigate('/app/resources/placement')}>Placement advisor (per-job rank)</PageRelatedLink>
@@ -477,7 +466,7 @@ export const BackendComparison = () => {
       {mixed && (
         <div className="bc-banner" role="status">
           <AlertTriangle size={16} aria-hidden />
-          <span>Side-by-side only — pick one modality to rank backends and show pair deltas.</span>
+          <span>Mixed modality: shown side by side. Pick one modality to rank and see pair deltas.</span>
         </div>
       )}
       {sel.length < 1 && (
@@ -493,9 +482,6 @@ export const BackendComparison = () => {
 
       {result && rows.length > 0 && (
         <>
-          {mixed ? (
-            <p className="page-hint">Pick one modality to see a routing recommendation (toast).</p>
-          ) : null}
           {sel.length === 1 && rows[0] && !rows[0].missing_compare_data ? (
             <section className="card page-panel bc-single-routing" aria-label="Routing profile">
               <h3 className="page-section-title">Routing · {rows[0].short} <span className={`badge ${rows[0].router === 'RED' ? 'badge-critical' : rows[0].router === 'YELLOW' ? 'badge-warning' : 'badge-info'}`}>{rows[0].router || 'UNKNOWN'}</span></h3>
@@ -531,6 +517,7 @@ export const BackendComparison = () => {
             {DIST_METRICS.map((m) => distGroups(m).map((g) => {
               const plotted = g.list.map((r) => ({ ...r, s: distStats(r, m) })).filter((r) => r.s);
               const missing = g.list.filter((r) => !plotted.includes(r) && !plotted.some((p) => p.backend_id === r.backend_id));
+              if (!plotted.length) return null; // gaps are listed under "Incomplete provider feeds"
               return (
                 <ChartPanel key={`${m.id}-${g.title}`} title={`${m.label}${m.unit ? ` (${m.unit})` : ''}${g.title ? ` · ${g.title}` : ''}`}
                   question={m.rate
@@ -548,7 +535,7 @@ export const BackendComparison = () => {
               );
             }))}
 
-            {vectorChartGroups.map((vg) => (
+            {vectorChartGroups.filter((vg) => vg.chartRows.series[0].data.some((d) => d?.value != null)).map((vg) => (
               <ChartPanel
                 key={`${vg.spec.id}-${vg.title || 'all'}`}
                 title={`Vector · ${vg.spec.label}${vg.title ? ` · ${vg.title}` : ''}`}
@@ -649,9 +636,10 @@ export const BackendComparison = () => {
             </div>
           </section>
 
+          {(result.pairs || []).some((p) => p.ranking_allowed) && (
           <section className="card page-panel bc-pairs">
             <div className="bc-pairs-head qt-title-with-help">
-              <h3 className="page-section-title">Pair deltas (A − B, qubit medians)</h3>
+              <h3 className="page-section-title">Pair deltas (A − B)</h3>
               <InfoTooltip label="Metrics and router (advisory)" align="start">
                 <dl className="bc-defs-dl">
                   <dt>F_limit</dt>
@@ -702,13 +690,11 @@ export const BackendComparison = () => {
               );
             })()}
           </section>
+          )}
 
           {rowsWithGaps.length > 0 && (
             <section className="bc-feed-gaps bc-feed-gaps--page-end" aria-label="Telemetry feed gaps">
               <h3 className="bc-feed-gaps__title">Incomplete provider feeds</h3>
-              <p className="bc-feed-gaps__lead">
-                Selected backends with missing ISA or fidelity fields — charts above may omit C_exec and η_cal where noted.
-              </p>
               <ul className="bc-feed-gaps__list">
                 {rowsWithGaps.map((r) => (
                   <li key={r.backend_id} className="bc-feed-gaps__backend">

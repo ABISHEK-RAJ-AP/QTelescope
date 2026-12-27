@@ -140,6 +140,14 @@ export const BackendInventory = ({ onSelectBackend, isAdmin = false }) => {
   }), [data, lineage.map]);
 
   const displayRows = rows;
+  const gaps = useMemo(() => rows.map((r) => {
+    const items = [];
+    if (r.age == null) items.push('No telemetry');
+    else if (isStale(r.age)) items.push('Stale telemetry');
+    if (r.queue == null) items.push('No queue data');
+    if (r.counts && !(r.counts.GREEN || r.counts.YELLOW || r.counts.RED)) items.push('Qubits unscored');
+    return { id: r.id, name: r.name, items };
+  }).filter((g) => g.items.length), [rows]);
   const unlistedN = useMemo(() => rows.filter((r) => r.unlisted).length, [rows]);
   const hasOwner = useMemo(() => displayRows.some((r) => r.owner && r.owner !== '—'), [displayRows]);
   const hasFacility = useMemo(() => displayRows.some((r) => r.facility && r.facility !== '—'), [displayRows]);
@@ -404,6 +412,22 @@ export const BackendInventory = ({ onSelectBackend, isAdmin = false }) => {
           </div>
         )}
       </section>
+
+      {gaps.length > 0 && (
+        <section className="card page-panel bk-gaps" aria-label="Registry gaps">
+          <h3 className="page-section-title">Needs attention</h3>
+          <ul className="bk-gaps__list">
+            {gaps.map((g) => (
+              <li key={g.id}>
+                <button type="button" className="bk-link" onClick={() => openPreview(g.id)}>{g.name}</button>
+                <span className="bk-gaps__chips">
+                  {g.items.map((t) => <span key={t} className="bk-tag bk-tag--warn">{t}</span>)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <BackendPreviewDrawer
         row={preview}

@@ -42,9 +42,6 @@ function Scorecard({ items }) {
             })}
           </ol>
         ) : <EmptyState variant="inline" compact title="No values" message={`No backend has sent ${label.toLowerCase()} in the last 7 days.`} />}
-        <p className="bm-note">{better === 'low' ? 'Lower is better.' : 'Higher is better.'} Different hardware types are not directly comparable on T1 and T2.</p>
-      </section>
-      <section className="card bm-card">
         <div className="bm-scroll">
           <table className="bm-table">
             <thead><tr><th>Backend</th><th>Qubits</th>{Object.values(METRICS).map((m) => <th key={m.label}>{m.label}</th>)}<th>Quantum volume</th><th>CLOPS</th></tr></thead>
@@ -64,7 +61,7 @@ function Scorecard({ items }) {
             </tbody>
           </table>
         </div>
-        <p className="bm-note">Median of each qubit or gate's newest reading in the last 7 days. Green marks the best in a column. A dash means the provider did not send it.</p>
+        <p className="bm-note">Median of the last 7 days · {better === 'low' ? 'lower' : 'higher'} is better for the ranking · green = best in column · — = not sent.</p>
       </section>
     </>
   );
@@ -149,11 +146,10 @@ function Coverage({ items }) {
           <thead><tr><th>Figure</th>{items.map((i) => <th key={i.backend_id}>{i.name}<div className="bm-note">{i.provider_id}</div></th>)}</tr></thead>
           <tbody>
             {rows.map(([label, has]) => <tr key={label}><td>{label}</td>{items.map((i) => <td key={i.backend_id}>{mark(has(i))}</td>)}</tr>)}
-            <tr><td>Live decoder telemetry</td>{items.map((i) => <td key={i.backend_id}><span className="bm-no">Import only</span></td>)}</tr>
           </tbody>
         </table>
       </div>
-      <p className="bm-note">Read from what is stored for each backend in the last 7 days, so it reflects this installation, not the provider's brochure. A custom integration can push the same figures.</p>
+      <p className="bm-note">Based on what is stored for each backend in the last 7 days.</p>
     </section>
   );
 }
@@ -197,7 +193,7 @@ export function Benchmarks() {
   };
   const addBar = (kind) => (canEdit ? (
     <span className="bm-controls">
-      <button type="button" className="btn btn-secondary btn--xs" onClick={template}><Download size={14} aria-hidden /> CSV template</button>
+      <button type="button" className="btn btn-secondary btn--xs btn-hover-label" title="CSV template" aria-label="CSV template" onClick={template}><Download size={14} aria-hidden /><span>CSV template</span></button>
       <button type="button" className="btn btn-primary btn--xs" onClick={() => setAdding(kind)}><Plus size={14} aria-hidden /> Add result</button>
     </span>
   ) : null);
@@ -220,7 +216,6 @@ export function Benchmarks() {
         )}
         {tab === 'qec' && (
           <>
-            <InlineAlert tone="info" title="Results only">No connected provider streams decoder data here. Import logical error rates from your experiments; the decoder itself runs outside this platform.</InlineAlert>
             {groups.map((g) => (
               <section key={JSON.stringify([g.backend_id, g.code, g.decoder, g.setup])} className="card bm-card">
                 <header className="bm-head"><h3>{[names[g.backend_id] || g.backend_id, g.code, g.decoder, g.setup].filter(Boolean).join(' · ')}</h3></header>
@@ -248,7 +243,7 @@ export function Benchmarks() {
             <section className="card bm-card">
               <header className="bm-head"><h3>Imported error correction results</h3>{addBar('qec')}</header>
               {rows.length ? <ResultsTable qec rows={rows} names={names} canEdit={canEdit} onDelete={remove} />
-                : <EmptyState title="No results yet" message="Add logical error rates by code distance to see whether error correction is paying off." />}
+                : <EmptyState title="No results yet" message="Import logical error rates by code distance. Decoders run outside this platform." />}
             </section>
           </>
         )}

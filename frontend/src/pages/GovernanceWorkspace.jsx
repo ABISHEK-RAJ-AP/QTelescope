@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Download, Plus } from 'lucide-react';
+import { Download, Plus, SlidersHorizontal } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { api, invalidateApiGetCache } from '../services/api';
 import { ErrorState } from '../components/observability/ErrorState.jsx';
@@ -17,11 +17,9 @@ import { Usage } from './governance/Usage.jsx';
 import { Approvals } from './governance/Approvals.jsx';
 import { Devices } from './governance/Devices.jsx';
 import { at, toIcs } from './governance/shared.js';
-import { formatIST } from '../utils/time.js';
 import './GovernanceWorkspace.css';
 
 const TABS = [['dashboard', 'Dashboard'], ['calendar', 'Calendar'], ['approvals', 'Approvals'], ['bookings', 'Bookings'], ['inventory', 'Inventory'], ['usage', 'Usage & quotas'], ['setup', 'Setup']];
-const SAMPLE = '[Sample]';
 
 export function GovernanceWorkspace() {
   const [params, setParams] = useSearchParams();
@@ -30,6 +28,7 @@ export function GovernanceWorkspace() {
   const [data, setData] = useState(null);
   const [usage, setUsage] = useState(null);
   const [days, setDays] = useState(30);
+  const [customising, setCustomising] = useState(false);
   const [error, setError] = useState('');
   const [preset, setPreset] = useState(null);
   const [open, setOpen] = useState(null);
@@ -59,7 +58,6 @@ export function GovernanceWorkspace() {
   const now = Date.now();
   const pending = bookings.filter((r) => r.state === 'requested' && at(r.window_end) > now);
   const projects = [...new Set([...bookings.map((r) => r.project_id), ...(usage?.projects || []).map((p) => p.project_id)].filter(Boolean))];
-  const samples = bookings.filter((r) => r.purpose.startsWith(SAMPLE) && ['requested', 'active'].includes(r.state));
 
   const move = async (row, state, comment) => {
     try {
@@ -84,27 +82,6 @@ export function GovernanceWorkspace() {
     URL.revokeObjectURL(url);
   };
 
-  const addSamples = async () => {
-    const plan = [[0, 1, 3, 'QML-01', 'VQE ansatz runs', true], [0, 2, 2, 'CHEM-07', 'Molecule energy scan', false], [1, 1, 4, 'ERRC-02', 'Readout mitigation study', true], [2, 3, 2, 'QML-01', 'Kernel benchmark', true], [1, 4, 6, 'EDU-11', 'Student lab session', false]];
-    let made = 0;
-    for (const [d, day, hours, project, purpose, approve] of plan) {
-      const device = devices[d % devices.length];
-      const start = new Date(now + day * 86400000);
-      start.setHours(10 + d * 2, 0, 0, 0);
-      try {
-        const row = await api.createBooking({ resource_ref: device.backend_id, project_id: project, purpose: `${SAMPLE} ${purpose}`, window_start: start.toISOString(), window_end: new Date(start.getTime() + hours * 3600000).toISOString() });
-        made += 1;
-        if (approve) await api.moveBooking(row.reservation_id, 'active');
-      } catch { /* a rule or role refused it */ }
-    }
-    notifySuccess(`${made} sample bookings added.`);
-    load();
-  };
-  const clearSamples = async () => {
-    for (const r of samples) await api.moveBooking(r.reservation_id, 'cancelled').catch(() => {});
-    load();
-  };
-
   const exportCsv = async () => {
     try {
       download(await api.getMeteredUsageCsv(days), 'text/csv', `usage-${days}d.csv`);
@@ -126,17 +103,12 @@ export function GovernanceWorkspace() {
           ))}
         </nav>
         <div className="gv-inline">
+          {tab === 'dashboard' ? <button type="button" className="btn btn-secondary" title="Customise dashboard" aria-label="Customise dashboard" onClick={() => setCustomising(true)}><SlidersHorizontal size={15} aria-hidden /></button> : null}
           <button type="button" className="btn btn-secondary" title="Approved bookings as a calendar file" onClick={() => download(toIcs(bookings, names), 'text/calendar', 'bookings.ics')}><Download size={15} aria-hidden /> .ics</button>
           <button type="button" className="btn btn-primary" onClick={() => setPreset({})}><Plus size={15} aria-hidden /> New booking</button>
         </div>
       </header>
-      <div className="gv-inline gv-inline--between">
-        <p className="gv-note">Bookings are recorded here; they do not lock the device at the provider. Updated {formatIST(data.loadedAt, false)}.</p>
-        {samples.length ? <button type="button" className="gv-link" onClick={clearSamples}>Remove sample bookings</button> : null}
-        {!bookings.some((r) => ['requested', 'active'].includes(r.state) && at(r.window_end) > now) && devices.length ? <button type="button" className="gv-link" onClick={addSamples}>Add sample bookings</button> : null}
-      </div>
-
-      {tab === 'dashboard' && <Dashboard devices={devices} bookings={bookings} policy={policy} usage={usage} names={names} onView={setTab} onOpen={openRow} />}
+      {tab === 'dashboard' && <Dashboard devices={devices} bookings={bookings} policy={policy} usage={usage} names={names} onView={setTab} onOpen={openRow} editing={customising} setEditing={setCustomising} />}
       {tab === 'calendar' && <BookingCalendar devices={devices} bookings={bookings} blackouts={policy.blackouts} names={names} onBook={setPreset} onOpen={openRow} />}
       {tab === 'approvals' && <Approvals pending={pending} bookings={bookings} names={names} usage={usage} canManage={canEdit} onMove={onMove} />}
       {tab === 'bookings' && <Bookings bookings={bookings} transitions={transitions} names={names} canManage={canEdit} onOpen={openRow} onMove={onMove} onCheckIn={onCheckIn} />}
