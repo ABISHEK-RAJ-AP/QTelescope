@@ -43,7 +43,6 @@
   width: 100%;
   min-height: 96px;
   background: var(--ds-glass-bg, var(--bg-card));
-  backdrop-filter: blur(8px);
   border: 1px solid var(--ds-glass-border, var(--border-color));
   border-radius: 12px;
   padding: 14px 28px 12px 16px;

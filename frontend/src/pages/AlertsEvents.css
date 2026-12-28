@@ -77,7 +77,6 @@
   border: 1px solid var(--ds-glass-border, var(--border-color));
   border-radius: 14px;
   background: var(--ds-glass-bg, var(--bg-card));
-  backdrop-filter: blur(12px);
   box-shadow: var(--ds-shadow-card, 0 8px 24px -12px rgba(0, 0, 0, 0.2));
 }
 .al-kpi:hover { background: var(--bg-card-hover); box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.22); }
@@ -143,7 +142,6 @@
   border-left: none !important;
   border-radius: 14px;
   background: var(--ds-glass-bg, var(--bg-card));
-  backdrop-filter: blur(12px);
   border: 1px solid var(--ds-glass-border, var(--border-color));
   box-shadow: var(--ds-shadow-card);
 }
@@ -195,7 +193,6 @@
   border-radius: 14px;
   border: 1px solid var(--ds-glass-border, var(--border-color));
   background: var(--ds-glass-bg, var(--bg-card));
-  backdrop-filter: blur(12px);
   box-shadow: var(--ds-shadow-card, 0 8px 24px -14px rgba(0, 0, 0, 0.25));
   min-height: 168px;
   padding: 16px 16px 12px;

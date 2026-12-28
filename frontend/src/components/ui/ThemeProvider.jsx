@@ -4,6 +4,16 @@ const STORAGE_KEY = "qtelescope-theme";
 
 const ThemeContext = React.createContext(undefined);
 
+/** The choice made in this browser. It wins over a saved account preference. */
+export function storedTheme() {
+  try {
+    const v = localStorage.getItem(STORAGE_KEY);
+    return v === "light" || v === "dark" || v === "system" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 function getSystemTheme() {
   if (typeof window === "undefined") return "light";
   return window.matchMedia("(prefers-color-scheme: dark)").matches

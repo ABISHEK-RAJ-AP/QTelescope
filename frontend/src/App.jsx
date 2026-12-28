@@ -15,7 +15,7 @@ import { api } from './services/api';
 import { warmConsoleCache, resetConsoleWarmCache } from './lib/warmConsoleCache.js';
 import { filmWarmEnabled, warmFilmJourney } from './lib/qtFilmWarm.js';
 import { invalidateApiGetCache } from './services/api';
-import { useTheme } from './components/ui/ThemeProvider';
+import { useTheme, storedTheme } from './components/ui/ThemeProvider';
 import { PageHeader } from './components/observability/PageHeader.jsx';
 import { resolvePageContext } from './utils/pageContext.js';
 import { PageActionsProvider, usePageActions } from './context/PageActionsContext.jsx';
@@ -186,7 +186,7 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
         setConsoleHomePath(readCachedLandingPath(fallback));
         const av = p?.default_alerts_view;
         if (av === 'incidents' || av === 'alerts') setSavedAlertsView(av);
-        if (p?.theme === 'light' || p?.theme === 'dark' || p?.theme === 'system') {
+        if (!storedTheme() && (p?.theme === 'light' || p?.theme === 'dark' || p?.theme === 'system')) {
           setTheme(p.theme);
         }
         if (p?.display_density === 'compact' || p?.display_density === 'comfortable') {
@@ -424,7 +424,7 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
                 <button
                   type="button"
                   className="btn btn-secondary qt-pressable"
-                  onClick={() => setTheme(resolved === 'dark' ? 'light' : 'dark')}
+                  onClick={() => { const next = resolved === 'dark' ? 'light' : 'dark'; setTheme(next); api.patchUserPreferences({ theme: next }).catch(() => {}); }}
                   title={resolved === 'dark' ? 'Switch to light' : 'Switch to dark'}
                   aria-label="Toggle theme"
                 >

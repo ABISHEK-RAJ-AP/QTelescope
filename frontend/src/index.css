@@ -1221,7 +1221,7 @@ pre,
   border: 1px solid var(--border-color);
   border-radius: var(--radius);
   padding: 10px 12px;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
 }
 
@@ -1454,7 +1454,7 @@ input.input-control {
   border: none;
   border-bottom: 2px solid transparent;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   white-space: nowrap;
 }
 
@@ -1480,7 +1480,7 @@ input.input-control {
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
   border: none;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
 .btn-sm,
@@ -1528,7 +1528,7 @@ input.input-control {
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   border: 1px solid transparent;
 }
 
@@ -1608,7 +1608,7 @@ input.input-control {
   border: 1px solid var(--border-color);
   background: var(--bg-card);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
 .ff-panel {
@@ -1643,7 +1643,7 @@ input.input-control {
   border-radius: 1rem;
   border: 1px solid var(--border-color);
   background: var(--bg-card);
-  transition: all 0.25s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease, transform 0.25s ease;
 }
 
 .ff-feature-card:hover {
@@ -1909,13 +1909,13 @@ label.outline-field.outline-field input[type='number'] {
 
 @media (prefers-reduced-motion: no-preference) {
   .page-enter {
-    animation: page-enter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: page-enter 150ms ease-out;
   }
 }
 
 @keyframes page-enter {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .route-status {

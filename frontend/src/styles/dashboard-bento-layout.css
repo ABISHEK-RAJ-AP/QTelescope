@@ -81,7 +81,6 @@
 .dash-bento__body > section.card {
   border-color: var(--ds-glass-border, var(--border-color));
   background: var(--ds-glass-bg, var(--bg-card));
-  backdrop-filter: blur(10px);
   border-radius: 14px;
   box-shadow: var(--ds-shadow-card);
   height: 100%;
