@@ -5,6 +5,8 @@ import os
 import uuid
 from typing import Any
 
+import pytest
+
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ["CACHE_ENABLED"] = "false"
 os.environ.setdefault("PASSWORD_PBKDF2_ROUNDS", "1000")
@@ -18,6 +20,17 @@ def pytest_configure() -> None:
     from app.core.schema import apply_schema
 
     apply_schema(engine)
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    """In-memory limiter buckets are process-wide; without this the suite hits 429 after ~120 writes."""
+    from app.core.rate_limit import reset_rate_limits
+    from app.core.write_rate_limit import reset_write_rate_limits
+
+    reset_rate_limits()
+    reset_write_rate_limits()
+    yield
 
 
 def register_via_otp(
