@@ -535,9 +535,9 @@ export const ResourceHealth = () => {
           sourceKind="derived"
           state={scatter.series.some((s) => s.data.length) ? 'ready' : 'empty'}
           emptyMessage="No qubits have both T1 and readout-error values."
-          provenanceDetail="Use the qubit map above, each cell opens the insight panel for that qubit."
+          provenanceDetail="Use the qubit map above. Each cell opens the insight panel for that qubit."
           minHeight={320}
-          tableAlternative="Use the qubit map above, each cell opens the insight panel for that qubit."
+          tableAlternative="Use the qubit map above. Each cell opens the insight panel for that qubit."
         >
           <QtECharts
             option={scatter}

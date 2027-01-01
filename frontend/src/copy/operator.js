@@ -20,7 +20,7 @@ export const COPY = {
     coverageLegend:
       'Coverage colours: grey: = no sample for that panel; amber ! = sample present but stale or low quality; green ✓ = valid sample. These are not qubit health red/yellow/green states.',
     queueUnknownProvider:
-      'Some providers (e.g. Rigetti QCS) do not publish queue depth, a dash means unknown, not zero jobs waiting.',
+      'Some providers (e.g. Rigetti QCS) do not publish queue depth. A dash means unknown, not zero jobs waiting.',
   },
   incidents: {
     noLinkedAlerts: 'No alerts linked to this incident.',

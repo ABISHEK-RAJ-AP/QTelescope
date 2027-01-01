@@ -17,5 +17,6 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.js'],
     include: ['src/**/*.{test,spec}.{js,jsx}'],
     pool: 'forks',
+    testTimeout: 20000, // jsdom page renders exceed 5 s on a busy CI or laptop
   },
 });
