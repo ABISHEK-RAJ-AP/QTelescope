@@ -12,11 +12,11 @@ export function PrivacyTab({ profile, sessions, setResetOpen, exportMyData }) {
                 <ul className="us-toggle-list">
                   <li className="us-toggle-row">
                     <div className="us-toggle-row__copy"><strong>Download my account data</strong><p>Profile, preferences and sessions as JSON. No passwords or tokens.</p></div>
-                    <button type="button" className="btn btn-secondary btn--sm" onClick={exportMyData}><Download size={14} aria-hidden /> Download</button>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={exportMyData}><Download size={14} aria-hidden /> Download</button>
                   </li>
                   <li className="us-toggle-row">
                     <div className="us-toggle-row__copy"><strong>Reset preferences</strong><p>Restores theme, density, time zone, landing page and notifications.</p></div>
-                    <button type="button" className="btn btn-secondary btn--sm" onClick={() => setResetOpen(true)}><RotateCcw size={14} aria-hidden /> Reset</button>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setResetOpen(true)}><RotateCcw size={14} aria-hidden /> Reset</button>
                   </li>
                 </ul>
                 <dl className="us-meta">

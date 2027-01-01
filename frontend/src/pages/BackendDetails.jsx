@@ -486,7 +486,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                     <dt>CPU</dt><dd>{infra.cpu_util_pct}% · {infra.mpi_ranks_active} MPI ranks</dd>
                     <dt>Cluster memory</dt><dd>{infra.memory_used_gib} / {infra.memory_cap_gib} GiB allocated</dd>
                     {infra.statevector_theory_bytes != null && (
-                      <><dt>Statevector (theory)</dt><dd title="Theoretical RAM for a full exact 2^n statevector — not installed cluster memory">{(infra.statevector_theory_bytes / (1024 ** 4)).toExponential(2)} TiB for {infra.qubits_simulated || backend.qubit_count} qubits</dd></>
+                      <><dt>Statevector (theory)</dt><dd title="Theoretical RAM for a full exact 2^n statevector, not installed cluster memory">{(infra.statevector_theory_bytes / (1024 ** 4)).toExponential(2)} TiB for {infra.qubits_simulated || backend.qubit_count} qubits</dd></>
                     )}
                     <dt>GPU</dt><dd>{infra.gpu_util_pct}% avg · {infra.gpu_count} devices</dd>
                   </dl>
@@ -613,7 +613,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
             <section className="card bd-panel bd-connect-summary" aria-label="Connectivity">
               <div className="bd-connect-summary__head">
                 <h3>Coupling map</h3>
-                <Link className="btn btn-secondary btn--sm" to={topologyHref}>Open topology map</Link>
+                <Link className="btn btn-secondary btn-sm" to={topologyHref}>Open topology map</Link>
               </div>
               {conn.length === 0 ? (
                 logicalAllToAll || backend.topology_type === 'all_to_all' ? (
@@ -621,7 +621,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                     <li><span className="bd-connect-kpis__k">Logical connectivity</span><span className="bd-connect-kpis__v">All-to-all</span></li>
                     <li><span className="bd-connect-kpis__k">Qubits</span><span className="bd-connect-kpis__v bd-num">{backend.qubit_count}</span></li>
                     <li><span className="bd-connect-kpis__k">Represented edges</span><span className="bd-connect-kpis__v">Not materialized ({(backend.qubit_count || 0) * ((backend.qubit_count || 1) - 1) / 2} logical pairs)</span></li>
-                    <li><span className="bd-connect-kpis__k">Graph view</span><span className="bd-connect-kpis__v">Implicit — use neighborhood inspection in topology map</span></li>
+                    <li><span className="bd-connect-kpis__k">Graph view</span><span className="bd-connect-kpis__v">Implicit: use neighborhood inspection in topology map</span></li>
                   </ul>
                 ) : (
                   <EmptyState variant="inline" compact title={secErr('connectivity') ? unableToLoadLabel('coupling edges') : 'No coupling edges'} message="The registry has no stored coupling edges for this backend." />
@@ -667,7 +667,7 @@ export const BackendDetails = ({ backendId, workspaceTab = 'overview', onWorkspa
                       <span className="bk-filter-group__title">Attention qubits</span>
                       <ul className="bd-connect-worst__list">
                         {worstQubits.filter((q) => q.state === 'RED' || q.state === 'YELLOW').slice(0, 8).map((q) => (
-                          <li key={q.qubit_index}><span className="bd-sev" data-s={q.state === 'RED' ? 'CRITICAL' : 'WARNING'}>{q.state}</span> Q{q.qubit_index}{q.reasons ? <span className="bk-muted"> — {q.reasons}</span> : null}</li>
+                          <li key={q.qubit_index}><span className="bd-sev" data-s={q.state === 'RED' ? 'CRITICAL' : 'WARNING'}>{q.state}</span> Q{q.qubit_index}{q.reasons ? <span className="bk-muted">: {q.reasons}</span> : null}</li>
                         ))}
                       </ul>
                     </div>

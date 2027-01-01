@@ -22,7 +22,7 @@ function telemetryFreshnessNote(c) {
   const telStale = h > 12;
   const calFresh = ['Fresh', 'Recent'].includes(c.freshness_status);
   if (telStale && calFresh) {
-    return `Qubit telemetry last seen ${formatCalibrationAgeHours(h)} ago — calibration snapshot may look newer than live qubit reads.`;
+    return `Qubit telemetry last seen ${formatCalibrationAgeHours(h)} ago: calibration snapshot may look newer than live qubit reads.`;
   }
   if (h > 24) return `Qubit telemetry last seen ${formatCalibrationAgeHours(h)} ago.`;
   return null;
@@ -71,8 +71,8 @@ function CalStaticCard({
         <div><dt>Next action</dt><dd>{action}</dd></div>
       </dl>
       <footer className="cs-static-card__foot">
-        <button type="button" className="btn btn-secondary btn--sm" onClick={onDrift}>Drift analysis</button>
-        <button type="button" className="btn btn-primary btn--sm" onClick={onOpen}>Open calibration</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={onDrift}>Drift analysis</button>
+        <button type="button" className="btn btn-primary btn-sm" onClick={onOpen}>Open calibration</button>
       </footer>
     </article>
   );

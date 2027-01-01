@@ -115,7 +115,7 @@ export function ChartPanel({
         {state === 'ready' && !presentOpen && inlineStage}
         {state === 'ready' && presentOpen && (
           <div className="chart-panel__placeholder" aria-hidden>
-            Chart expanded — close the presentation view to return here.
+            Chart expanded: close the presentation view to return here.
           </div>
         )}
       </div>

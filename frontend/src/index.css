@@ -1490,6 +1490,16 @@ input.input-control {
   font-size: var(--font-size-helper);
 }
 
+/* Touch screens: compact buttons still need a 44px target (WCAG 2.5.5). Mouse layouts keep the dense sizes. */
+@media (pointer: coarse) {
+  .btn-sm,
+  .btn.btn--xs,
+  .btn-icon-only {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
 .btn-primary {
   background: var(--accent-cyan);
   color: #ffffff;
@@ -1666,6 +1676,28 @@ input.input-control {
 @keyframes skeleton-shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
+}
+
+/* Loads under ~200 ms show nothing instead of a flash of grey bars. */
+.skeleton-block {
+  animation-name: skeleton-shimmer, skeleton-appear;
+  animation-duration: 1.25s, 0.2s;
+  animation-iteration-count: infinite, 1;
+  animation-delay: 0s, 0.2s;
+  animation-fill-mode: none, backwards;
+}
+
+.boneyard-skeleton {
+  animation: skeleton-appear 0.2s ease 0.2s backwards;
+}
+
+@keyframes skeleton-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block { animation-name: skeleton-appear; animation-iteration-count: 1; }
 }
 
 .boneyard-skeleton {

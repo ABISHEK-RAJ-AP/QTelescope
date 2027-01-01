@@ -17,14 +17,14 @@ export function backendRegistryHoverTitle(displayLabel, backendId) {
   if (!id) return displayLabel ? String(displayLabel) : undefined;
   const label = String(displayLabel || '').trim();
   if (!label || label === id) return `Registry ID: ${id}`;
-  return `${label} — registry ID: ${id}`;
+  return `${label}: registry ID: ${id}`;
 }
 
 const LINEAGE_COPY = {
   live: { short: 'Live ingest', title: 'Last collector run used a live vendor path' },
-  stub: { short: 'Catalog stub', title: 'Credential slot only — no live collector' },
+  stub: { short: 'Catalog stub', title: 'Credential slot only: no live collector' },
   replay: { short: 'Replay', title: 'Stored replay snapshot' },
-  unknown: { short: 'Source pending', title: 'Collector lineage not recorded yet — refresh or run collectors' },
+  unknown: { short: 'Source pending', title: 'Collector lineage not recorded yet, refresh or run collectors' },
 };
 
 export function LineageTag({ lineage, compact = false }) {
@@ -50,7 +50,7 @@ export function StateBar({ counts, total, label, emptyLabel = 'No qubit health',
   }));
   const ariaText = parts.map((p) => `${p.n} qubits ${p.tier.toLowerCase()}`).join(', ');
   return (
-    <div className="bk-statebar" title={label ? `${label} — ${ariaText}` : ariaText}>
+    <div className="bk-statebar" title={label ? `${label}: ${ariaText}` : ariaText}>
       <div className="bk-bar" role="img" aria-label={`${label ? `${label}: ` : ''}${ariaText}`}>
         {STATES.map((s) => (counts?.[s] ? (
           <span key={s} className={`bk-seg bk-seg--${s}`} style={{ width: `${(counts[s] / t) * 100}%` }} title={`${counts[s]} ${STATE_TIER[s].toLowerCase()}`} />
@@ -61,7 +61,7 @@ export function StateBar({ counts, total, label, emptyLabel = 'No qubit health',
       ) : (
         <ul className="bk-statebar__legend">
           {parts.map((p) => (
-            <li key={p.key} title={`${p.tier} — qubits within health-vector tier`}>
+            <li key={p.key} title={`${p.tier}: qubits within health-vector tier`}>
               <span className={`bk-legend-dot bk-legend-dot--${p.key}`} aria-hidden />
               <span className="bk-legend-count">{p.n}</span>
               <span className="bk-legend-tier">{p.tier}</span>
@@ -85,7 +85,7 @@ export function StatusText({ status, showKey = false }) {
 }
 
 /** Reachability vs data source vs routing — three different signals, one row. */
-const COVERAGE_HELP = 'Qubits lack T1/T2 in stored telemetry. Scored as Unknown — not a hardware failure.';
+const COVERAGE_HELP = 'Qubits lack T1/T2 in stored telemetry. Scored as Unknown: not a hardware failure.';
 
 /** Gate histograms on backend calibration tab — health vector proxy, not per-gate tables. */
 export const GATE_ERROR_PROVENANCE =
@@ -120,7 +120,7 @@ export function TelemetryCoverageCallout(props) {
 
 export function BackendStatusStrip({ operationalStatus, routingState, routingAction, lineage, lineageLoaded = true }) {
   const routeTitle = routingAction
-    ? `Advisory routing — ${formatEnumLabel(routingAction)} (rule engine; not vendor health)`
+    ? `Advisory routing: ${formatEnumLabel(routingAction)} (rule engine; not vendor health)`
     : 'Advisory routing from health vector rules';
   const src = lineageLoaded ? lineage : 'unknown';
   const showDataSource = !isOperatorHiddenLineage(src);

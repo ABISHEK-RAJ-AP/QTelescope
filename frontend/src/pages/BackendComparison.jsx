@@ -125,9 +125,9 @@ const fmt = (v, metric) => {
 };
 
 const ROUTING_STATUS_COPY = {
-  GREEN: 'Healthy routing — suitable for new submissions.',
-  YELLOW: 'Caution — queue or calibration pressure; review before submitting.',
-  RED: 'Degraded — avoid new work on this backend if you can.',
+  GREEN: 'Healthy routing: suitable for new submissions.',
+  YELLOW: 'Caution: queue or calibration pressure; review before submitting.',
+  RED: 'Degraded: avoid new work on this backend if you can.',
   UNKNOWN: 'Routing status not reported.',
 };
 
@@ -509,7 +509,7 @@ export const BackendComparison = () => {
               </span>
             ))}
             {rows.length !== sel.length && (
-              <span className="page-hint">Selection mismatch — refresh or re-pick backends.</span>
+              <span className="page-hint">Selection mismatch: refresh or re-pick backends.</span>
             )}
             {busy && <span className="page-hint">updating…</span>}
           </div>
@@ -541,10 +541,10 @@ export const BackendComparison = () => {
                 title={`Vector · ${vg.spec.label}${vg.title ? ` · ${vg.title}` : ''}`}
                 question={
                   vg.spec.splitModality
-                    ? 'Per-qubit median η_cal — same basis as the table; plot per modality only.'
+                    ? 'Per-qubit median η_cal: same basis as the table; plot per modality only.'
                     : vg.spec.id === 'vfl'
                       ? 'Per-qubit median 1 − F_limit (not cross-modality rank).'
-                      : 'Per-qubit median from health vector — matches comparison table medians.'
+                      : 'Per-qubit median from health vector, matches comparison table medians.'
                 }
                 sourceKind="derived"
                 minHeight={320}
@@ -663,13 +663,13 @@ export const BackendComparison = () => {
                 return (
                   <p className="bc-pairs-empty">
                     {sel.length < MIN_PAIR
-                      ? 'Pair deltas need at least two backends — charts above still reflect this backend.'
+                      ? 'Pair deltas need at least two backends, charts above still reflect this backend.'
                       : 'Select at least two backends.'}
                   </p>
                 );
               }
               if (!comparable.length) {
-                return <p className="bc-pairs-empty">No comparable pairs — same modality required for ranked deltas.</p>;
+                return <p className="bc-pairs-empty">No comparable pairs: same modality required for ranked deltas.</p>;
               }
               return (
                 <div className="table-container" style={{ border: 'none' }}>

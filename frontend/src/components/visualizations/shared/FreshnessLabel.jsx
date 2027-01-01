@@ -64,7 +64,7 @@ export function FreshnessLabel({ asOf = null, staleMinutes = 30, showIcon = true
         label: formatted,
         modifier: 'stale',
         Icon: AlertTriangle,
-        title: `Data is stale — last updated ${parsed.toLocaleString()}`,
+        title: `Data is stale: last updated ${parsed.toLocaleString()}`,
       };
     }
 

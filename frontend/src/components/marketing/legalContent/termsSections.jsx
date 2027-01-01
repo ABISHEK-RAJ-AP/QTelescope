@@ -25,7 +25,7 @@ export const termsSections = [
     content: (
       <p>
         Q-TeleScope is a quantum observability platform for monitoring, analysing and managing quantum computing resources
-        across connected backends. It provides telemetry views, alerts, incidents, reports, and configuration tools — not
+        across connected backends. It provides telemetry views, alerts, incidents, reports, and configuration tools, not
         direct execution of customer quantum workloads except where integrated adapters expose job or queue metadata.
       </p>
     ),
@@ -52,15 +52,15 @@ export const termsSections = [
         <p>This implementation supports role-based access. Examples include:</p>
         <LegalList
           items={[
-            'Platform administrator (PlatformAdmin / Admin) — full platform scope across organisations.',
-            'Organisation administrator (OrgAdmin) — member and role management within an organisation.',
-            'Security administrator (SecurityAdmin) — users, MFA, sessions, and security-related audit exports.',
-            'Quantum operations administrator (QuantumOpsAdmin) — fleet configuration, providers, alert rules, platform settings.',
-            'Operations engineer (Operator / OpsEngineer) — monitor fleet, alerts, and incidents.',
-            'Incident commander — extended incident response including assignment and closure.',
-            'Research analyst (ResearchAnalyst / Researcher) — read-focused access with reporting and studio features where permitted.',
-            'Viewer — read-only observability and reports.',
-            'Auditor — emphasis on reports and audit visibility where configured.',
+            'Platform administrator (PlatformAdmin / Admin): full platform scope across organisations.',
+            'Organisation administrator (OrgAdmin): member and role management within an organisation.',
+            'Security administrator (SecurityAdmin): users, MFA, sessions, and security-related audit exports.',
+            'Quantum operations administrator (QuantumOpsAdmin): fleet configuration, providers, alert rules, platform settings.',
+            'Operations engineer (Operator / OpsEngineer): monitor fleet, alerts, and incidents.',
+            'Incident commander: extended incident response including assignment and closure.',
+            'Research analyst (ResearchAnalyst / Researcher): read-focused access with reporting and studio features where permitted.',
+            'Viewer: read-only observability and reports.',
+            'Auditor: emphasis on reports and audit visibility where configured.',
           ]}
         />
         <LegalNote>Effective permissions follow the capability matrix enforced by the API. If your deployment disables a role, treat that role as unavailable.</LegalNote>
@@ -77,7 +77,7 @@ export const termsSections = [
           'Access backends and telemetry scopes assigned to your role.',
           'Follow institutional security, export-control, and acceptable-use policies.',
           'Report suspected misuse or data integrity issues promptly.',
-          'Use monitoring and administrative features responsibly — advisory scores are not vendor SLAs.',
+          'Use monitoring and administrative features responsibly. Advisory scores are not vendor SLAs.',
         ]}
       />
     ),

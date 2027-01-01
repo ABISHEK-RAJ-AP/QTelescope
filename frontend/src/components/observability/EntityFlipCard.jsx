@@ -35,7 +35,7 @@ export function EntityFlipCard({
       {onFlip ? (
         <button
           type="button"
-          className="eflip__flip btn btn-secondary btn--sm"
+          className="eflip__flip btn btn-secondary btn-sm"
           aria-expanded={flipped}
           aria-controls={backId}
           onClick={onFlip}

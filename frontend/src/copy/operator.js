@@ -14,13 +14,13 @@ export const COPY = {
   replay: {
     noFrames: 'No historical frames for this window. Collect telemetry first.',
     notLive:
-      'Replay uses stored collector samples — not a live vendor feed. Scrub frames to inspect what was saved at each poll.',
+      'Replay uses stored collector samples, not a live vendor feed. Scrub frames to inspect what was saved at each poll.',
     staleCollector:
       'Nothing new has been saved since the newest frame below. The collector may be paused; check admin collection or provider credentials.',
     coverageLegend:
-      'Coverage colours: grey — = no sample for that panel; amber ! = sample present but stale or low quality; green ✓ = valid sample. These are not qubit health red/yellow/green states.',
+      'Coverage colours: grey: = no sample for that panel; amber ! = sample present but stale or low quality; green ✓ = valid sample. These are not qubit health red/yellow/green states.',
     queueUnknownProvider:
-      'Some providers (e.g. Rigetti QCS) do not publish queue depth — a dash means unknown, not zero jobs waiting.',
+      'Some providers (e.g. Rigetti QCS) do not publish queue depth, a dash means unknown, not zero jobs waiting.',
   },
   incidents: {
     noLinkedAlerts: 'No alerts linked to this incident.',
@@ -29,7 +29,7 @@ export const COPY = {
     evidenceDesc: 'Tamper-evident ZIP bundles with SHA-256 hashes.',
   },
   platform: {
-    dbUnreachable: 'Data store unreachable — check Settings → System health.',
+    dbUnreachable: 'Data store unreachable: check Settings → System health.',
     dbOk: 'Queries responding',
   },
   calibration: {
@@ -45,14 +45,14 @@ export const COPY = {
   },
   queue: {
     historySub: 'measurement history',
-    historyProvenance: 'Stored queue samples; line connects points — not live streaming.',
+    historyProvenance: 'Stored queue samples; line connects points: not live streaming.',
     sparseTrend: 'Not enough history to plot a trend.',
     heatmapTitle: 'Queue depth by time of week',
     heatmapHelp: 'Average pending jobs by weekday and hour (UTC). Blank cells have no samples.',
   },
   jobs: {
     forensicsHint:
-      'Shots, depth, two-qubit gate count, and initial layout come from job metadata when the provider or ingest saved them — not from every vendor API.',
+      'Shots, depth, two-qubit gate count, and initial layout come from job metadata when the provider or ingest saved them, not from every vendor API.',
     shots: 'Shots',
     circuitDepth: 'Circuit depth',
     twoQ: 'Two-qubit gates',
@@ -76,7 +76,7 @@ export const COPY = {
     registerTypeAside:
       'Select the organisation category that applies to you. Government and academic paths collect ministry, department, branch, and facility details in structured masters. If your organisation already uses Q-TeleScope, ask your administrator for an invitation instead of registering again.',
     registerOrgStepSubtitle: 'Complete the organisation masters for your selected category (must be new to Q-TeleScope).',
-    registerAccountStepSubtitle: 'Organisation administrator account — username, email, and password.',
+    registerAccountStepSubtitle: 'Organisation administrator account: username, email, and password.',
     registerOrgAside: 'Select ministry, department, branch, and facility for your category.',
     registerAccountAside: 'Create your sign-in credentials. We will send a verification code to your email.',
     registerOtpAside:

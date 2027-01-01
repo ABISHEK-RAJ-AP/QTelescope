@@ -22,7 +22,7 @@ export function RigettiConnectionCard() {
         <div>
           <h3 className="admin-card-title" style={{ margin: 0 }}>Rigetti QCS connection</h3>
         </div>
-        <button type="button" className="btn btn-secondary btn--sm" onClick={run} disabled={busy}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={run} disabled={busy}>
           <Activity size={14} aria-hidden /> {busy ? 'Checking…' : res ? 'Check again' : 'Run check'}
         </button>
       </div>

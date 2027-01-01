@@ -132,8 +132,8 @@ export function UserSettings({ currentUser, onUserUpdate }) {
       setDataMode((prev) => ({ ...prev, mode: res.mode, enable_mock_data: res.enable_mock_data }));
       notifySuccess(
         mode === 'demo'
-          ? 'Demo data mode on — mock fleet may appear after fleet refresh completes.'
-          : 'Live mode on — UI lists provider-backed backends only.',
+          ? 'Demo data mode on: mock fleet may appear after fleet refresh completes.'
+          : 'Live mode on: UI lists provider-backed backends only.',
       );
       if (res.fleet_apply && res.fleet_apply.ok === false) {
         const step = res.fleet_apply.failed_step || 'fleet script';
@@ -141,8 +141,8 @@ export function UserSettings({ currentUser, onUserUpdate }) {
       } else if (mode === 'demo' && res.fleet && !res.fleet.mock_catalog_complete) {
         const missing = (res.fleet.mock_backend_ids_missing || []).join(', ');
         notifyError(missing
-          ? `Demo seed incomplete — missing: ${missing}. Ask your administrator to reseed the demo fleet.`
-          : 'Demo seed incomplete — ask your administrator to reseed the demo fleet.');
+          ? `Demo seed incomplete: missing: ${missing}. Ask your administrator to reseed the demo fleet.`
+          : 'Demo seed incomplete: ask your administrator to reseed the demo fleet.');
       }
     } catch (e) {
       notifyError(e?.message || 'Could not update platform data mode.');
@@ -283,7 +283,7 @@ export function UserSettings({ currentUser, onUserUpdate }) {
       {!mfa?.enabled && (
         <div className="us-note us-note--warn us-banner" role="status">
           <span><strong>Two-factor authentication is off.</strong> Add an authenticator app to protect this account.</span>
-          <button type="button" className="btn btn-secondary btn--sm" onClick={() => setTab('security')}>Set up</button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTab('security')}>Set up</button>
         </div>
       )}
 

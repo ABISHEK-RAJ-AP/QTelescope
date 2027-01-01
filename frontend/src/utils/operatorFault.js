@@ -35,7 +35,7 @@ export function summarizeCircuitBreaker(providerId, payload) {
     const retry = payload.retry_after_sec ?? payload.retry_in_sec;
     const n = payload.failure_count ?? payload.consecutive_failures;
     const failPart = n != null ? ` after ${n} failure${n === 1 ? '' : 's'}` : '';
-    const retryPart = retry != null ? ` — retry in ${Math.max(1, Math.round(Number(retry) / 60))} min` : '';
+    const retryPart = retry != null ? `: retry in ${Math.max(1, Math.round(Number(retry) / 60))} min` : '';
     return `${providerId}: paused${failPart}${retryPart}`;
   }
   if (state === 'HALF_OPEN') return `${providerId}: testing recovery`;
@@ -54,7 +54,7 @@ export function collectorQueueTitle(providerId, collector, { stale = false } = {
   let title = `Collector ${providerId}: ${state}`;
   if (collector?.error) {
     const hint = summarizeOperatorError(collector.error);
-    if (hint) title += ` — ${hint}`;
+    if (hint) title += `: ${hint}`;
   }
   return title;
 }

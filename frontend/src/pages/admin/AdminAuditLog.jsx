@@ -54,7 +54,7 @@ export function AdminAuditLog() {
       }
     } catch (e) {
       const msg = e?.status === 404
-        ? 'Application log API not available on this backend — restart API from the latest codebase.'
+        ? 'Application log API not available on this backend, restart API from the latest codebase.'
         : (e?.message || 'Search failed');
       setErr(msg);
       setRows([]);

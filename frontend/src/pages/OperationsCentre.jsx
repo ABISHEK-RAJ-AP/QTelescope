@@ -209,7 +209,7 @@ export const OperationsCentre = () => {
         });
       } else if (h.router === 'UNKNOWN') {
         out.inv.push({
-          key: `unk-${h.backend_id}`, severity: 'WARNING', title: 'No qubit telemetry — health unknown',
+          key: `unk-${h.backend_id}`, severity: 'WARNING', title: 'No qubit telemetry: health unknown',
           backend: h.backend_id, lineage: lin(h.backend_id), meta: h.recommended_action,
           links: [{ label: 'Qubit health', to: HEALTH_PATH }, { label: 'Backend', to: buildBackendDetailsPath(h.backend_id) }],
         });
@@ -309,7 +309,7 @@ export const OperationsCentre = () => {
     const when = lastRefresh ? ` Last good load ${formatISTTime(lastRefresh)}.` : '';
     const msg = noData
       ? `Backend unreachable.${when}`
-      : `Partial load: ${failed.join(', ')} failed — some queue items may be missing.${when}`;
+      : `Partial load: ${failed.join(', ')} failed: some queue items may be missing.${when}`;
     if (noData) notifyError(msg, { toastId: 'ops-load' });
     else notifyWarn(msg, { toastId: 'ops-load' });
   }, [loading, failed, noData, lastRefresh]);
@@ -429,7 +429,7 @@ export const OperationsCentre = () => {
 
         <div className="oc-queue__body">
           {visibleItems.length === 0 ? (
-            <p className="oc-lane-empty">{unknown ? 'Some sources did not load, so this list may be incomplete.' : laneFilter === 'all' ? 'Queue clear — nothing requires action.' : LANE_EMPTY[laneFilter]}</p>
+            <p className="oc-lane-empty">{unknown ? 'Some sources did not load, so this list may be incomplete.' : laneFilter === 'all' ? 'Queue clear: nothing requires action.' : LANE_EMPTY[laneFilter]}</p>
           ) : (
             <ul className={queueView === 'grid' ? 'oc-list oc-list--grid' : 'oc-list'}>
               {visibleItems.map(({ item, laneId }) => (

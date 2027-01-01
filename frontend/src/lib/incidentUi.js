@@ -2,7 +2,7 @@ import { toMs } from '../pages/opsHelpers.js';
 
 export function parseIncidentTitle(title) {
   const t = String(title || '');
-  const sep = t.includes(' — ') ? ' — ' : (t.includes(' - ') ? ' - ' : null);
+  const sep = t.includes(': ') ? ': ' : (t.includes(' - ') ? ' - ' : null);
   if (!sep) return { backendLabel: t, rule: '' };
   const idx = t.indexOf(sep);
   return { backendLabel: t.slice(0, idx), rule: t.slice(idx + sep.length) };

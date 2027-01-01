@@ -225,7 +225,7 @@ export const MetricsCoverage = () => {
               <span className="sr-only">Search backends</span>
               <input maxLength={100} type="search" className="input-control" value={backendQuery} onChange={(e) => setBackendQuery(e.target.value)} placeholder="Search backends" />
             </label>
-            <button type="button" className="btn btn-secondary btn--sm" onClick={() => api.downloadMetricCoverageCsv().catch((e) => setError(String(e.message || e)))}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => api.downloadMetricCoverageCsv().catch((e) => setError(String(e.message || e)))}>
               Export CSV
             </button>
           </div>
@@ -309,7 +309,7 @@ export const MetricsCoverage = () => {
               <li key={g.b.backend_id}>
                 <strong>{g.b.backend_name || g.b.backend_id}</strong>
                 <span className="mc-gaps__chips">{g.metrics.map((m) => <span key={m.metric_id}>{m.name}</span>)}</span>
-                <button type="button" className="btn btn-secondary btn--sm" onClick={() => nav('/app/admin/integrations')}>Check integration</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => nav('/app/admin/integrations')}>Check integration</button>
               </li>
             ))}
           </ul>

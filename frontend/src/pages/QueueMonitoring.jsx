@@ -513,7 +513,7 @@ export const QueueMonitoring = () => {
         <ChartPanel
           title="Queue depth and wait by backend"
           titleTo="/app/execution/jobs"
-          question="Current snapshot — longest wait and depth first."
+          question="Current snapshot: longest wait and depth first."
           help="Estimated wait from the latest poll, else history mean."
           sourceKind="cached" asOf={asOf}
           provenanceDetail="Latest collected backend telemetry; may differ from vendor portal."

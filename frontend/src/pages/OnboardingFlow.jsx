@@ -75,9 +75,9 @@ function discoveryStatusMessage(poll, discoverRes, backendCount) {
   }
   const n = discoverRes?.total_backends_discovered ?? backendCount ?? 0;
   if (poll) {
-    return `Discovery complete — ${n} backend${n === 1 ? '' : 's'} synchronized in the fleet catalog.`;
+    return `Discovery complete: ${n} backend${n === 1 ? '' : 's'} synchronized in the fleet catalog.`;
   }
-  return `Fleet catalog ready — ${n} backend${n === 1 ? '' : 's'} on this server.`;
+  return `Fleet catalog ready: ${n} backend${n === 1 ? '' : 's'} on this server.`;
 }
 
 function backendStatusBadge(status) {

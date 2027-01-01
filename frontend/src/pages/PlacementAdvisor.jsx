@@ -155,7 +155,7 @@ export const PlacementAdvisor = () => {
               <strong>Excluded</strong>
               <ul>
                 {result.exclusions.map((x) => (
-                  <li key={x.backend_id}>{x.backend_id}: {x.reason} — {x.detail}</li>
+                  <li key={x.backend_id}>{x.backend_id}: {x.reason}: {x.detail}</li>
                 ))}
               </ul>
             </div>

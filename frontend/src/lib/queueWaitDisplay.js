@@ -57,7 +57,7 @@ export function formatWaitFromResolved(resolved, pending) {
   const body = s <= 0 ? '0s' : s < 60 ? `${Math.round(s)}s` : `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`;
   const prefix = resolved.inferred ? '~' : '';
   const title = resolved.inferred
-    ? 'Approximate wait from stored history mean — latest poll had queue depth only.'
+    ? 'Approximate wait from stored history mean, latest poll had queue depth only.'
     : 'From latest backend status poll.';
   return { text: `${prefix}${body}`, title };
 }

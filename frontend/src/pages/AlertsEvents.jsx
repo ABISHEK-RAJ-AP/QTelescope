@@ -446,7 +446,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
       investigate: { title: 'Start investigating?', body: inc.title, confirm: 'Investigate', fn: () => api.investigateIncident(inc.incident_id), ok: 'Incident marked as under investigation.' },
       resolve: {
         title: 'Resolve incident?',
-        body: `${inc.title} — linked alerts stay open.`,
+        body: `${inc.title}: linked alerts stay open.`,
         confirm: 'Resolve',
         danger: true,
         input: 'Resolution notes (optional)',
@@ -648,7 +648,7 @@ export const AlertsEvents = ({ view = 'alerts', onViewChange, onOpenIncident, on
       <CollapsibleSection
         id="al-cal-section"
         title={calTitle}
-        help="Grouped by day — open a day to inspect alerts and incidents."
+        help="Grouped by day: open a day to inspect alerts and incidents."
         className="card al-cal-embed al-card al-cal-compact"
         defaultOpen={false}
       >

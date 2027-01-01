@@ -89,7 +89,7 @@ export function DiscussionModal({
           </form>
         ) : (
           <div className="confirm-dialog__actions">
-            <p className="page-hint">Read-only — no comment permission.</p>
+            <p className="page-hint">Read-only: no comment permission.</p>
             <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
           </div>
         )}

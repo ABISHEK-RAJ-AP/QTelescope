@@ -514,7 +514,7 @@ export const LiveTelemetry = () => {
           <ChartPanel
             title="T1 · trapped ion"
             titleTo="/app/telemetry/topology"
-            question="Mean T1 in seconds — do not compare directly to superconducting µs charts."
+            question="Mean T1 in seconds: do not compare directly to superconducting µs charts."
             sourceKind="cached"
             state={chrono.length ? 'ready' : 'empty'}
             emptyTitle="No ion coherence samples"

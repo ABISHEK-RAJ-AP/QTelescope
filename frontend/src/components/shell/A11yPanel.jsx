@@ -73,7 +73,7 @@ export function A11yPanel({ settings, onChange, onClose }) {
         <A11yBtn label="Normal" icon={<Sun size={20} />} onClick={() => set('contrast', 'normal')} active={contrast === 'normal'} />
       </div>
 
-      {sec(`Text size — ${fontSize}%`)}
+      {sec(`Text size: ${fontSize}%`)}
       <div className="fd-ceg-a11y__grid">
         <A11yBtn label="Bigger" icon={<Plus size={20} />} onClick={() => set('fontSize', Math.min(fontSize + 10, 170))} active={fontSize > 100} />
         <A11yBtn label="Smaller" icon={<Minus size={20} />} onClick={() => set('fontSize', Math.max(fontSize - 10, 70))} active={fontSize < 100} />

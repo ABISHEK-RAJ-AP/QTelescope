@@ -203,7 +203,7 @@ export function RegisterPage() {
     if (orgFieldErrors._org) next.org = orgFieldErrors._org;
     delete next._org;
     if (orgValue && registeredSet.has(normOrg(orgValue))) {
-      next.org = 'This organisation already has accounts — contact its administrator for an invitation.';
+      next.org = 'This organisation already has accounts, contact its administrator for an invitation.';
     }
     setFieldErrors(next);
     return Object.keys(next).length === 0;
@@ -507,7 +507,7 @@ export function RegisterPage() {
                 {otpDelivery === 'screen' && screenOtp ? (
                   <button
                     type="button"
-                    className="reg-otp-toast-again btn btn-ghost btn--sm"
+                    className="reg-otp-toast-again btn btn-secondary btn-sm"
                     onClick={() => notifyRegistrationOtp(screenOtp)}
                   >
                     {COPY.auth.registerOtpToastAgain}

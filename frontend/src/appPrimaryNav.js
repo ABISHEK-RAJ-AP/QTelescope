@@ -23,7 +23,7 @@ export const LABS_TELEMETRY_NAV = TELEMETRY_NAV.filter((t) => t.value !== 'compa
 export const NAV_HELP_PRIMARY = {
   ...NAV_HELP,
   home: 'Is the fleet healthy? Status, exceptions, and what needs you first.',
-  backends: 'All QPUs in one table — open a row for health, queue, and alerts.',
+  backends: 'All QPUs in one table. Open a row for health, queue, and alerts.',
   alerts: 'Grouped alert inbox, incidents, action queue, and timeline.',
   compare: 'Cross-vendor compare and routing recommendation.',
 };

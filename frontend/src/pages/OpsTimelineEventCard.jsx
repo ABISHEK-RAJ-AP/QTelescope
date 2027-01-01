@@ -70,7 +70,7 @@ export function OpsTimelineEventCard({
       front={front}
       back={back}
       footer={(
-        <button type="button" className="btn btn-primary btn--sm" onClick={onDetails}>
+        <button type="button" className="btn btn-primary btn-sm" onClick={onDetails}>
           Details
         </button>
       )}

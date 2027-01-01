@@ -99,7 +99,7 @@ export function IncidentDetailPage({ incidentId, currentUser, onBack, onOpenAler
   const backendTitle = formatBackendTitle({ backend_id: inc.backend_id });
   const headline = backendLabel && backendLabel !== inc.backend_id
     ? backendLabel
-    : `${backendTitle}${rule ? ` — ${rule}` : ''}`;
+    : `${backendTitle}${rule ? `: ${rule}` : ''}`;
 
   return (
     <div className="inc-detail page-stack">

@@ -26,7 +26,7 @@ export const privacySections = [
         <CdacInstitutionLine />
         <LegalNote>
           This page is a deployment baseline for operators. It does not by itself establish compliance with the Digital
-          Personal Data Protection Act, 2023 or other regulations — institutional review is required before any
+          Personal Data Protection Act, 2023 or other regulations, institutional review is required before any
           compliance claim is published.
         </LegalNote>
       </>
@@ -59,27 +59,27 @@ export const privacySections = [
       <>
         <p>Depending on configuration and role, the platform may process:</p>
         <p>
-          <strong>Account information</strong> — username, email address, organisation name (where collected at
+          <strong>Account information</strong>: username, email address, organisation name (where collected at
           registration), role assignment, password hash (never stored in plain text), optional MFA enrollment metadata
           when TOTP is enabled, and profile fields you choose to update.
         </p>
         <p>
-          <strong>Access and session information</strong> — login and logout events, server-issued bearer session tokens,
+          <strong>Access and session information</strong>: login and logout events, server-issued bearer session tokens,
           session identifiers, optional captcha challenge metadata at login, client IP address when captured in server or
           audit logs, and timestamps associated with authentication.
         </p>
         <p>
-          <strong>Operational and telemetry information</strong> — backend identifiers, device and coupling-map metadata,
+          <strong>Operational and telemetry information</strong>: backend identifiers, device and coupling-map metadata,
           calibration and qubit-property snapshots, queue depth and job records when adapters supply them, alert and
           incident records, health scores, and operator notes attached to operational objects.
         </p>
         <p>
-          <strong>Audit and administrative information</strong> — administrative actions (user invites, role changes,
+          <strong>Audit and administrative information</strong>: administrative actions (user invites, role changes,
           configuration updates, MFA changes), resource identifiers affected, actor username and role where recorded, and
           structured detail payloads written to the audit log.
         </p>
         <p>
-          <strong>Technical and diagnostic information</strong> — browser type and UI preference keys in local storage
+          <strong>Technical and diagnostic information</strong>: browser type and UI preference keys in local storage
           (for example theme and layout), optional client vitals or diagnostic hooks where enabled, and API request
           metadata required for troubleshooting.
         </p>
@@ -162,7 +162,7 @@ export const privacySections = [
         <p>
           Platform data is stored on infrastructure operated for this deployment (application database, local data
           directories, and configured backups). Retention periods for telemetry, audit events, and accounts are set by
-          administrators and institutional policy — they are <strong>not</strong> fixed product-wide SLAs in this
+          administrators and institutional policy: they are <strong>not</strong> fixed product-wide SLAs in this
           document.
         </p>
         <p>
@@ -207,7 +207,7 @@ export const privacySections = [
         />
         <LegalNote>
           Transport security (HTTPS/TLS), encryption at rest, penetration testing cadence, and certification status must
-          be described only if verified for your hosting environment — they are not asserted here.
+          be described only if verified for your hosting environment. They are not asserted here.
         </LegalNote>
       </>
     ),

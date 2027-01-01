@@ -45,7 +45,7 @@ export function Integrations({ providers, health, verification, setVerification,
       setDiscovery(d);
       adminToast({
         type: 'success',
-        text: `Auto-discovery finished — ${d?.total_backends_discovered ?? 0} backend(s) synchronized.`,
+        text: `Auto-discovery finished: ${d?.total_backends_discovered ?? 0} backend(s) synchronized.`,
       });
       await reload();
     } catch (e) {
@@ -156,7 +156,7 @@ export function Integrations({ providers, health, verification, setVerification,
           <h3 className="admin-card-title">Directory login (LDAP)</h3>
           <p className="page-hint">
             Bind against <strong>{ldap.host}</strong> ({ldap.mode}
-            {ldap.library ? '' : ' — ldap3 missing'}). Default role {ldap.default_role}. Local accounts tried first.
+            {ldap.library ? '' : ': ldap3 missing'}). Default role {ldap.default_role}. Local accounts tried first.
           </p>
         </div>
       )}
@@ -193,7 +193,7 @@ export function Integrations({ providers, health, verification, setVerification,
                           }
                           title={
                             p.credential_optional
-                              ? 'Public or optional credential — adapter can run without stored secrets'
+                              ? 'Public or optional credential: adapter can run without stored secrets'
                               : undefined
                           }
                         />

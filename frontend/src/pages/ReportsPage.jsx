@@ -136,7 +136,7 @@ export const ReportsPage = () => {
 
   const openPreview = () => {
     if (rows == null) {
-      notifyError('Report data unavailable — refresh and try again.');
+      notifyError('Report data unavailable: refresh and try again.');
       return;
     }
     setPreviewOpen(true);

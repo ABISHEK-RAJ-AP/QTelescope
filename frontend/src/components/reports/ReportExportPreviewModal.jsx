@@ -169,7 +169,7 @@ export function ReportExportPreviewModal({
         onClick={(e) => e.stopPropagation()}
       >
         <header className="rp-preview-modal__head">
-          <h2 id={titleId}>Export preview — {reportTitle}</h2>
+          <h2 id={titleId}>Export preview: {reportTitle}</h2>
           <button type="button" className="rp-preview-modal__close" onClick={onClose} disabled={exporting} aria-label="Close preview">
             <X size={18} />
           </button>

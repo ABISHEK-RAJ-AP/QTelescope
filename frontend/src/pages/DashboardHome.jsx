@@ -424,7 +424,7 @@ function DashboardHomeInner() {
             <div className="fo-panel__head">
               <div>
                 <h2 id="fo-health-h" className="fo-panel__title">Fleet backends</h2>
-                <p className="fo-panel__sub">Severity-ranked summary — open Health for qubit detail.</p>
+                <p className="fo-panel__sub">Severity-ranked summary: open Health for qubit detail.</p>
               </div>
               <Link className="fs-link" to={HEALTH_PATH}>Qubit-level health <ChevronRight size={12} aria-hidden /></Link>
             </div>
@@ -589,10 +589,10 @@ function DashboardHomeInner() {
   }, [heroHold, heroSlideCount]);
 
   const collectorNoticeBody = collectorBad > 0
-    ? `${collectorBad} stale or failing — KPIs may be partial.`
+    ? `${collectorBad} stale or failing: KPIs may be partial.`
     : '';
   const telemetryNoticeBody = telemetryAgeMin != null && telemetryAgeMin > STALE_MIN
-    ? `Last stored telemetry ${fmtAge(telemetryAgeMin)} — calibration badges may still look fresh.`
+    ? `Last stored telemetry ${fmtAge(telemetryAgeMin)}: calibration badges may still look fresh.`
     : '';
 
   useEffect(() => {
@@ -629,7 +629,7 @@ function DashboardHomeInner() {
     if (!failed.length && !stale) return;
     const when = lastRefresh ? ` Last good load ${formatISTTime(lastRefresh)}.` : '';
     const msg = noData
-      ? `Backend unreachable — no current data.${when}`
+      ? `Backend unreachable: no current data.${when}`
       : failed.length
         ? `Some panels did not load (${failed.map((k) => SOURCE_LABELS[k] || k).join(', ')}). They may be empty or stale.${when}`
         : `Telemetry is stale.${when}`;

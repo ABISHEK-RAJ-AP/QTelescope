@@ -76,7 +76,7 @@ export function AuthShell({
                   Observability for quantum processors
                 </h2>
                 <p className="text-sm leading-relaxed text-slate-400 max-w-[38ch]">
-                  Coherence, calibration drift, and incidents — one console.
+                  Coherence, calibration drift, and incidents in one console.
                 </p>
                 <Link
                   to={homePath}

@@ -30,7 +30,7 @@ export function DesignSystemGallery() {
         <h1 className="design-gallery__title">Design gallery</h1>
         <p className="design-gallery__sub">
           Living style guide on the <strong>current</strong> stack (tokens + observability components).
-          Hidden from production nav — bookmark <code>/app/design</code>.
+          Hidden from production nav: bookmark <code>/app/design</code>.
         </p>
         <p className="page-hint">
           See <code>docs/product/DESIGN_FOUNDATION_PLAN.md</code> before adopting shadcn/Carbon.
@@ -48,7 +48,7 @@ export function DesignSystemGallery() {
           <SevBadge severity="CRITICAL" />
           <SevBadge severity="WARNING" />
           <span className="design-gallery__plain-status">
-            <CheckCircle2 size={16} aria-hidden /> Online — plain text when no action
+            <CheckCircle2 size={16} aria-hidden /> Online: plain text when no action
           </span>
           <DataSourceBadge kind="stale" />
         </div>
@@ -58,7 +58,7 @@ export function DesignSystemGallery() {
         <ScopeBanner
           title="Stale measurements"
           variant="warn"
-          items={[{ term: 'Telemetry', detail: 'Last sample 5.8 h ago — calibration may still show Fresh until next collection.' }]}
+          items={[{ term: 'Telemetry', detail: 'Last sample 5.8 h ago: calibration may still show Fresh until next collection.' }]}
           action={<Link className="btn btn-secondary btn--xs" to="/app/admin/collectors">Collectors</Link>}
         />
       </section>
@@ -87,7 +87,7 @@ export function DesignSystemGallery() {
           question="Presentation dashboards: one question per chart."
           state={chartState}
           emptyTitle={FLEET_TELEMETRY_EMPTY.title}
-          emptyMessage="Collecting data — first points after the next successful collection run (~15 min)."
+          emptyMessage="Collecting data: first points after the next successful collection run (~15 min)."
           emptyAction={<Link className="btn btn-primary btn--xs" to="/app/admin/integrations">Connect provider</Link>}
           errorMessage="Could not load chart data. Retry or open Platform health."
           onRetry={() => setChartState('ready')}
@@ -105,7 +105,7 @@ export function DesignSystemGallery() {
           <h2 className="design-gallery__h">Empty</h2>
           <EmptyState
             title={FLEET_TELEMETRY_EMPTY.title}
-            message="Pending system update — Carbon empty type."
+            message="Pending system update: Carbon empty type."
             action={<Link className="btn btn-primary btn--xs" to="/app/admin/collectors">Run collection</Link>}
           />
         </div>

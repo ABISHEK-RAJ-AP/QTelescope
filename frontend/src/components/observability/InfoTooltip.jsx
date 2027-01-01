@@ -141,7 +141,7 @@ export function InfoTooltip({ label = 'More information', children, className = 
       }}
     >
       {children}
-      {pinned && <div className="info-tooltip__pin-hint">Pinned — Esc to close</div>}
+      {pinned && <div className="info-tooltip__pin-hint">Pinned: Esc to close</div>}
     </div>
   ) : null;
 

@@ -86,8 +86,8 @@ function StateBar({ counts, total }) {
 }
 
 const PHYSICS_FLAG_HELP = {
-  T2_EXCEEDS_2T1: 'T2 > 2×T1 — unusual for Markovian decoherence; check units, stale feed, or mis-assigned T2 echo.',
-  T1_NON_POSITIVE: 'T1 is non-positive — invalid sample.',
+  T2_EXCEEDS_2T1: 'T2 > 2×T1: unusual for Markovian decoherence; check units, stale feed, or mis-assigned T2 echo.',
+  T1_NON_POSITIVE: 'T1 is non-positive: invalid sample.',
 };
 
 function QubitDrawerBody({ qubit, detail }) {
@@ -391,7 +391,7 @@ export const ResourceHealth = () => {
             <span className="page-hint">{fleet.RED ? `${fleet.RED} degraded qubit${fleet.RED === 1 ? '' : 's'} can be quarantined.` : 'No degraded qubits to quarantine.'}</span>
             <InfoTooltip label="Advisory actions">Changes recommendations in this platform only. Unscored qubits have no telemetry.</InfoTooltip>
             {fleet.RED > 0 && (
-              <button type="button" className="btn btn-primary btn--sm" onClick={applyRouter} disabled={busy}>
+              <button type="button" className="btn btn-primary btn-sm" onClick={applyRouter} disabled={busy}>
                 {busy ? 'Applying…' : `Quarantine degraded (${fleet.RED})`}
               </button>
             )}
@@ -535,9 +535,9 @@ export const ResourceHealth = () => {
           sourceKind="derived"
           state={scatter.series.some((s) => s.data.length) ? 'ready' : 'empty'}
           emptyMessage="No qubits have both T1 and readout-error values."
-          provenanceDetail="Use the qubit map above — each cell opens the insight panel for that qubit."
+          provenanceDetail="Use the qubit map above, each cell opens the insight panel for that qubit."
           minHeight={320}
-          tableAlternative="Use the qubit map above — each cell opens the insight panel for that qubit."
+          tableAlternative="Use the qubit map above, each cell opens the insight panel for that qubit."
         >
           <QtECharts
             option={scatter}

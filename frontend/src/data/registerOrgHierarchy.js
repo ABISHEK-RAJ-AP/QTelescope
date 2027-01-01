@@ -112,7 +112,7 @@ export const CDAC_SITES = [
 
 export const NATIONAL_LABS_AND_PSUS = [
   'BARC', 'RRCAT', 'VECC', 'IGCAR', 'Variable Energy Cyclotron Centre',
-  'National Physical Laboratory (NPL)', 'CSIR — constituent lab',
+  'National Physical Laboratory (NPL)', 'CSIR: constituent lab',
   'DRDO laboratory', 'ISRO centre', 'DAE unit',
   'BHEL', 'HAL', 'BEL', 'NTPC', 'Power Grid', 'BSNL',
 ];

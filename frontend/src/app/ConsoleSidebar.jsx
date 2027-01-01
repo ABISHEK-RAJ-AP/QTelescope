@@ -175,7 +175,7 @@ export function ConsoleSidebar({ currentUser, collapsed, setCollapsed, hoverExpa
           <button
             type="button"
             className="sidebar-footer__profile"
-            title={`${displayName} — account settings`}
+            title={`${displayName}: account settings`}
             onClick={() => go({ mainTopic: 'settings' })}
           >
             <div className="sidebar-footer__avatar">{initials(currentUser?.full_name, currentUser?.username)}</div>

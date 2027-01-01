@@ -219,7 +219,7 @@ export const TemporalReplay = () => {
       : 'No qubit properties saved at or before this frame');
   const queueSub = queueKnown
     ? `wait ${p.queue?.estimated_wait_time != null ? `${p.queue.estimated_wait_time}s` : '—'} · ${p.queue?.data_quality || 'quality n/a'}`
-    : (providerId.includes('rigetti') ? COPY.replay.queueUnknownProvider : 'Queue depth not reported for this provider — dash is not “zero jobs”.');
+    : (providerId.includes('rigetti') ? COPY.replay.queueUnknownProvider : 'Queue depth not reported for this provider, dash is not “zero jobs”.');
 
   return (
     <div className="page-stack">
@@ -262,7 +262,7 @@ export const TemporalReplay = () => {
               title={noMotion ? 'Autoplay disabled by your reduced-motion setting. Use step buttons or the slider.' : undefined}
             >{playing ? <Pause size={16} /> : <Play size={16} />}</button>
             <button type="button" className="btn btn-secondary" onClick={() => { setPlaying(false); setIndex((i) => Math.min(maxIdx, i + 1)); }} aria-label="Next frame" disabled={index >= maxIdx}><SkipForward size={16} /></button>
-            <button type="button" className="btn btn-secondary btn--sm" onClick={() => { setPlaying(false); setIndex(maxIdx); }} disabled={index >= maxIdx}>Latest frame</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setPlaying(false); setIndex(maxIdx); }} disabled={index >= maxIdx}>Latest frame</button>
             <input id="replay-scrub" type="range" min={0} max={maxIdx} value={index} disabled={frames.length < 2} aria-label="Replay frame" aria-valuetext={`Frame ${index + 1} of ${frames.length}, ${frame?.at ? formatISTTime(frame.at) : ''}`}
               onChange={(e) => { setPlaying(false); setIndex(Number(e.target.value)); }} />
             <span className="page-hint" style={{ margin: 0, flex: '1 1 auto' }}>

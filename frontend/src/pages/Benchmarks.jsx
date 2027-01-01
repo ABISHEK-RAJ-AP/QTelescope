@@ -61,7 +61,7 @@ function Scorecard({ items }) {
             </tbody>
           </table>
         </div>
-        <p className="bm-note">Median of the last 7 days · {better === 'low' ? 'lower' : 'higher'} is better for the ranking · green = best in column · — = not sent.</p>
+        <p className="bm-note">Median of the last 7 days · {better === 'low' ? 'lower' : 'higher'} is better for the ranking · green = best in column ·, = not sent.</p>
       </section>
     </>
   );

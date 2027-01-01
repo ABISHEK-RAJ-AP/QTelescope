@@ -40,7 +40,7 @@ export function LegalPageLayout({
 
   useEffect(() => {
     const prior = document.title
-    document.title = `Q-TeleScope — ${title}`
+    document.title = `Q-TeleScope: ${title}`
     return () => {
       document.title = prior
     }

@@ -79,7 +79,7 @@ export const securitySections = [
         <p>
           Production deployments should terminate TLS at the edge (reverse proxy or load balancer) so operator traffic is
           not sent in clear text over untrusted networks. Whether data at rest is encrypted depends on database and volume
-          configuration for your hosting stack — confirm with platform owners before stating encryption-at-rest guarantees.
+          configuration for your hosting stack. Confirm with platform owners before stating encryption-at-rest guarantees.
         </p>
       </>
     ),
@@ -117,7 +117,7 @@ export const securitySections = [
         <ol>
           <li>Document the affected component and plausible impact without accessing unrelated data.</li>
           <li>Do not exploit, modify, or exfiltrate data beyond what is necessary to demonstrate the issue.</li>
-          <li>Report through the authorised channel below — do not disclose publicly until coordinated.</li>
+          <li>Report through the authorised channel below. Do not disclose publicly until coordinated.</li>
           <li>Allow the designated team time to investigate and remediate.</li>
         </ol>
         <p>
@@ -142,7 +142,7 @@ export const securitySections = [
           ]}
         />
         <LegalNote>
-          Timelines for reporting to CERT-In or other authorities are governed by law and institutional policy — they are not
+          Timelines for reporting to CERT-In or other authorities are governed by law and institutional policy. They are not
           committed here unless your C-DAC security team confirms applicability and procedures for this deployment.
         </LegalNote>
       </>

@@ -50,7 +50,7 @@ export function MfaTotpEnrollPanel({
       notifySuccess('Setup key copied.');
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      notifyError('Could not copy — select the key and copy manually.');
+      notifyError('Could not copy: select the key and copy manually.');
     }
   }, [enroll?.secret]);
 
@@ -91,7 +91,7 @@ export function MfaTotpEnrollPanel({
               <p className="us-mfa-enroll__step-label">Can&apos;t scan?</p>
               <button
                 type="button"
-                className="btn btn-secondary btn--sm"
+                className="btn btn-secondary btn-sm"
                 onClick={() => setShowSecret((s) => !s)}
               >
                 {showSecret ? 'Hide setup key' : 'Show setup key'}
@@ -101,7 +101,7 @@ export function MfaTotpEnrollPanel({
                   <code className="us-mfa-enroll__secret">{enroll.secret}</code>
                   <button
                     type="button"
-                    className="btn btn-secondary btn--sm us-mfa-enroll__copy"
+                    className="btn btn-secondary btn-sm us-mfa-enroll__copy"
                     onClick={copySecret}
                     aria-label="Copy setup key"
                   >

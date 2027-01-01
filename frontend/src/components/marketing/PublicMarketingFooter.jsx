@@ -58,7 +58,7 @@ function CdacFooterLogo({ className = '' }) {
       className={`cdac-footer-mark ${className}`.trim()}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Centre for Development of Advanced Computing (C-DAC) — opens cdac.in"
+      aria-label="Centre for Development of Advanced Computing (C-DAC), opens cdac.in"
     >
       <img
         className="cdac-footer-mark__img cdac-footer-mark__img--light"

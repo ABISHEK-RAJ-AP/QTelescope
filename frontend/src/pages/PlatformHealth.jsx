@@ -366,7 +366,7 @@ export const PlatformHealth = () => {
           <h3 className="chart-panel__title ph-section-title">
             Ingestion quality (latest cycle)
             <InfoTooltip label="Ingestion quality table">
-              Measured row counts from the collector — rejected/duplicate counts are not inferred.
+              Measured row counts from the collector, rejected/duplicate counts are not inferred.
             </InfoTooltip>
           </h3>
           <table className="custom-table custom-table--dense">

@@ -279,8 +279,8 @@ export const MetricsExplorer = () => {
           {naming ? (
             <form className="mx-views__new" onSubmit={(e) => { e.preventDefault(); onSave(); }}>
               <input className="input-control" autoFocus aria-label="View name" placeholder="Name this view" maxLength={80} value={saveName} onChange={(e) => setSaveName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setNaming(false); }} />
-              <button type="submit" className="btn btn-primary btn--sm" disabled={!saveName.trim()}>Save</button>
-              <button type="button" className="btn btn-secondary btn--sm" onClick={() => setNaming(false)}>Cancel</button>
+              <button type="submit" className="btn btn-primary btn-sm" disabled={!saveName.trim()}>Save</button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setNaming(false)}>Cancel</button>
             </form>
           ) : (
             <button type="button" className="mx-view mx-view--add" title="Keep this backend, metric and time range for one-click reuse" onClick={() => setNaming(true)}>

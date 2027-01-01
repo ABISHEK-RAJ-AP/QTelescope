@@ -9,7 +9,7 @@ const SIDEBAR = {
 };
 const DOCK = {
   target: '[data-tour="quick-actions-dock"]', path: '/app/overview', chapter: 'Finish', nav: 'home',
-  title: 'Run this again', body: 'The lower-right shortcuts replay the whole tour. The button in the top bar explains just the page you are on.',
+  title: 'Run this again', body: 'Open Guided tour in the lower-right shortcuts to replay the whole tour or to explain only the page you are on.',
 };
 
 // Pages without their own sidebar row highlight the page itself.

@@ -98,17 +98,17 @@ export function RoleAccessModal({ roleId, onClose, onSaved }) {
     <div className="admin-modal-backdrop" onClick={onClose}>
       <div className="admin-modal-card admin-modal-card--wide" role="dialog" aria-modal="true" aria-label={`Edit ${roleLabel(roleId)}`} onClick={(e) => e.stopPropagation()}>
         <div className="admin-modal-header">
-          <div className="admin-modal-title">Edit access — {roleLabel(roleId)}</div>
+          <div className="admin-modal-title">Edit access: {roleLabel(roleId)}</div>
           <button type="button" className="admin-modal-close" aria-label="Close" onClick={onClose}><X size={18} /></button>
         </div>
         <div className="admin-modal-body">
           {loading ? <p className="page-hint">Loading…</p> : (
             <>
               {locked && (
-                <p className="page-hint">Full platform administrators — fixed capability set. Assign this role per user in the directory.</p>
+                <p className="page-hint">Full platform administrators: fixed capability set. Assign this role per user in the directory.</p>
               )}
               {builtin && !locked && (
-                <p className="page-hint">Built-in bundle — read-only here. Add a custom role under Security if you need a variant.</p>
+                <p className="page-hint">Built-in bundle: read-only here. Add a custom role under Security if you need a variant.</p>
               )}
               {editable && (
                 <label className="admin-field" style={{ display: 'block', marginBottom: 12 }}>

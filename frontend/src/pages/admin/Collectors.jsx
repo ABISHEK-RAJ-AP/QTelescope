@@ -39,7 +39,7 @@ export function Collectors({ schedules, health, dlq, scheduler, canEdit, reload 
           const status = e?.status;
           setTelemetryApiErr(
             status === 404
-              ? 'Collector history APIs missing on this API build — restart the backend from the latest repo (admin collector-executions / ingestion-quality).'
+              ? 'Collector history APIs missing on this API build, restart the backend from the latest repo (admin collector-executions / ingestion-quality).'
               : (e?.message || 'Could not load collector telemetry tables.'),
           );
         }
@@ -54,7 +54,7 @@ export function Collectors({ schedules, health, dlq, scheduler, canEdit, reload 
       const r = await api.runCollection();
       adminToast({
         type: 'success',
-        text: `Collection finished — ${r?.total_backends_discovered ?? 0} backend(s) across providers.`,
+        text: `Collection finished: ${r?.total_backends_discovered ?? 0} backend(s) across providers.`,
       });
       await reload();
     } catch (e) {

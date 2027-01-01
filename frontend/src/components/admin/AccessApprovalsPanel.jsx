@@ -131,10 +131,10 @@ function PendingCard({ user, roleOptions, canEdit, busy, onRole, onApprove, onRe
             </select>
           </label>
           <div className="admin-access-card__btns">
-            <button type="button" className="btn btn-primary btn--sm" disabled={busy} onClick={() => onApprove(user.username)}>
+            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => onApprove(user.username)}>
               Approve
             </button>
-            <button type="button" className="btn btn-ghost btn--sm" disabled={busy} onClick={() => onReject(user.username)}>
+            <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => onReject(user.username)}>
               Reject
             </button>
           </div>
@@ -156,7 +156,7 @@ function RejectedCard({ user, canEdit, busy, onReopen }) {
         <span className="badge badge-offline">Rejected</span>
       </header>
       {canEdit ? (
-        <button type="button" className="btn btn-secondary btn--sm" disabled={busy} onClick={() => onReopen(user.username)}>
+        <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => onReopen(user.username)}>
           Re-open
         </button>
       ) : null}
@@ -461,7 +461,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
             </div>
             <button
               type="button"
-              className="btn btn-secondary btn--sm"
+              className="btn btn-secondary btn-sm"
               disabled={loading}
               onClick={() => { invalidateApiGetCache(''); load(); }}
               aria-label="Refresh"
@@ -471,7 +471,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
             {canInviteMembers ? (
               <button
                 type="button"
-                className="btn btn-primary btn--sm"
+                className="btn btn-primary btn-sm"
                 onClick={() => {
                   setInviteErr('');
                   setInviteOpen(true);
@@ -642,15 +642,15 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
                         <td>
                           {st === 'pending_admin' ? (
                             <div className="admin-users-status-actions">
-                              <button type="button" className="btn btn--sm btn--primary" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'active')}>Approve</button>
-                              <button type="button" className="btn btn--sm btn--ghost" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'rejected', { title: 'Reject registration?', body: `${u.username} will not be able to sign in unless the registration is re-opened.` })}>Reject</button>
+                              <button type="button" className="btn btn-sm btn-primary" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'active')}>Approve</button>
+                              <button type="button" className="btn btn-sm btn-secondary" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'rejected', { title: 'Reject registration?', body: `${u.username} will not be able to sign in unless the registration is re-opened.` })}>Reject</button>
                             </div>
                           ) : st === 'active' ? (
-                            <button type="button" className="btn btn--sm btn--ghost" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'suspended', { title: 'Suspend account?', body: `${u.username} will be blocked from signing in until the account is reactivated.` })}>Suspend</button>
+                            <button type="button" className="btn btn-sm btn-secondary" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'suspended', { title: 'Suspend account?', body: `${u.username} will be blocked from signing in until the account is reactivated.` })}>Suspend</button>
                           ) : st === 'suspended' ? (
-                            <button type="button" className="btn btn--sm btn--primary" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'active')}>Reactivate</button>
+                            <button type="button" className="btn btn-sm btn-primary" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'active')}>Reactivate</button>
                           ) : st === 'rejected' ? (
-                            <button type="button" className="btn btn--sm btn--secondary" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'pending_admin', { title: 'Re-open registration?', body: 'The registration returns to the pending queue for another review.' })}>Re-open</button>
+                            <button type="button" className="btn btn-sm btn-secondary" disabled={busy === `status:${u.username}`} onClick={() => requestStatusChange(u.username, 'pending_admin', { title: 'Re-open registration?', body: 'The registration returns to the pending queue for another review.' })}>Re-open</button>
                           ) : '—'}
                         </td>
                       ) : null}
@@ -764,7 +764,7 @@ export function AccessApprovalsPanel({ canEdit, onNotice }) {
                     autoComplete="new-password"
                     required
                   />
-                  <button type="button" className="btn btn-secondary btn--sm" onClick={generateTempPassword}>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={generateTempPassword}>
                     Generate
                   </button>
                 </div>

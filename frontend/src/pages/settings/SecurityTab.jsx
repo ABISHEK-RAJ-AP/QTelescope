@@ -148,7 +148,7 @@ export function SecurityTab({ mfa, enroll, otp, setOtp, backups, sessions, sessi
                           </p>
                           <button
                             type="button"
-                            className="btn btn-secondary btn--sm"
+                            className="btn btn-secondary btn-sm"
                             disabled={sessionsBusy}
                             onClick={() => setSessionConfirm({ type: 'all' })}
                           >

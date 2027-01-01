@@ -18,15 +18,15 @@ export function PlatformDataModeCard({ dataMode, dataModeBusy, applyRigettiCredi
                   Current:
                   {' '}
                   <strong>{dataMode?.mode === 'demo' ? 'Demo data' : 'Live only'}</strong>
-                  {dataModeBusy ? ' — applying…' : ''}
+                  {dataModeBusy ? ': applying…' : ''}
                   {dataMode?.mode === 'demo' && dataMode?.fleet
-                    ? ` — mock backends ${dataMode.fleet.mock_catalog_present}/${dataMode.fleet.mock_catalog_expected}`
+                    ? `: mock backends ${dataMode.fleet.mock_catalog_present}/${dataMode.fleet.mock_catalog_expected}`
                     : ''}
                 </p>
                 <div className="us-segmented" role="group" aria-label="Platform data mode">
                   <button
                     type="button"
-                    className={`btn${dataMode?.mode === 'live' ? ' btn-primary' : ' btn-ghost'}`}
+                    className={`btn${dataMode?.mode === 'live' ? ' btn-primary' : ' btn-secondary'}`}
                     disabled={dataModeBusy || dataMode?.mode === 'live'}
                     onClick={() => applyPlatformDataMode('live')}
                   >
@@ -34,7 +34,7 @@ export function PlatformDataModeCard({ dataMode, dataModeBusy, applyRigettiCredi
                   </button>
                   <button
                     type="button"
-                    className={`btn${dataMode?.mode === 'demo' ? ' btn-primary' : ' btn-ghost'}`}
+                    className={`btn${dataMode?.mode === 'demo' ? ' btn-primary' : ' btn-secondary'}`}
                     disabled={dataModeBusy || dataMode?.mode === 'demo'}
                     onClick={() => applyPlatformDataMode('demo')}
                   >

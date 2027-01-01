@@ -198,7 +198,7 @@ export function resolvePageContext(state) {
     case 'design':
       breadcrumbs.push({ label: 'Design gallery' });
       title = 'Design gallery';
-      description = 'Component states and tokens — internal style guide.';
+      description = 'Component states and tokens: internal style guide.';
       break;
     case 'admin': {
       const sub = adminSubTab || 'hub';

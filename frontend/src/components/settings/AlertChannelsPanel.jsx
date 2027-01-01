@@ -83,7 +83,7 @@ export function AlertChannelsPanel() {
             <h2 className="us-card__title">Alert delivery</h2>
             <p className="us-card__desc">Push alerts to Slack, a webhook or email. Each channel has its own minimum severity, backend scope and quiet hours.</p>
           </div>
-          {!form && <button type="button" className="btn btn-primary btn--sm" onClick={() => setForm({ ...BLANK })}><Plus size={14} aria-hidden /> Add channel</button>}
+          {!form && <button type="button" className="btn btn-primary btn-sm" onClick={() => setForm({ ...BLANK })}><Plus size={14} aria-hidden /> Add channel</button>}
         </header>
 
         {form && (

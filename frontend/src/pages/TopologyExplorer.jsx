@@ -202,7 +202,7 @@ export const TopologyExplorer = () => {
   const backendMeta = backends.find((b) => b.backend_id === backendId);
   const backendName = backendMeta?.backend_name;
   const backendModality = backendMeta?.qpu_modality;
-  const hvTime = vector ? 'live health vector applied' : 'health vector unavailable — topology fields only';
+  const hvTime = vector ? 'live health vector applied' : 'health vector unavailable: topology fields only';
 
   if (loadState === 'loading' && !graph?.nodes?.length && backendId) {
     return <BoneyardSkeleton layout="grid" />;
@@ -337,10 +337,10 @@ export const TopologyExplorer = () => {
         <ChartPanel
           title={
             viewMode === 'table'
-              ? `Qubit metrics${backendName ? ` — ${backendName}` : ''}`
+              ? `Qubit metrics${backendName ? `: ${backendName}` : ''}`
               : viewMode === 'bars'
-                ? `Per-qubit calibration graph${backendName ? ` — ${backendName}` : ''}`
-                : `QPU coupling graph${backendName ? ` — ${backendName}` : ''}`
+                ? `Per-qubit calibration graph${backendName ? `: ${backendName}` : ''}`
+                : `QPU coupling graph${backendName ? `: ${backendName}` : ''}`
           }
           titleTo={backendId ? buildBackendDetailsPath(backendId, 'qubits') : '/app/backends/inventory'}
           question={
@@ -352,7 +352,7 @@ export const TopologyExplorer = () => {
           }
           sourceKind="measured"
           asOf={lastRefresh?.toLocaleTimeString()}
-          provenanceDetail={`${hvTime}. Layout is computed (spring model); physical chip coordinates are not provided by this backend's API. Missing metrics shown as grey/unknown — not as failures.`}
+          provenanceDetail={`${hvTime}. Layout is computed (spring model); physical chip coordinates are not provided by this backend's API. Missing metrics shown as grey/unknown, not as failures.`}
           state={loadState === 'ready' ? 'ready' : loadState}
           emptyTitle="No topology"
           emptyMessage="This backend reports no qubits or couplings. This may indicate the collector has not completed a discovery run."

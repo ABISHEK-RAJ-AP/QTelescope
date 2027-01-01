@@ -165,7 +165,7 @@ export function suggestLayoutGaps(_pageId, layout) {
         suggestions.push({
           widgetId: widget.id,
           gapColumns: gap,
-          reason: `${gap} empty column${gap === 1 ? '' : 's'} in this row — try Smart fill or reset.`,
+          reason: `${gap} empty column${gap === 1 ? '' : 's'} in this row: try Smart fill or reset.`,
         });
       }
     }

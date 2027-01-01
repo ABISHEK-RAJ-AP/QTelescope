@@ -10,7 +10,7 @@ export const LEGAL_LAST_REVIEWED = 'November 2026';
 export const LEGAL_ORG_NAME = 'Centre for Development of Advanced Computing (C-DAC)';
 
 export const LEGAL_CONTACT_PLACEHOLDER =
-  'Designated platform contact for this deployment — to be published by the authorised C-DAC programme owner.';
+  'Designated platform contact for this deployment, to be published by the authorised C-DAC programme owner.';
 
 export const LEGAL_SECURITY_REPORTING_PLACEHOLDER =
-  'Approved security reporting channel — to be published by the authorised C-DAC security team. Do not send vulnerability details to unverified addresses.';
+  'Approved security reporting channel: to be published by the authorised C-DAC security team. Do not send vulnerability details to unverified addresses.';

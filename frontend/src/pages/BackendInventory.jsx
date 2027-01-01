@@ -273,7 +273,7 @@ export const BackendInventory = ({ onSelectBackend, isAdmin = false }) => {
 
       {unlistedN > 0 && (
         <p className="bk-note" role="status">
-          {unlistedN} backend{unlistedN === 1 ? '' : 's'} use a provider id outside the built-in catalog — still shown here so fleet counts match the registry.
+          {unlistedN} backend{unlistedN === 1 ? '' : 's'} use a provider id outside the built-in catalog, still shown here so fleet counts match the registry.
         </p>
       )}
 
