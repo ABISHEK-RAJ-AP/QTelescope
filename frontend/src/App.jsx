@@ -1,6 +1,6 @@
 import React, { Suspense, useState, useEffect, useMemo, useCallback } from 'react';
 import { reservationsOn } from './lib/previewFlags.js';
-import { LayoutDashboard, CalendarClock, Presentation, Gauge, Cpu, Activity, CheckCircle2, FileText, AlertTriangle, PlaySquare, Sun, Moon, Server, GitCompare, Menu, X } from 'lucide-react';
+import { LayoutDashboard, CalendarClock, Gauge, Cpu, Activity, CheckCircle2, FileText, AlertTriangle, PlaySquare, Sun, Moon, Server, GitCompare, Menu, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { parseAppPath } from './appNav.js';
 import { EXECUTION_NAV, RESOURCES_NAV } from './appSidebarNav.js';
@@ -414,11 +414,6 @@ function AppShell({ currentUser, onLogout, onUserUpdate, sessionBooting = false 
             actions={pageActions}
             trailing={(
               <div className="app-page-head__global">
-                {pageTourSteps(location.pathname, location.search).length ? (
-                  <button type="button" className="btn btn-secondary qt-pressable" title="Explain this page" aria-label="Explain this page" onClick={() => startTour('page')}>
-                    <Presentation size={18} aria-hidden />
-                  </button>
-                ) : null}
                 <OperatorNoticeBell />
                 <IstClock compact />
                 <button
